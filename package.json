@@ -1,0 +1,12 @@
+{
+  "name": "out-of-bounds",
+  "version": "1.45.0",
+  "private": true,
+  "description": "OUT OF BOUNDS — 30팀 농구 단장(GM) 시뮬레이션 웹게임",
+  "scripts": {
+    "build": "node build.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

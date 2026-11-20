@@ -1,0 +1,768 @@
+/* =========================================================
+   서부 리그 단장실 — 이적시장 (4단계)
+   - 트레이드: 선수·지명권 가치 평가(팀 상황별), 연봉 매칭, 로스터 규칙, AI 단장의 수락/거절
+   - 자유계약: 요구 조건, 계약 방식(캡 여유·MLE·최소 연봉), 선수의 결정
+   - 방출, AI 팀의 빈자리 영입
+   ========================================================= */
+(function (root) {
+  'use strict';
+  const League = root.League || (typeof require === 'function' ? require('./league.js') : null);
+  const Sim = root.Sim || (typeof require === 'function' ? require('./sim.js') : null);
+  const Season = root.Season || (typeof require === 'function' ? require('./season.js') : null);
+  const Finance = root.Finance || (typeof require === 'function' ? require('./finance.js') : null);
+  const CAP = League.CAP;
+
+  // 2026-27 예외 조항 금액 (NBA 발표)
+  const EXC = { ntMle: 15.044, tpMle: 6.064 };
+  const DEADLINE_DAY = 108; // 2월 5일
+  const ROSTER_MAX = 15;
+  const ROSTER_MIN = 13;
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const sum = (arr, f) => arr.reduce((s, x) => s + f(x), 0);
+  const money = (m) => `$${m.toFixed(1)}M`;
+  const jo = (w, a, b) => Season.jo(w, a, b);
+
+  /* =========================================================
+     리그 상태 준비 (지명권, 자유계약 선수, 팀별 상태)
+     ========================================================= */
+  function initWorld(league) {
+    league.confs = league.confs || ['W'];
+    const TEAMS = League.teamsFor(league.confs);
+    if (!league.picks || !league.picks.length) {
+      league.picks = [];
+      for (const year of [2027, 2028]) for (const round of [1, 2]) for (const t of TEAMS) {
+        league.picks.push({ id: `${year}-${round}-${t.id}`, year, round, orig: t.id, owner: t.id });
+      }
+    }
+    if (!league.players.some((p) => p.teamId === 'FA' || p.fa)) {
+      league.players.push(...League.makeFreeAgents(league.seed, league.players, Math.round(TEAMS.length / 15)));
+    }
+    league.teamState = league.teamState || {};
+    league.teamNames = league.teamNames || {};
+    league.history = league.history || [];
+    TEAMS.forEach((t) => { league.teamState[t.id] = league.teamState[t.id] || { dead: [], mleUsed: 0 }; });
+    TEAMS.forEach((t) => { if (league.teamState[t.id].scout == null) league.teamState[t.id].scout = 2; });
+    TEAMS.forEach((t) => { if (!league.teamState[t.id].staff) league.teamState[t.id].staff = League.defaultStaff(t); });
+    League.ensureStaff(league); // 감독·코치 인물 (버전 38)
+    if (!league.teams.length) League.refreshLeague(league);
+    (root.GLeague || require('./gleague.js')).ensurePool(league); // G리그급 유망주 (1.43)
+    return League.refreshLeague(league);
+  }
+
+  function worldOf(league) {
+    return { confs: league.confs || ['W'], players: league.players, picks: league.picks, teamState: league.teamState, teamNames: league.teamNames || {}, history: league.history || [], coachPool: league.coachPool || [], staffSeq: league.staffSeq || 0, bargainFixV: league.bargainFixV || 0, glPoolV: league.glPoolV || 0 };
+  }
+
+  function loadWorld(seed, world) {
+    const league = { seed, season: CAP.season, confs: world.confs || ['W'], teams: [], players: world.players, picks: world.picks, teamState: world.teamState, teamNames: world.teamNames || {}, history: world.history || [], coachPool: world.coachPool || [], staffSeq: world.staffSeq || 0, bargainFixV: world.bargainFixV || 0, glPoolV: world.glPoolV || 0 };
+    return initWorld(league);
+  }
+
+  const teamOf = (league, id) => league.teams.find((t) => t.id === id);
+  const playerOf = (league, id) => league.players.find((p) => p.id === id);
+  const pickOf = (league, id) => league.picks.find((k) => k.id === id);
+
+  function freeNumber(team, wanted) {
+    const used = new Set(team.players.map((p) => p.number));
+    if (wanted != null && !used.has(wanted)) return wanted;
+    for (const n of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 40, 41, 42, 43, 44, 45, 50, 55, 77, 88, 99]) {
+      if (!used.has(n)) return n;
+    }
+    return 98;
+  }
+
+  function addMove(season, text, kind) {
+    if (!season) return;
+    season.moves = season.moves || [];
+    season.moves.unshift({ day: season.day, text, kind });
+    season.news.unshift({ day: season.day, text, kind: 'move' });
+    if (season.news.length > 60) season.news.length = 60;
+  }
+
+  /* =========================================================
+     가치 평가 — 팀 상황(우승 도전 / 플레이오프 경쟁 / 리빌딩)에 따라 다르다
+     ========================================================= */
+  const MODE_LABEL = {
+    contend: '즉시 전력을 원해요',
+    middle: '전력과 미래를 고루 봐요',
+    rebuild: '젊은 선수와 지명권을 원해요',
+  };
+  const modeOf = (team) => (team.status === '우승 도전' ? 'contend' : team.status === '리빌딩' ? 'rebuild' : 'middle');
+
+  function playerValue(p, mode) {
+    const now = Math.pow(Math.max(0, p.ca - 42), 1.9) / 10;
+    const fut = Math.pow(Math.max(0, p.pa - 42), 1.9) / 10;
+    const youth = p.age <= 21 ? 1 : p.age <= 23 ? 0.8 : p.age <= 25 ? 0.5 : p.age <= 27 ? 0.25 : 0;
+    const W = { contend: [1.0, 0.3], middle: [0.85, 0.55], rebuild: [0.65, 1.0] }[mode];
+    let v = W[0] * now + W[1] * fut * youth;
+    if (mode === 'rebuild' && p.age >= 30) v *= 0.7;
+    if (mode === 'contend' && p.age <= 22 && p.ca < 60) v *= 0.8;
+    // 계약: 몸값보다 싸게 받으면 플러스, 비싸게 받으면 마이너스
+    const surplus = (League.marketValue(p.ca) - p.contract.salary) * Math.min(p.contract.years, 4);
+    v += surplus * (mode === 'rebuild' ? 0.5 : mode === 'middle' ? 0.35 : 0.2);
+    return v;
+  }
+
+  // 1 = 가장 앞 순번(가장 약한 팀) ~ 15 = 가장 뒤 순번
+  function projectedSlot(league, season, teamId) {
+    const played = season ? season.games.filter((g) => g.hs != null).length : 0;
+    const order = played >= 60
+      ? Season.standings(season, league).map((r) => r.id)
+      : league.teams.slice().sort((a, b) => a.rank - b.rank).map((t) => t.id);
+    return 16 - (order.indexOf(teamId) + 1);
+  }
+
+  const MODE_PICK = { contend: 0.7, middle: 1.0, rebuild: 1.3 };
+  function pickValue(pick, mode, league, season) {
+    if (pick.round === 2) return 3 * MODE_PICK[mode];
+    const slot = projectedSlot(league, season, pick.orig);
+    let v = 6 + (15 - slot) * (39 / 14); // 1순위 예상 45 ~ 15순위 예상 6
+    const nextDraft = (season ? season.year : CAP.startYear) + 1;
+    if (pick.year > nextDraft) v = (0.55 * v + 0.45 * 22) * 0.9; // 먼 미래일수록 불확실
+    return v * MODE_PICK[mode];
+  }
+
+  function pickLabel(pick, league, season) {
+    const t = teamOf(league, pick.orig);
+    const slot = projectedSlot(league, season, pick.orig);
+    const band = pick.round === 2 ? '' : slot <= 5 ? ' · 예상 상위 순번' : slot <= 10 ? ' · 예상 중간 순번' : ' · 예상 하위 순번';
+    return { title: `${pick.year} ${pick.round}라운드 지명권`, sub: `${t.city} ${t.name} 원래 지명권${band}` };
+  }
+
+  /* =========================================================
+     트레이드
+     ========================================================= */
+  function tradeOpen(season) {
+    if (!season) return { open: false, reason: '시즌이 시작되면 트레이드할 수 있어요.' };
+    if (season.off) {
+      if (season.off.step === 'fa' || season.off.step === 'ready') return { open: true, daysLeft: null, offseason: true };
+      return { open: false, reason: '오프시즌 트레이드는 FA 시장이 열리면 다시 할 수 있어요.' };
+    }
+    if (season.phase !== 'regular') return { open: false, reason: '정규시즌이 끝나 트레이드가 닫혔어요. 오프시즌(6단계)에 다시 열려요.' };
+    if (season.day > DEADLINE_DAY) return { open: false, reason: '트레이드 마감(2월 5일)이 지났어요. 오프시즌(6단계)에 다시 열려요.' };
+    return { open: true, daysLeft: DEADLINE_DAY - season.day };
+  }
+
+  // 받을 수 있는 최대 연봉 (2023 단체협약을 단순화)
+  function salaryCheck(team, outSal, inSal) {
+    const after = r1(team.payroll - outSal + inSal);
+    if (inSal <= outSal + 0.001 || after <= CAP.cap) return { ok: true, after, max: null };
+    let max;
+    if (after > CAP.apron1) max = outSal;
+    else if (outSal <= 7.5) max = outSal * 2 + 0.25;
+    else if (outSal <= 29) max = outSal + 7.5;
+    else max = outSal * 1.25 + 0.25;
+    return { ok: inSal <= max + 0.001, after, max: r1(max) };
+  }
+
+  function evaluate(league, season, mineId, otherId, give, get) {
+    const me = teamOf(league, mineId), ot = teamOf(league, otherId);
+    const gp = give.players.map((id) => playerOf(league, id));
+    const gk = give.picks.map((id) => pickOf(league, id));
+    const tp = get.players.map((id) => playerOf(league, id));
+    const tk = get.picks.map((id) => pickOf(league, id));
+    const issues = [];
+    const open = tradeOpen(season);
+    if (!open.open) issues.push(open.reason);
+    if (!gp.length && !gk.length) issues.push('보낼 선수나 지명권을 고르세요.');
+    if (!tp.length && !tk.length) issues.push('받을 선수나 지명권을 고르세요.');
+
+    const outMe = r1(sum(gp, (p) => p.contract.salary));
+    const inMe = r1(sum(tp, (p) => p.contract.salary));
+    const sMe = salaryCheck(me, outMe, inMe);
+    const sOt = salaryCheck(ot, inMe, outMe);
+    if (!sMe.ok) issues.push(`${me.name}: 받는 연봉이 너무 많아요. 이 조건이면 최대 ${money(sMe.max)}까지 받을 수 있어요.`);
+    if (!sOt.ok) issues.push(`${ot.name}: 받는 연봉이 너무 많아요. 상대는 최대 ${money(sOt.max)}까지 받을 수 있어요.`);
+    // 구단주 연봉 한도 (5단계)
+    const limMe = Finance && season && season.fin ? Finance.limitCheck(season, me, sMe.after) : { ok: true };
+    const limOt = Finance && season && season.fin ? Finance.limitCheck(season, ot, sOt.after) : { ok: true };
+    if (!limMe.ok) issues.push(`${me.name}: ${limMe.text}`);
+    if (!limOt.ok) issues.push(`${ot.name}: 상대 구단주가 연봉 증가를 허락하지 않아요. ${limOt.text}`);
+    const rosterMe = me.players.length - gp.length + tp.length;
+    const rosterOt = ot.players.length - tp.length + gp.length;
+    if (rosterMe > ROSTER_MAX) issues.push(`트레이드 후 ${me.name} 로스터가 ${rosterMe}명이 돼요. 먼저 선수를 방출하거나 받는 선수를 줄이세요 (최대 ${ROSTER_MAX}명).`);
+    if (rosterMe < ROSTER_MIN) issues.push(`트레이드 후 ${me.name} 로스터가 ${rosterMe}명이 돼요. 최소 ${ROSTER_MIN}명이 필요해요.`);
+    if (rosterOt < ROSTER_MIN - 1) issues.push(`${ot.name} 로스터가 ${rosterOt}명으로 너무 줄어요.`);
+
+    // 상대 단장의 계산
+    const mode = modeOf(ot);
+    // 상대 로스터가 15명을 넘으면 가치가 가장 낮은 선수를 방출한다 (그 선수의 연봉은 남는다)
+    const aiWaive = rosterOt > ROSTER_MAX
+      ? ot.players.filter((p) => !tp.includes(p)).sort((a, b) => playerValue(a, mode) - playerValue(b, mode)).slice(0, rosterOt - ROSTER_MAX)
+      : [];
+    const waiveCost = sum(aiWaive, (p) => Math.max(0, playerValue(p, mode)) + p.contract.salary * 0.3);
+    const valueIn = sum(gp, (p) => playerValue(p, mode)) + sum(gk, (k) => pickValue(k, mode, league, season)) - waiveCost;
+    const valueOut = sum(tp, (p) => playerValue(p, mode)) + sum(tk, (k) => pickValue(k, mode, league, season));
+    const best = ot.players.slice().sort((a, b) => b.ca - a.ca)[0];
+    const takesBest = tp.includes(best);
+    const margin = takesBest ? 1.25 : 1.06;
+    const clutter = Math.max(0, gp.length - tp.length - 1) * 4; // 한꺼번에 많이 받으면 로스터 정리 부담
+    const got = valueIn - clutter;
+    const need = valueOut > 0 ? valueOut * margin + 1 : valueOut + 1;
+    const pct = need <= 0 ? (got >= need ? 100 : 0) : clamp((got / need) * 100, 0, 150);
+
+    let verdict, text;
+    if (pct >= 100) { verdict = 'accept'; text = '좋아요. 그 조건이면 거래하죠.'; }
+    else if (pct >= 85) { verdict = 'close'; text = '거의 다 왔어요. 조금만 더 얹어 주세요.'; }
+    else if (pct >= 60) {
+      verdict = 'far';
+      text = takesBest ? '우리 팀의 핵심 선수예요. 훨씬 큰 대가가 필요해요.'
+        : mode === 'rebuild' ? '우리는 젊은 선수나 지명권이 더 필요해요.'
+          : mode === 'contend' ? '우리에겐 당장 뛸 수 있는 선수가 더 필요해요.'
+            : '아직 가치 차이가 커요.';
+    } else {
+      verdict = 'no';
+      text = takesBest ? '그 선수는 쉽게 내줄 수 없어요.' : '이 제안은 받을 수 없어요.';
+    }
+    return { legal: issues.length === 0, issues, verdict, text, pct, mode, outMe, inMe, sMe, sOt, limMe, limOt, rosterMe, rosterOt, valueIn: got, need, takesBest, aiWaive };
+  }
+
+  // "무엇을 원하나요?" — 상대 기준으로 내 쪽 자산을 채우고, 연봉이 안 맞으면 상대 선수를 연봉 맞추기용으로 받아 온다
+  // opts.protect: 내 쪽에서 절대 내주지 않을 선수 id (AI 제안용), 최근 영입 선수는 자동으로 제외
+  function suggest(league, season, mineId, otherId, give, get, opts) {
+    opts = opts || {};
+    const me = teamOf(league, mineId), ot = teamOf(league, otherId);
+    const mode = modeOf(ot);
+    const usable = (p) => !(opts.protect && opts.protect.includes(p.id)) && !(opts.avoidRecent && recent(p, season));
+    const cur = { players: give.players.slice(), picks: give.picks.slice() };
+    const want = { players: get.players.slice(), picks: get.picks.slice() };
+    const assetVal = (a) => (a.kind === 'p' ? playerValue(a.p, mode) : pickValue(a.k, mode, league, season));
+    // costMode가 있으면(AI가 거래를 꾸밀 때) 내주는 쪽이 느끼는 아까움
+    const cost = (a) => (opts.costMode ? Math.max(0.5, a.kind === 'p' ? playerValue(a.p, opts.costMode) : pickValue(a.k, opts.costMode, league, season)) : assetVal(a));
+    // 성립한 뒤에는 빼도 되는 자산을 덜어 낸다 (가치가 큰 것, AI라면 아까운 것부터)
+    const prune = (g, w, ev) => {
+      const added = g.players.filter((id) => !give.players.includes(id)).map((id) => ({ kind: 'p', id, p: playerOf(league, id) }))
+        .concat(g.picks.filter((id) => !give.picks.includes(id)).map((id) => ({ kind: 'k', id, k: pickOf(league, id) })))
+        .map((x) => Object.assign(x, { v: cost(x) })).sort((x, y) => y.v - x.v);
+      for (const x of added) {
+        const trial = { players: g.players.filter((id) => !(x.kind === 'p' && id === x.id)), picks: g.picks.filter((id) => !(x.kind === 'k' && id === x.id)) };
+        const e = evaluate(league, season, mineId, otherId, trial, w);
+        if (e.pct >= 100 && e.legal) { g = trial; ev = e; }
+      }
+      return { give: g, get: w, ev };
+    };
+    for (let step = 0; step < 8; step++) {
+      const ev = evaluate(league, season, mineId, otherId, cur, want);
+      if (ev.pct >= 100 && ev.legal) return prune(cur, want, ev);
+      let addMine = null, addTheirs = null;
+      if (ev.pct < 100) {
+        // 가치가 부족하다 → 상대가 원하는 자산을 더한다. 연봉이 맞춰지는 쪽을 우선
+        const pool = me.players.filter((p) => !cur.players.includes(p.id) && usable(p)).map((p) => ({ kind: 'p', id: p.id, p }))
+          .concat(league.picks.filter((k) => k.owner === mineId && !cur.picks.includes(k.id)).map((k) => ({ kind: 'k', id: k.id, k })))
+          .map((a) => Object.assign(a, { v: assetVal(a) }));
+        const gap = ev.need - ev.valueIn;
+        const salaryFits = (a) => {
+          const out = ev.outMe + (a.kind === 'p' ? a.p.contract.salary : 0);
+          return salaryCheck(me, out, ev.inMe).ok && salaryCheck(ot, ev.inMe, out).ok;
+        };
+        if (opts.costMode) {
+          // AI가 직접 거래를 꾸밀 때: 상대에겐 가치가 크고 자기에겐 덜 아까운 자산부터 (유망주·지명권 등)
+          addMine = pool.filter((a) => a.v > 0)
+            .map((a) => Object.assign(a, { score: (Math.min(a.v, gap) / cost(a)) * (salaryFits(a) ? 1.15 : 1) }))
+            .sort((a, b) => b.score - a.score)[0];
+        } else {
+          const enough = pool.filter((a) => a.v >= gap).sort((a, b) => (salaryFits(b) - salaryFits(a)) || a.v - b.v);
+          addMine = enough[0] || pool.filter((a) => a.v > 0).sort((a, b) => b.v - a.v)[0];
+        }
+      } else if (!ev.sOt.ok || !ev.limOt.ok) {
+        // 상대가 받는 연봉이 너무 많다 → 상대의 연봉 큰 선수(상대가 덜 아끼는 선수)를 함께 받는다
+        const gap = !ev.sOt.ok ? ev.outMe - ev.sOt.max : ev.sOt.after - ev.limOt.limit;
+        const pool = ot.players.filter((p) => !want.players.includes(p.id) && !(opts.avoidRecent && recent(p, season)));
+        addTheirs = pool.filter((p) => p.contract.salary >= gap * 0.5)
+          .sort((a, b) => playerValue(a, mode) / a.contract.salary - playerValue(b, mode) / b.contract.salary)[0]
+          || pool.sort((a, b) => b.contract.salary - a.contract.salary)[0];
+      } else if (!ev.sMe.ok || !ev.limMe.ok || ev.rosterMe > ROSTER_MAX) {
+        // 내가 받는 연봉이나 인원이 너무 많다 → 상대가 덜 아끼는 내 선수를 더 보낸다
+        const pool = me.players.filter((p) => !cur.players.includes(p.id) && usable(p))
+          .map((p) => ({ kind: 'p', id: p.id, p, v: playerValue(p, mode) }));
+        if (opts.costMode) {
+          // 연봉을 맞춰 줄 수 있는 선수 중 가장 덜 아까운 선수, 없으면 연봉 대비 덜 아까운 선수
+          pool.forEach((a) => { a.c = cost(a); a.fits = salaryCheck(me, ev.outMe + a.p.contract.salary, ev.inMe).ok && salaryCheck(ot, ev.inMe, ev.outMe + a.p.contract.salary).ok; });
+          const fit = pool.filter((a) => a.fits).sort((a, b) => a.c - b.c)[0];
+          addMine = ev.sMe.ok ? pool.sort((a, b) => a.c - b.c)[0] : (fit || pool.sort((a, b) => a.c / a.p.contract.salary - b.c / b.p.contract.salary)[0]);
+        } else {
+          addMine = pool.sort((a, b) => (ev.sMe.ok ? a.v - b.v : b.p.contract.salary - a.p.contract.salary + (b.v - a.v) * 0.2))[0];
+        }
+      } else {
+        return null; // 로스터 하한 등 자동으로 풀 수 없는 문제
+      }
+      if (addTheirs) want.players.push(addTheirs.id);
+      else if (addMine) { if (addMine.kind === 'p') cur.players.push(addMine.id); else cur.picks.push(addMine.id); }
+      else return null;
+    }
+    const ev = evaluate(league, season, mineId, otherId, cur, want);
+    return ev.pct >= 100 && ev.legal ? { give: cur, get: want, ev } : null;
+  }
+
+  /* =========================================================
+     삼각 트레이드: 내 팀 + 상대 두 팀. moves = [{kind:'p'|'k', id, from, to}]
+     - 팀마다 최소 하나는 보내고 하나는 받아야 한다
+     - 연봉 맞추기·구단주 한도·로스터는 팀마다 따로 확인
+     - 두 AI 단장이 각자 자기 기준(팀 상황)으로 이득이어야 성립
+     ========================================================= */
+  function evaluate3(league, season, mineId, ids, moves) {
+    const teams = [mineId].concat(ids).map((id) => teamOf(league, id));
+    const issues = [];
+    const open = tradeOpen(season);
+    if (!open.open) issues.push(open.reason);
+    const asset = (m) => (m.kind === 'p' ? playerOf(league, m.id) : pickOf(league, m.id));
+    const per = teams.map((t) => {
+      const outM = moves.filter((m) => m.from === t.id), inM = moves.filter((m) => m.to === t.id);
+      const outP = outM.filter((m) => m.kind === 'p').map(asset), inP = inM.filter((m) => m.kind === 'p').map(asset);
+      const outSal = r1(sum(outP, (p) => p.contract.salary)), inSal = r1(sum(inP, (p) => p.contract.salary));
+      const sc = salaryCheck(t, outSal, inSal);
+      const lim = Finance && season && season.fin ? Finance.limitCheck(season, t, sc.after) : { ok: true };
+      const roster = t.players.length - outP.length + inP.length;
+      return { team: t, outM, inM, outP, inP, outSal, inSal, sc, lim, roster };
+    });
+    per.forEach((x, i) => {
+      const t = x.team, mine = i === 0;
+      if (!x.outM.length) issues.push(`${t.name}: 보내는 선수나 지명권이 없어요. 세 팀 모두 하나 이상 보내야 해요.`);
+      if (!x.inM.length) issues.push(`${t.name}: 받는 선수나 지명권이 없어요. 세 팀 모두 하나 이상 받아야 해요.`);
+      if (!x.sc.ok) issues.push(`${t.name}: 받는 연봉이 너무 많아요. 이 조건이면 최대 ${money(x.sc.max)}까지 받을 수 있어요.`);
+      if (!x.lim.ok) issues.push(`${t.name}: ${mine ? '' : '구단주가 연봉 증가를 허락하지 않아요. '}${x.lim.text}`);
+      if (mine && x.roster > ROSTER_MAX) issues.push(`트레이드 후 ${t.name} 로스터가 ${x.roster}명이 돼요. 먼저 선수를 방출하거나 받는 선수를 줄이세요 (최대 ${ROSTER_MAX}명).`);
+      if (mine && x.roster < ROSTER_MIN) issues.push(`트레이드 후 ${t.name} 로스터가 ${x.roster}명이 돼요. 최소 ${ROSTER_MIN}명이 필요해요.`);
+      if (!mine && x.roster < ROSTER_MIN - 1) issues.push(`${t.name} 로스터가 ${x.roster}명으로 너무 줄어요.`);
+    });
+    // 두 AI 단장의 계산 (1:1 트레이드와 같은 기준)
+    const ai = per.slice(1).map((x) => {
+      const t = x.team, mode = modeOf(t);
+      const aiWaive = x.roster > ROSTER_MAX
+        ? t.players.filter((p) => !x.outP.includes(p)).sort((a, b) => playerValue(a, mode) - playerValue(b, mode)).slice(0, x.roster - ROSTER_MAX)
+        : [];
+      const val = (m) => (m.kind === 'p' ? playerValue(asset(m), mode) : pickValue(asset(m), mode, league, season));
+      const waiveCost = sum(aiWaive, (p) => Math.max(0, playerValue(p, mode)) + p.contract.salary * 0.3);
+      const valueIn = sum(x.inM, val) - waiveCost;
+      const valueOut = sum(x.outM, val);
+      const best = t.players.slice().sort((a, b) => b.ca - a.ca)[0];
+      const takesBest = x.outP.includes(best);
+      const margin = (takesBest ? 1.25 : 1.06) + 0.03; // 세 팀 거래는 조금 더 따진다
+      const clutter = Math.max(0, x.inP.length - x.outP.length - 1) * 4;
+      const got = valueIn - clutter;
+      const need = valueOut > 0 ? valueOut * margin + 1 : valueOut + 1;
+      const pct = need <= 0 ? (got >= need ? 100 : 0) : clamp((got / need) * 100, 0, 150);
+      let verdict, text;
+      if (pct >= 100) { verdict = 'accept'; text = '좋아요. 우리 몫은 이 정도면 충분해요.'; }
+      else if (pct >= 85) { verdict = 'close'; text = '거의 다 왔어요. 우리 쪽에 조금만 더 얹어 주세요.'; }
+      else if (pct >= 60) {
+        verdict = 'far';
+        text = takesBest ? '우리 핵심 선수가 빠지는데 받는 게 너무 적어요.'
+          : mode === 'rebuild' ? '우리는 젊은 선수나 지명권이 더 필요해요.'
+            : mode === 'contend' ? '우리에겐 당장 뛸 수 있는 선수가 더 필요해요.' : '아직 우리 쪽 손해가 커요.';
+      } else { verdict = 'no'; text = takesBest ? '그 선수는 쉽게 내줄 수 없어요.' : '이 조건으로는 받을 수 없어요.'; }
+      return { team: t, mode, pct, verdict, text, aiWaive, takesBest };
+    });
+    const allAccept = ai.every((a) => a.verdict === 'accept');
+    return { legal: issues.length === 0, issues, per, ai, allAccept, pct: Math.min(...ai.map((a) => a.pct)) };
+  }
+
+  function executeTrade3(league, season, mineId, ids, moves) {
+    const ev = evaluate3(league, season, mineId, ids, moves);
+    const teams = [mineId].concat(ids).map((id) => teamOf(league, id));
+    const label = (m) => (m.kind === 'p' ? playerOf(league, m.id).name : (() => { const k = pickOf(league, m.id); return `${k.year} ${k.round}라운드 지명권`; })());
+    const text = `삼각 트레이드: ${teams.map((t) => t.name).join(' · ')} — ${teams.map((t) => `${t.name} 영입 ${moves.filter((m) => m.to === t.id).map(label).join(', ')}`).join(' / ')}`;
+    const moved = [];
+    for (const m of moves) {
+      if (m.kind === 'p') { const p = playerOf(league, m.id); p.teamId = m.to; markAcquired(p, season); moved.push(p); }
+      else pickOf(league, m.id).owner = m.to;
+    }
+    League.refreshLeague(league);
+    for (const p of moved) {
+      const t = teamOf(league, p.teamId);
+      if (t.players.some((x) => x !== p && x.number === p.number)) p.number = freeNumber({ players: t.players.filter((x) => x !== p) });
+    }
+    addMove(season, text, 'trade');
+    ev.ai.forEach((a) => a.aiWaive.forEach((p) => waive(league, season, p)));
+    aiDaily(league, season, mineId);
+    return text;
+  }
+
+  // userTeam: 사용자의 팀 (AI끼리 거래할 때 사용자 로스터를 건드리지 않게)
+  function executeTrade(league, season, mineId, otherId, give, get, userTeam) {
+    const me = teamOf(league, mineId), ot = teamOf(league, otherId);
+    const gp = give.players.map((id) => playerOf(league, id));
+    const tp = get.players.map((id) => playerOf(league, id));
+    const describe = (players, picks) => players.map((p) => p.name)
+      .concat(picks.map((id) => { const k = pickOf(league, id); return `${k.year} ${k.round}라운드 지명권`; })).join(', ');
+    const text = `트레이드: ${me.name} ↔ ${ot.name} · ${me.name} 영입 ${describe(tp, get.picks)} / 보냄 ${describe(gp, give.picks)}`;
+    const ev = evaluate(league, season, mineId, otherId, give, get);
+    gp.forEach((p) => { p.teamId = otherId; markAcquired(p, season); });
+    tp.forEach((p) => { p.teamId = mineId; markAcquired(p, season); });
+    give.picks.forEach((id) => { pickOf(league, id).owner = otherId; });
+    get.picks.forEach((id) => { pickOf(league, id).owner = mineId; });
+    League.refreshLeague(league);
+    // 등번호가 겹치면 바꿔 준다
+    for (const p of gp.concat(tp)) {
+      const t = teamOf(league, p.teamId);
+      const clash = t.players.some((x) => x !== p && x.number === p.number);
+      if (clash) p.number = freeNumber({ players: t.players.filter((x) => x !== p) });
+    }
+    addMove(season, text, 'trade');
+    ev.aiWaive.forEach((p) => waive(league, season, p));
+    aiDaily(league, season, userTeam || mineId); // 상대 로스터가 줄었으면 빈자리를 채운다
+    return text;
+  }
+
+  /* =========================================================
+     AI끼리의 트레이드 · AI가 보내는 제안 (7단계)
+     ========================================================= */
+  function markAcquired(p, season) {
+    p.gl = false; delete p.glTeam; delete p.e10bonus; // 팀을 옮기면 NBA 로스터로 (G리그 배정·산하 권리 끝)
+    if (!season) return;
+    p.acqY = season.year;
+    p.acqD = season.off ? 999 : season.day;
+  }
+  // 최근 20일 안에 데려온 선수는 다시 트레이드하지 않는다
+  function recent(p, season) {
+    if (!season || p.acqY !== season.year) return false;
+    if (p.acqD === 999) return !!season.off;
+    return !season.off && season.day - (p.acqD || 0) < 20;
+  }
+  const coreIds = (team, n) => team.players.slice().sort((a, b) => b.ca - a.ca).slice(0, n).map((p) => p.id);
+
+  // 이 거래로 팀이 얻는 가치 (그 팀의 상황 기준)
+  function gainFor(league, season, teamId, give, get) {
+    const mode = modeOf(teamOf(league, teamId));
+    const val = (sel) => sum(sel.players.map((id) => playerOf(league, id)), (p) => playerValue(p, mode))
+      + sum(sel.picks.map((id) => pickOf(league, id)), (k) => pickValue(k, mode, league, season));
+    return val(get) - val(give);
+  }
+
+  function rngFor(season, tag) {
+    const key = `${tag}:${season.seed}:${season.year}:${season.salt || 0}:${season.day}:${season.off ? season.off.faDay : '-'}`;
+    return League.makeRng(Season.hashStr(key));
+  }
+
+  // 구매 팀(buyer)이 판매 팀(seller)의 선수 한 명을 데려오는 거래를 찾는다.
+  // 연봉이 맞는 1~2명 조합을 시험하고, 모자라면 지명권을 얹는다. 두 팀 모두 이득일 때만 성립.
+  function findDeal(league, season, buyerId, sellerId, targets, sellerStrict) {
+    const buyer = teamOf(league, buyerId), seller = teamOf(league, sellerId);
+    const bMode = modeOf(buyer), sMode = modeOf(seller);
+    const core = coreIds(buyer, 3);
+    const outs = buyer.players.filter((p) => !core.includes(p.id) && !recent(p, season))
+      .sort((a, b) => playerValue(a, bMode) / Math.max(1, a.contract.salary) - playerValue(b, bMode) / Math.max(1, b.contract.salary))
+      .slice(0, 10);
+    const combos = outs.map((p) => [p]);
+    for (let i = 0; i < outs.length; i++) for (let j = i + 1; j < outs.length; j++) combos.push([outs[i], outs[j]]);
+    const picks = league.picks.filter((k) => k.owner === buyerId)
+      .map((k) => ({ k, eff: pickValue(k, sMode, league, season) / Math.max(0.5, pickValue(k, bMode, league, season)) }))
+      .sort((a, b) => b.eff - a.eff).map((x) => x.k);
+    let best = null;
+    for (const t of targets) {
+      const get = { players: [t.id], picks: [] };
+      for (const combo of combos) {
+        const give = { players: combo.map((p) => p.id), picks: [] };
+        let ev = evaluate(league, season, buyerId, sellerId, give, get);
+        if (!ev.sMe.ok || !ev.sOt.ok || !ev.limMe.ok || !ev.limOt.ok || ev.rosterMe > ROSTER_MAX || ev.rosterMe < ROSTER_MIN) continue;
+        if (sellerStrict && (ev.rosterOt > ROSTER_MAX || ev.rosterOt < ROSTER_MIN)) continue; // 사용자 로스터는 자동 방출하지 않는다
+        for (let i = 0; ev.pct < 100 && i < Math.min(2, picks.length); i++) {
+          give.picks.push(picks[i].id);
+          ev = evaluate(league, season, buyerId, sellerId, give, get);
+        }
+        if (ev.pct < 100 || !ev.legal) continue;
+        const g = gainFor(league, season, buyerId, give, get);
+        if (g >= 1 && (!best || g > best.g)) best = { give, get, g, ev, target: t };
+      }
+    }
+    return best;
+  }
+
+  // 우승을 노리는 팀이 리빌딩·중위권 팀의 선수를 사 온다
+  function aiTradeAttempt(league, season, userTeam, rng) {
+    const teams = league.teams.filter((t) => t.id !== userTeam);
+    const buyers = teams.filter((t) => modeOf(t) !== 'rebuild');
+    if (!buyers.length) return null;
+    const buyer = rng.pick(buyers);
+    const sellers = teams.filter((t) => t.id !== buyer.id && modeOf(t) !== 'contend');
+    if (!sellers.length) return null;
+    const seller = rng.pick(sellers);
+    const bMode = modeOf(buyer), sMode = modeOf(seller);
+    const eighth = buyer.players.slice().sort((a, b) => b.ca - a.ca)[7];
+    const bar = Math.max(56, eighth ? eighth.ca + 1 : 0);
+    const targets = seller.players.filter((p) => p.ca >= bar && p.age >= 23 && !recent(p, season))
+      .map((p) => ({ p, v: playerValue(p, bMode) - playerValue(p, sMode) }))
+      .sort((a, b) => b.v - a.v).slice(0, 4).map((x) => x.p);
+    if (!targets.length) return null;
+    const d = findDeal(league, season, buyer.id, seller.id, targets);
+    if (!d) return null;
+    return executeTrade(league, season, buyer.id, seller.id, d.give, d.get, userTeam);
+  }
+
+  // 사용자에게 보내는 제안: 상대 단장이 내 선수 한 명을 원하고, 내 팀 기준으로도 받아들일 만한 조합을 만든다
+  function makeOffer(league, season, userTeam, rng) {
+    season.offers = season.offers || [];
+    const open = season.offers.filter((o) => o.status === 'open');
+    if (open.length >= 2) return null;
+    const me = teamOf(league, userTeam);
+    const ais = league.teams.filter((t) => t.id !== userTeam && !open.some((o) => o.from === t.id));
+    if (!ais.length) return null;
+    const ai = rng.pick(ais);
+    const aMode = modeOf(ai), myMode = modeOf(me);
+    const myBest = coreIds(me, 1);
+    const wants = me.players.filter((p) => !recent(p, season) && playerValue(p, aMode) > 6 && (!myBest.includes(p.id) || rng.next() < 0.25))
+      .map((p) => ({ p, v: playerValue(p, aMode) - playerValue(p, myMode) * 0.6 }))
+      .sort((a, b) => b.v - a.v).slice(0, 4).map((x) => x.p);
+    if (!wants.length) return null;
+    const d = findDeal(league, season, ai.id, userTeam, wants, true);
+    if (!d) return null;
+    // 사용자가 수락했을 때 그대로 성립해야 한다 (내 쪽 로스터·연봉 규칙, 상대 수락)
+    const check = evaluate(league, season, userTeam, ai.id, d.get, d.give);
+    if (!check.legal || check.verdict !== 'accept') return null;
+    const target = d.target;
+    const offer = {
+      id: `O${season.year}-${season.off ? 'off' + season.off.faDay : season.day}-${ai.id}`,
+      from: ai.id, target: target.id,
+      give: d.give,   // 상대가 주는 것 (내가 받음)
+      get: d.get,     // 상대가 원하는 것 (내가 줌)
+      day: season.day, expires: season.off ? null : season.day + 3, expFa: season.off ? season.off.faDay + 2 : null,
+      status: 'open',
+    };
+    season.offers.unshift(offer);
+    if (season.offers.length > 12) season.offers.length = 12;
+    season.news.unshift({ day: Math.max(0, season.day - 1), text: `트레이드 제안 도착: ${ai.city} ${ai.name}, ${target.name}에 관심`, kind: 'offer' });
+    return offer;
+  }
+
+  function offerStillValid(league, season, o, userTeam) {
+    const mineOk = o.get.players.every((id) => (playerOf(league, id) || {}).teamId === userTeam) && o.get.picks.every((id) => (pickOf(league, id) || {}).owner === userTeam);
+    const theirsOk = o.give.players.every((id) => (playerOf(league, id) || {}).teamId === o.from) && o.give.picks.every((id) => (pickOf(league, id) || {}).owner === o.from);
+    return mineOk && theirsOk;
+  }
+
+  function expireOffers(league, season, userTeam) {
+    for (const o of season.offers || []) {
+      if (o.status !== 'open') continue;
+      const timeUp = season.off ? (season.off.faDay > o.expFa) : (season.day > o.expires);
+      if (timeUp || !tradeOpen(season).open || !offerStillValid(league, season, o, userTeam)) o.status = 'expired';
+    }
+  }
+
+  function acceptOffer(league, season, offerId, userTeam) {
+    const o = (season.offers || []).find((x) => x.id === offerId);
+    if (!o || o.status !== 'open') return { ok: false, text: '이미 끝난 제안이에요.' };
+    if (!offerStillValid(league, season, o, userTeam)) { o.status = 'expired'; return { ok: false, text: '그사이 선수 구성이 바뀌어 제안이 사라졌어요.' }; }
+    const ev = evaluate(league, season, userTeam, o.from, o.get, o.give);
+    if (!ev.legal) return { ok: false, text: ev.issues[0] };
+    if (ev.verdict !== 'accept') { o.status = 'expired'; return { ok: false, text: '상대가 마음을 바꿨어요.' }; }
+    const text = executeTrade(league, season, userTeam, o.from, o.get, o.give, userTeam);
+    o.status = 'accepted';
+    return { ok: true, text };
+  }
+
+  function declineOffer(season, offerId) {
+    const o = (season.offers || []).find((x) => x.id === offerId);
+    if (o && o.status === 'open') o.status = 'declined';
+  }
+
+  // 하루가 끝날 때: 만료 정리 → AI끼리 거래 → 사용자에게 제안
+  function aiTradeDay(league, season, userTeam) {
+    const out = { trades: [], offers: [] };
+    expireOffers(league, season, userTeam);
+    const o = tradeOpen(season);
+    if (!o.open) return out;
+    const rng = rngFor(season, 'aitrade');
+    const pTrade = season.off ? 0.3 : o.daysLeft <= 7 ? 0.35 : 0.09;
+    const tries = Math.max(1, Math.round(league.teams.length / 15)); // 30팀이면 두 번
+    for (let i = 0; i < tries; i++) {
+      if (rng.next() < pTrade) {
+        const t = aiTradeAttempt(league, season, userTeam, rng);
+        if (t) out.trades.push(t);
+      }
+    }
+    const pOffer = season.off ? 0.4 : o.daysLeft <= 7 ? 0.25 : 0.12;
+    if (rng.next() < pOffer) {
+      const of = makeOffer(league, season, userTeam, rng);
+      if (of) out.offers.push(of);
+    }
+    return out;
+  }
+
+  /* =========================================================
+     자유계약
+     ========================================================= */
+  const freeAgents = (league) => league.players.filter((p) => p.teamId === 'FA');
+
+  // 선수가 받아들이는 가장 낮은 연봉 (1.39 수정): 실력 있는 선수는 최소 연봉 계약을 받지 않는다.
+  // 시세가 최소 연봉의 1.8배 이하인 벤치 선수만 최소 연봉도 OK. 그 밖에는 시세의 80%에서 시작해
+  // 오프시즌 FA는 날마다 5%p씩 45%까지(예외 조항 계약 수준), 시즌 중에는 70%에서 시작해 날마다 0.4%p씩 50%까지 내려간다.
+  function faFloor(p, season) {
+    const min = CAP.minSalary(p.yearsPro);
+    const mv = League.marketValue(p.ca);
+    if (mv <= min * 1.8) return min;
+    let f;
+    if (season && season.off) f = Math.max(0.45, 0.8 - (season.off.faDay || 0) * 0.05);
+    else f = Math.max(0.5, 0.7 - Math.max(0, (season ? season.day : 0) - ((p.fa && p.fa.since) || 0)) * 0.004);
+    return r1(Math.min(CAP.maxSalary(p.yearsPro), Math.max(min, mv * f)));
+  }
+  function faAsk(p, season) {
+    let decay;
+    if (season && season.off) decay = Math.min(0.3, (season.off.faDay || 0) * 0.05); // 오프시즌 FA는 날마다 조금씩
+    else decay = Math.min(0.5, Math.max(0, (season ? season.day : 0) - (p.fa.since || 0)) * 0.004); // 시즌 중엔 시간이 지날수록
+    const min = CAP.minSalary(p.yearsPro);
+    const floor = faFloor(p, season);
+    // min = 리그 최소 연봉(제안 입력의 하한), floor = 이 선수가 받아들이는 하한 (AI 팀은 이 아래로 못 데려간다)
+    return { salary: r1(Math.max(floor, p.fa.base * (1 - decay))), years: p.fa.years, min, floor };
+  }
+
+  function exceptionsLeft(league, teamId) {
+    const used = league.teamState[teamId].mleUsed || 0;
+    return { nt: r1(Math.max(0, EXC.ntMle - used)), tp: r1(Math.max(0, EXC.tpMle - used)) };
+  }
+
+  // 이 금액으로 계약할 수 있는 방법
+  function signingPath(league, team, salary, yearsPro, season, player) {
+    const min = CAP.minSalary(yearsPro);
+    const after = team.payroll + salary;
+    const left = exceptionsLeft(league, team.id);
+    const limit = Finance && season && season.fin ? Finance.payrollLimit(season, team.id) : Infinity;
+    // 버드 권리: 자기 팀 선수와는 캡을 넘어도 재계약할 수 있다 (구단주 한도·최대 연봉은 지킨다)
+    if (player && player.bird === team.id) {
+      if (salary > CAP.maxSalary(yearsPro) + 0.001) return { ok: false, reason: `최대 연봉은 ${money(CAP.maxSalary(yearsPro))}이에요.` };
+      if (salary > min + 0.001 && after > limit + 0.001) return { ok: false, reason: `구단주 연봉 한도($${limit.toFixed(1)}M)를 넘어요.` };
+      return { ok: true, label: '버드 권리 재계약', bird: true };
+    }
+    if (salary > min + 0.001 && after > limit + 0.001) {
+      return { ok: false, reason: `구단주 연봉 한도($${limit.toFixed(1)}M)를 넘어요. 최소 연봉 계약만 가능해요.` };
+    }
+    if (after <= CAP.cap + 0.001) return { ok: true, label: '캡 여유' };
+    if (salary <= min + 0.001) return { ok: true, label: '최소 연봉 예외' };
+    if (after <= CAP.apron1 && salary <= left.nt + 0.001) return { ok: true, label: '논택스 MLE', mle: true };
+    if (after <= CAP.apron2 && salary <= left.tp + 0.001) return { ok: true, label: '택스페이어 MLE', mle: true };
+    return { ok: false, reason: `캡 여유와 예외 조항이 부족해요. 최대 ${money(maxOffer(league, team, yearsPro, season))}까지 제안할 수 있어요.` };
+  }
+
+  function maxOffer(league, team, yearsPro, season, player) {
+    const min = CAP.minSalary(yearsPro);
+    if (player && player.bird === team.id) {
+      const limit = Finance && season && season.fin ? Finance.payrollLimit(season, team.id) : Infinity;
+      return Math.floor(Math.max(min, Math.min(CAP.maxSalary(yearsPro), limit - team.payroll)) * 10) / 10;
+    }
+    const left = exceptionsLeft(league, team.id);
+    let best = Math.max(min, CAP.cap - team.payroll);
+    if (team.payroll + left.nt <= CAP.apron1) best = Math.max(best, left.nt);
+    else if (team.payroll + left.tp <= CAP.apron2) best = Math.max(best, Math.min(left.tp, CAP.apron2 - team.payroll));
+    if (team.payroll + left.nt > CAP.apron1 && team.payroll < CAP.apron1) best = Math.max(best, Math.min(left.nt, CAP.apron1 - team.payroll));
+    const limit = Finance && season && season.fin ? Finance.payrollLimit(season, team.id) : Infinity;
+    if (team.payroll + best > limit) best = Math.max(min, limit - team.payroll);
+    return Math.floor(Math.min(best, CAP.maxSalary(yearsPro)) * 10) / 10;
+  }
+
+  function expectedMinutes(team, p) {
+    const test = Object.assign({}, team, { players: team.players.concat([p]) });
+    const x = Sim.planRotation(test).byId.get(p.id);
+    return x ? x : { min: 0, role: '출전 제외' };
+  }
+
+  function teamAppeal(league, season, teamId) {
+    const order = season && season.games.some((g) => g.hs != null)
+      ? Season.standings(season, league).map((r) => r.id)
+      : league.teams.slice().sort((a, b) => a.rank - b.rank).map((t) => t.id);
+    return 1 - order.indexOf(teamId) / 14; // 1위 1.0 ~ 15위 0.0
+  }
+
+  function faRespond(league, season, p, teamId, offer) {
+    const team = teamOf(league, teamId);
+    const ask = faAsk(p, season);
+    if (team.players.length >= ROSTER_MAX) return { result: 'invalid', text: '로스터가 15명이라 자리가 없어요. 먼저 선수를 방출하세요.' };
+    if (offer.salary < ask.min - 0.001) return { result: 'invalid', text: `최소 연봉은 ${money(ask.min)}이에요.` };
+    if (season && season.off && season.off.step === 'resign' && p.bird !== teamId) return { result: 'invalid', text: 'FA 시장은 재계약 기간이 끝나면 열려요.' };
+    if (season && season.off && (season.off.step === 'review' || season.off.step === 'draft')) return { result: 'invalid', text: '계약은 드래프트가 끝난 뒤 재계약 기간부터 할 수 있어요.' };
+    const path = signingPath(league, team, offer.salary, p.yearsPro, season, p);
+    if (!path.ok) return { result: 'invalid', text: path.reason };
+    const appeal = teamAppeal(league, season, teamId);
+    const role = expectedMinutes(team, p);
+    const wantMin = p.ca >= 58 ? 18 : p.ca >= 50 ? 10 : 0;
+    const minF = role.min >= wantMin ? 0.05 : -0.1;
+    const yrF = offer.years === ask.years ? 0.03 : -0.03 * Math.abs(offer.years - ask.years);
+    const loyal = p.bird === teamId ? 0.06 : 0; // 원래 팀에 대한 애착
+    const bonus = (appeal - 0.5) * 0.16 + minF + yrF + loyal;
+    const score = offer.salary / ask.salary + bonus;
+    const reasons = [];
+    if (appeal >= 0.7) reasons.push('우승을 노릴 수 있는 팀이라 끌려요');
+    else if (appeal <= 0.3) reasons.push('팀 성적이 아쉬워요');
+    if (minF < 0) reasons.push('출전 시간이 부족할 것 같아요');
+    if (yrF < 0) reasons.push(`계약 기간은 ${ask.years}년을 원해요`);
+    if (score >= 1) return { result: 'accept', text: `좋아요, 계약할게요.${reasons.length ? ' ' + reasons[0] + '.' : ''}`, path };
+    if (score >= 0.85) {
+      const counter = Math.max(r1(Math.ceil((1 - bonus) * ask.salary * 10) / 10), r1(offer.salary + 0.1));
+      return { result: 'counter', counter, text: `${money(counter)}이면 계약할게요.${reasons.length ? ' ' + reasons.join(', ') + '.' : ''}`, path };
+    }
+    return { result: 'reject', text: `조건이 맞지 않아요.${reasons.length ? ' ' + reasons.join(', ') + '.' : ''}`, path };
+  }
+
+  function signFA(league, season, p, teamId, offer, path) {
+    const team = teamOf(league, teamId);
+    p.teamId = teamId;
+    p.contract = { salary: r1(offer.salary), years: offer.years, type: path.bird ? '재계약' : path.label === '최소 연봉 예외' ? '최소 연봉' : 'FA 계약', option: null };
+    markAcquired(p, season);
+    p.fa = null;
+    p.bird = null;
+    p.number = freeNumber(team, p.number);
+    if (path.mle) league.teamState[teamId].mleUsed = r1((league.teamState[teamId].mleUsed || 0) + offer.salary);
+    League.refreshLeague(league);
+    addMove(season, `${path.bird ? '재계약' : '자유계약'}: ${p.name}, ${team.city} ${jo(team.name, '과', '와')} ${offer.years}년 ${money(offer.salary)} 계약 (${path.label})`, 'sign');
+  }
+
+  function canWaive(league, p) {
+    const team = teamOf(league, p.teamId);
+    if (!team) return { ok: false, reason: '' };
+    if (p.contract && p.contract.kind && p.contract.kind !== 'std') return { ok: true }; // 투웨이·Exhibit 10은 정식 로스터 수와 상관없음
+    if (team.players.length <= ROSTER_MIN) return { ok: false, reason: `로스터가 ${ROSTER_MIN}명이라 더 방출할 수 없어요. 먼저 선수를 영입하세요.` };
+    return { ok: true };
+  }
+
+  function waive(league, season, p) {
+    if (p.contract && p.contract.kind && p.contract.kind !== 'std') { const G = root.GLeague || require('./gleague.js'); G.release(league, season, p); return; } // 투웨이·Exhibit 10
+    const team = teamOf(league, p.teamId);
+    const ts = league.teamState[team.id];
+    ts.dead.push({ pid: p.id, name: p.name, salary: p.contract.salary, years: p.contract.years });
+    p.teamId = 'FA';
+    p.fa = { base: r1(Math.max(CAP.minSalary(p.yearsPro), League.marketValue(p.ca) * 0.7)), years: 1, since: season ? season.day : 0 };
+    const sal = p.contract.salary;
+    p.contract = null;
+    League.refreshLeague(league);
+    addMove(season, `방출: ${team.name}, ${p.name} 방출 (잔여 연봉 ${money(sal)}은 연봉 총액에 남음)`, 'waive');
+  }
+
+  // AI 팀: 로스터가 14명 미만이면 데려올 수 있는 가장 좋은 자유계약 선수를 영입
+  function aiDaily(league, season, myTeam) {
+    const signed = [];
+    for (const team of league.teams.slice()) {
+      if (team.id === myTeam) continue;
+      let t = teamOf(league, team.id);
+      while (t.players.length < 14) {
+        const pool = freeAgents(league).sort((a, b) => b.ca - a.ca);
+        let done = false;
+        for (const p of pool) {
+          const ask = faAsk(p, season);
+          for (const salary of [...new Set([ask.salary, ask.floor])]) { // 선수가 받아들이는 하한 아래로는 안 된다
+            const path = signingPath(league, t, salary, p.yearsPro, season, p);
+            if (!path.ok) continue;
+            signFA(league, season, p, t.id, { salary, years: salary < ask.salary ? 1 : ask.years }, path);
+            signed.push(p);
+            done = true;
+            break;
+          }
+          if (done) break;
+        }
+        if (!done) break;
+        t = teamOf(league, team.id);
+      }
+    }
+    return signed;
+  }
+
+  const Market = {
+    EXC, DEADLINE_DAY, ROSTER_MAX, ROSTER_MIN, MODE_LABEL,
+    initWorld, worldOf, loadWorld,
+    modeOf, playerValue, pickValue, pickLabel, projectedSlot,
+    tradeOpen, salaryCheck, evaluate, suggest, executeTrade, evaluate3, executeTrade3,
+    freeAgents, faAsk, faFloor, exceptionsLeft, signingPath, maxOffer, expectedMinutes, faRespond, signFA,
+    canWaive, waive, aiDaily, freeNumber, teamAppeal, playerOf, teamOf,
+    aiTradeDay, aiTradeAttempt, makeOffer, findDeal, acceptOffer, declineOffer, expireOffers, offerStillValid, gainFor, recent,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Market;
+  else root.Market = Market;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
