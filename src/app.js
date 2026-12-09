@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.01ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.02ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -42,6 +42,9 @@
   let offerFlash = '';      // 제안 수락·거절 결과 문구
   let league = null;        // 현재 리그 (시즌이 있으면 시즌의 리그)
   let season = null;        // 진행 중인 시즌. 없으면 구단 선택 화면
+  // 2.02: 선수 프로필 탭 (다른 선수를 열어도 보던 탭을 유지)
+  const PF_TABS = [['sum', '개요'], ['attr', '능력치'], ['per', '성향'], ['pos', '포지션'], ['rec', '기록']];
+  let pfTab = 'sum';
   let lastMine = null;      // 방금 치른 내 경기 { id, res } — 문자중계 포함, 저장하지 않음
   let busy = false;
   let confirmReset = false;
@@ -2040,8 +2043,11 @@
     const dlg = $('playerDialog');
     dlg.classList.add('pf-dialog');
     dlg.innerHTML = `<div class="pf">
-      <div class="pf-top"><span class="pf-crumb">선수 프로필 · 개요</span><button class="pf-close" type="button" data-close aria-label="닫기">×</button></div>
-      <header class="pf-head">
+      <div class="pf-top">
+        <div class="pf-topline"><span class="pf-crumb">${esc(p.name)} · ${L.POS_NAME[p.pos]}</span>${caStars(p)}<button class="pf-close" type="button" data-close aria-label="닫기">×</button></div>
+        <nav class="pf-tabs" role="tablist" aria-label="선수 정보">${PF_TABS.map(([k, n]) => `<button type="button" role="tab" data-pftab="${k}" aria-selected="${pfTab === k}">${n}</button>`).join('')}</nav>
+      </div>
+      <header class="pf-head" data-pane="sum">
         ${avatarSVG(p, t.color, esc(t.abbr || t.id))}
         <div class="pf-id">
           <h2 id="pdName">${esc(p.name)} <span class="pf-num">${badge}</span></h2>
@@ -2060,9 +2066,9 @@
           <div><span class="lbl">잠재 오버롤</span>${paStars(p)}</div>
         </div>
       </header>
-      ${playerActions(p) ? `<div class="pf-actions">${playerActions(p)}</div>` : ''}
+      ${playerActions(p) ? `<div class="pf-actions" data-pane="sum">${playerActions(p)}</div>` : ''}
       <div class="pf-body">
-        <section class="pf-panel pf-info">
+        <section class="pf-panel pf-info" data-pane="sum">
           <h3>정보</h3>
           <dl>
             <div><dt>신장</dt><dd>${p.height}cm</dd></div>
@@ -2070,28 +2076,30 @@
             <div><dt>경력</dt><dd>${p.yearsPro === 0 ? '신인' : `${p.yearsPro}년차`}</dd></div>
             <div><dt>나이</dt><dd>${p.age}세</dd></div>
           </dl>
-          <h3 style="margin-top:14px">성향</h3>
+        </section>
+        <section class="pf-panel pf-persona" data-pane="per">
+          <h3>성향</h3>
           ${per.map((x) => `<div class="pf-trait"><span class="k">${x.name}</span><b class="t-${x.tone}">${x.word}</b><p>${x.text}</p></div>`).join('')}
           <p class="pf-note">${est.exact ? '코칭스태프가 매일 지켜본 평가예요.' : `스카우트 보고서(${Offseason.SCOUT_TEXT[est.level] || ''} 수준) 기준이라 실제와 다를 수 있어요.`}</p>
         </section>
-        <section class="pf-panel pf-attrs">
+        <section class="pf-panel pf-attrs" data-pane="attr">
           ${traits.length ? `<div class="pf-tags">${traits.map((x) => `<span class="pf-tag">${x.name}</span>`).join('')}</div>` : ''}
           <div class="pf-grps">${Object.keys(L.GROUPS).map(attrGroup).join('')}</div>
           <p class="pf-note">그룹을 누르면 세부 능력치가 보여요.</p>
           <p class="pf-note"><span class="keydot"></span>${L.POS_NAME[p.pos]}에게 중요한 능력치</p>
         </section>
-        <section class="pf-panel pf-posbox">
+        <section class="pf-panel pf-posbox" data-pane="pos">
           <h3>포지션 <span>${p.pos}</span></h3>
           ${courtSVG(p)}
           <div class="pf-fits">${fitList}</div>
           <h3 style="margin-top:12px">역할 적합도</h3>
           ${roles}
         </section>
-        <section class="pf-panel pf-radar">
+        <section class="pf-panel pf-radar" data-pane="sum">
           <h3>능력 오각형</h3>
           ${radarSVG(p)}
         </section>
-        <section class="pf-panel pf-season">
+        <section class="pf-panel pf-season" data-pane="rec">
           <h3>최근 경기력</h3>
           ${form && form.length ? `<div class="pf-form">${form.map((r) => `<span class="${r >= 7.5 ? 'f-hi' : r >= 6.5 ? 'f-mid' : 'f-lo'}">${r.toFixed(1)}</span>`).join('')}</div><p class="pf-note">최근 ${form.length}경기 평점 (10점 만점)</p>`
             : `<p class="pf-note" style="margin-top:0">${season && p.teamId === season.myTeam ? '경기를 치르면 최근 평점이 보여요.' : '다른 구단 선수의 경기별 평점은 볼 수 없어요.'}</p>`}
@@ -2103,6 +2111,21 @@
       </div>
     </div>`;
     openDialog(dlg);
+    showPfTab(pfTab);
+  }
+
+  // 탭을 바꾸면 그 탭의 정보만 보이고, 맨 위로 올라간다
+  function showPfTab(k) {
+    const dlg = $('playerDialog');
+    if (!PF_TABS.some(([x]) => x === k)) k = 'sum';
+    pfTab = k;
+    dlg.querySelectorAll('[data-pane]').forEach((el) => { el.hidden = el.dataset.pane !== k; });
+    dlg.querySelectorAll('[data-pftab]').forEach((b) => {
+      const on = b.dataset.pftab === k;
+      b.setAttribute('aria-selected', String(on));
+      if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    dlg.scrollTop = 0;
   }
 
   function openDialog(dlg) {
@@ -3336,6 +3359,7 @@
       if ((b = el('[data-scout]'))) { league.teamState[season.myTeam].scout = Number(b.dataset.scout); renderAll(); saveGame(); return; }
       if ((b = el('[data-mk]'))) { prefs.mkMode = b.dataset.mk; savePrefs(); renderMarket(); return; }
       if ((b = el('[data-goto-fa]'))) { prefs.mkMode = 'fa'; renderMarket(); setTab('market'); window.scrollTo({ top: 0 }); return; }
+      if ((b = el('[data-pftab]'))) { showPfTab(b.dataset.pftab); return; }
       if ((b = el('[data-player]'))) { waiveConfirm = null; closeDialog($('faDialog')); openPlayer(b.dataset.player); return; }
       if ((b = el('[data-game]'))) { openGame(b.dataset.game); return; }
       if ((b = el('[data-sim]'))) { runSim(b.dataset.sim); return; }

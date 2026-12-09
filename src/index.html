@@ -1148,6 +1148,25 @@ dialog.pf-dialog {
 .pf-stats dt { font-size: 10.5px; color: var(--pf-muted); white-space: nowrap; }
 .pf-stats dd { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pf-stats dd small { font-family: var(--font-body); font-size: 10px; font-weight: 500; color: var(--pf-muted); margin-left: 2px; }
+/* 2.02: 선수 프로필 탭 — 위쪽에 고정, 가로로 밀어서 넘기는 탭. 한 번에 한 탭의 정보만 보인다 */
+.pf-top { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 0; }
+.pf-topline { display: flex; align-items: center; gap: 10px; }
+.pf-topline .pf-crumb { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; letter-spacing: 0.02em; color: var(--pf-ink); }
+.pf-topline .ovr b { font-size: 16px; padding: 2px 6px; }
+.pf-tabs { display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+.pf-tabs::-webkit-scrollbar { display: none; }
+.pf-tabs button { flex: none; scroll-snap-align: start; min-height: 44px; padding: 0 16px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--pf-muted); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.pf-tabs button[aria-selected="true"] { color: var(--pf-ink); border-bottom-color: var(--pf-gold); }
+.pf-tabs button:focus-visible { outline: 2px solid var(--pf-gold); outline-offset: -2px; }
+.pf-body { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: none !important; }
+.pf-body > section { grid-area: auto !important; }
+.pf [hidden] { display: none !important; }
+.pf-head { margin-top: 12px; }
+.pf-body { margin-top: 12px; margin-bottom: 16px; }
+/* 탭을 바꿔도 창 크기가 들쭉날쭉하지 않게: 넓은 화면은 최소 높이, 휴대폰은 화면 전체 */
+dialog.pf-dialog { min-height: min(760px, 92dvh); }
+@media (max-width: 620px) { dialog.pf-dialog { height: 100dvh; min-height: 100dvh; } }
+.pf-role .ovr b { font-size: 15px; padding: 1px 6px; border-width: 1.5px; }
 
 @media (max-width: 920px) {
   .pf-head { grid-template-columns: 80px minmax(0, 1fr) minmax(0, 1fr); }
@@ -1352,7 +1371,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.01ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.02ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
