@@ -129,81 +129,131 @@
   const POSITIONS = ['PG', 'SG', 'SF', 'PF', 'C'];
   const POS_NAME = { PG: '포인트가드', SG: '슈팅가드', SF: '스몰포워드', PF: '파워포워드', C: '센터' };
 
+  // 2.00: 2K식 20개 능력치 (내부도 25~99로 저장)
   const ATTRS = [
-    { key: 'three', name: '3점슛', group: 'off' },
-    { key: 'mid', name: '중거리슛', group: 'off' },
-    { key: 'finish', name: '골밑 마무리', group: 'off' },
-    { key: 'ft', name: '자유투', group: 'off' },
-    { key: 'pass', name: '패스', group: 'off' },
-    { key: 'handle', name: '볼 핸들링', group: 'off' },
-    { key: 'perD', name: '외곽 수비', group: 'def' },
+    { key: 'close', name: '근거리 슛', group: 'fin' },
+    { key: 'layup', name: '드라이빙 레이업', group: 'fin' },
+    { key: 'ddunk', name: '드라이빙 덩크', group: 'fin' },
+    { key: 'sdunk', name: '스탠딩 덩크', group: 'fin' },
+    { key: 'post', name: '포스트 컨트롤', group: 'fin' },
+    { key: 'mid', name: '중거리슛', group: 'sht' },
+    { key: 'three', name: '3점슛', group: 'sht' },
+    { key: 'ft', name: '자유투', group: 'sht' },
     { key: 'intD', name: '골밑 수비', group: 'def' },
-    { key: 'reb', name: '리바운드', group: 'def' },
+    { key: 'perD', name: '외곽 수비', group: 'def' },
     { key: 'stl', name: '스틸', group: 'def' },
     { key: 'blk', name: '블록', group: 'def' },
-    { key: 'spd', name: '스피드', group: 'phy' },
-    { key: 'jmp', name: '점프력', group: 'phy' },
-    { key: 'sta', name: '체력', group: 'phy' },
-    { key: 'str', name: '근력', group: 'phy' },
+    { key: 'pass', name: '패스 정확도', group: 'pm' },
+    { key: 'handle', name: '볼 핸들링', group: 'pm' },
+    { key: 'dreb', name: '수비 리바운드', group: 'reb' },
+    { key: 'oreb', name: '공격 리바운드', group: 'reb' },
+    { key: 'spd', name: '속도', group: 'phy' },
+    { key: 'agi', name: '민첩성', group: 'phy' },
+    { key: 'str', name: '힘', group: 'phy' },
+    { key: 'vert', name: '점프력', group: 'phy' },
   ];
-  const HIDDEN = [
-    { key: 'work', name: '성실성', invert: false },
-    { key: 'inj', name: '부상 위험도', invert: true },
-    { key: 'clutch', name: '클러치', invert: false },
+  const GROUPS = { fin: '마무리', sht: '슈팅', def: '수비', pm: '플레이메이킹', reb: '리바운드', phy: '피지컬' };
+  const ATTR_MIN = 25, ATTR_MAX = 99;
+
+  // 성향 7개 (1~20): 숫자 대신 말로 보여 준다
+  const PERSONA = [
+    { key: 'pro', name: '프로의식' },
+    { key: 'train', name: '훈련태도' },
+    { key: 'loyal', name: '충성심' },
+    { key: 'money', name: '금전선호도' },
+    { key: 'lead', name: '리더십' },
+    { key: 'adapt', name: '적응력' },
+    { key: 'dur', name: '내구성(체력)' },
   ];
-  const GROUPS = { off: '공격', def: '수비', phy: '신체' };
+  // 플레이 성향 (0~100): 공격 방식별로 얼마나 자주 하는지. 화면에는 특성으로만 보인다
+  const TEND_KEYS = ['three', 'mid', 'drive', 'post', 'pnr', 'iso', 'cut', 'trans', 'foul', 'pass'];
+  const TEND_BASE = {
+    PG: { three: 45, mid: 30, drive: 55, post: 5, pnr: 75, iso: 45, cut: 15, trans: 50, foul: 40, pass: 75 },
+    SG: { three: 55, mid: 35, drive: 45, post: 8, pnr: 40, iso: 40, cut: 25, trans: 50, foul: 35, pass: 45 },
+    SF: { three: 45, mid: 30, drive: 40, post: 15, pnr: 20, iso: 30, cut: 35, trans: 45, foul: 35, pass: 35 },
+    PF: { three: 30, mid: 25, drive: 25, post: 35, pnr: 8, iso: 15, cut: 50, trans: 35, foul: 40, pass: 30 },
+    C: { three: 10, mid: 15, drive: 15, post: 50, pnr: 3, iso: 8, cut: 65, trans: 25, foul: 45, pass: 25 },
+  };
+  // 플레이 성향이 기대는 능력치
+  const TEND_ATTR = {
+    three: (a) => a.three, mid: (a) => a.mid, drive: (a) => (a.layup + a.ddunk + a.spd) / 3, post: (a) => a.post,
+    pnr: (a) => (a.handle + a.pass) / 2, iso: (a) => a.handle, cut: (a) => (a.sdunk + a.close) / 2, trans: (a) => a.spd,
+    foul: (a) => (a.str + a.layup) / 2, pass: (a) => a.pass,
+  };
 
   // 포지션별 기본 성향 (내부 점수 보정)
   const OFFSET = {
-    PG: { three: 4, mid: 3, finish: -2, ft: 6, pass: 12, handle: 14, perD: 3, intD: -14, reb: -12, stl: 6, blk: -16, spd: 10, jmp: 0, sta: 4, str: -12 },
-    SG: { three: 9, mid: 6, finish: 1, ft: 6, pass: 2, handle: 5, perD: 5, intD: -10, reb: -8, stl: 4, blk: -12, spd: 6, jmp: 3, sta: 3, str: -6 },
-    SF: { three: 3, mid: 3, finish: 3, ft: 1, pass: -1, handle: 0, perD: 5, intD: -2, reb: -1, stl: 2, blk: -4, spd: 2, jmp: 4, sta: 3, str: 1 },
-    PF: { three: -4, mid: 0, finish: 6, ft: -4, pass: -5, handle: -8, perD: -3, intD: 6, reb: 8, stl: -4, blk: 4, spd: -4, jmp: 3, sta: 0, str: 8 },
-    C: { three: -14, mid: -6, finish: 10, ft: -10, pass: -6, handle: -15, perD: -9, intD: 13, reb: 15, stl: -8, blk: 13, spd: -10, jmp: 2, sta: -2, str: 14 },
+    PG: { close: -2, layup: 4, ddunk: -6, sdunk: -16, post: -16, mid: 3, three: 4, ft: 6, intD: -14, perD: 3, stl: 6, blk: -16, pass: 12, handle: 14, dreb: -12, oreb: -14, spd: 10, agi: 10, str: -12, vert: 0 },
+    SG: { close: 0, layup: 3, ddunk: 0, sdunk: -12, post: -12, mid: 6, three: 9, ft: 6, intD: -10, perD: 5, stl: 4, blk: -12, pass: 2, handle: 5, dreb: -8, oreb: -10, spd: 6, agi: 6, str: -6, vert: 3 },
+    SF: { close: 2, layup: 3, ddunk: 4, sdunk: -4, post: -4, mid: 3, three: 3, ft: 1, intD: -2, perD: 5, stl: 2, blk: -4, pass: -1, handle: 0, dreb: -1, oreb: -2, spd: 2, agi: 2, str: 1, vert: 4 },
+    PF: { close: 5, layup: 0, ddunk: 3, sdunk: 7, post: 4, mid: 0, three: -4, ft: -4, intD: 6, perD: -3, stl: -4, blk: 4, pass: -5, handle: -8, dreb: 8, oreb: 7, spd: -4, agi: -5, str: 8, vert: 3 },
+    C: { close: 8, layup: -5, ddunk: -2, sdunk: 13, post: 8, mid: -6, three: -14, ft: -10, intD: 13, perD: -9, stl: -8, blk: 13, pass: -6, handle: -15, dreb: 15, oreb: 14, spd: -10, agi: -10, str: 14, vert: 2 },
   };
 
   // 포지션별 '현재 능력' 계산 가중치
   const WEIGHT = {
-    PG: { three: 1.1, mid: 0.8, finish: 0.8, ft: 0.3, pass: 1.4, handle: 1.3, perD: 0.9, intD: 0.1, reb: 0.3, stl: 0.5, blk: 0.1, spd: 0.9, jmp: 0.3, sta: 0.4, str: 0.2 },
-    SG: { three: 1.4, mid: 1.0, finish: 0.9, ft: 0.3, pass: 0.7, handle: 0.8, perD: 1.0, intD: 0.2, reb: 0.4, stl: 0.5, blk: 0.2, spd: 0.8, jmp: 0.4, sta: 0.4, str: 0.3 },
-    SF: { three: 1.0, mid: 0.9, finish: 1.0, ft: 0.3, pass: 0.7, handle: 0.6, perD: 1.0, intD: 0.5, reb: 0.6, stl: 0.4, blk: 0.3, spd: 0.7, jmp: 0.6, sta: 0.4, str: 0.5 },
-    PF: { three: 0.6, mid: 0.6, finish: 1.1, ft: 0.2, pass: 0.5, handle: 0.3, perD: 0.6, intD: 1.0, reb: 1.1, stl: 0.3, blk: 0.6, spd: 0.5, jmp: 0.6, sta: 0.4, str: 0.9 },
-    C: { three: 0.3, mid: 0.4, finish: 1.2, ft: 0.2, pass: 0.5, handle: 0.2, perD: 0.4, intD: 1.3, reb: 1.3, stl: 0.2, blk: 1.0, spd: 0.3, jmp: 0.6, sta: 0.4, str: 1.1 },
+    PG: { close: 0.4, layup: 0.5, ddunk: 0.1, sdunk: 0.05, post: 0.05, mid: 0.8, three: 1.1, ft: 0.3, intD: 0.1, perD: 0.9, stl: 0.5, blk: 0.1, pass: 1.4, handle: 1.3, dreb: 0.2, oreb: 0.1, spd: 0.9, agi: 0.5, str: 0.2, vert: 0.3 },
+    SG: { close: 0.4, layup: 0.5, ddunk: 0.2, sdunk: 0.05, post: 0.05, mid: 1.0, three: 1.4, ft: 0.3, intD: 0.2, perD: 1.0, stl: 0.5, blk: 0.2, pass: 0.7, handle: 0.8, dreb: 0.3, oreb: 0.15, spd: 0.8, agi: 0.5, str: 0.3, vert: 0.4 },
+    SF: { close: 0.4, layup: 0.5, ddunk: 0.3, sdunk: 0.1, post: 0.15, mid: 0.9, three: 1.0, ft: 0.3, intD: 0.5, perD: 1.0, stl: 0.4, blk: 0.3, pass: 0.7, handle: 0.6, dreb: 0.45, oreb: 0.25, spd: 0.7, agi: 0.4, str: 0.5, vert: 0.6 },
+    PF: { close: 0.5, layup: 0.3, ddunk: 0.2, sdunk: 0.4, post: 0.4, mid: 0.6, three: 0.6, ft: 0.2, intD: 1.0, perD: 0.6, stl: 0.3, blk: 0.6, pass: 0.5, handle: 0.3, dreb: 0.8, oreb: 0.5, spd: 0.5, agi: 0.3, str: 0.9, vert: 0.6 },
+    C: { close: 0.5, layup: 0.2, ddunk: 0.1, sdunk: 0.5, post: 0.5, mid: 0.4, three: 0.3, ft: 0.2, intD: 1.3, perD: 0.4, stl: 0.2, blk: 1.0, pass: 0.5, handle: 0.2, dreb: 0.9, oreb: 0.6, spd: 0.3, agi: 0.2, str: 1.1, vert: 0.6 },
   };
 
-  // 선수 유형 (포지션별 4가지)
+  // 선수 유형 (포지션별 4가지): mod = 능력치 보정, tend = 플레이 성향 보정
   const ARCHETYPES = {
     PG: [
-      { name: '플로어 제너럴', mod: { pass: 10, handle: 4, finish: -4 } },
-      { name: '득점형 가드', mod: { three: 5, mid: 7, finish: 5, pass: -5 } },
-      { name: '수비형 가드', mod: { perD: 10, stl: 8, three: -5, mid: -3 } },
-      { name: '돌파형 가드', mod: { finish: 9, spd: 6, three: -7 } },
+      { name: '플로어 제너럴', mod: { pass: 10, handle: 4, layup: -4 }, tend: { pnr: 15, pass: 15, three: -5, drive: -5 } },
+      { name: '득점형 가드', mod: { three: 5, mid: 7, layup: 5, pass: -5 }, tend: { iso: 15, mid: 10, three: 5, pass: -10 } },
+      { name: '수비형 가드', mod: { perD: 10, stl: 8, agi: 5, three: -5, mid: -3 }, tend: { pnr: -10, iso: -10, trans: 10 } },
+      { name: '돌파형 가드', mod: { layup: 9, ddunk: 5, spd: 6, three: -7 }, tend: { drive: 20, foul: 15, three: -10 } },
     ],
     SG: [
-      { name: '슈터', mod: { three: 12, ft: 6, mid: 4, finish: -5, handle: -3 } },
-      { name: '3&D', mod: { three: 7, perD: 9, pass: -5, handle: -5 } },
-      { name: '볼핸들러', mod: { handle: 8, pass: 6, mid: 3, perD: -4 } },
-      { name: '슬래셔', mod: { finish: 10, jmp: 6, spd: 4, three: -8 } },
+      { name: '슈터', mod: { three: 12, ft: 6, mid: 4, layup: -5, handle: -3 }, tend: { three: 25, drive: -10 } },
+      { name: '3&D', mod: { three: 7, perD: 9, agi: 4, pass: -5, handle: -5 }, tend: { three: 15, iso: -15, pnr: -15 } },
+      { name: '볼핸들러', mod: { handle: 8, pass: 6, mid: 3, perD: -4 }, tend: { pnr: 25, iso: 10 } },
+      { name: '슬래셔', mod: { layup: 10, ddunk: 8, vert: 6, spd: 4, three: -8 }, tend: { drive: 25, foul: 10, three: -15 } },
     ],
     SF: [
-      { name: '3&D 윙', mod: { three: 7, perD: 8, handle: -5 } },
-      { name: '득점형 윙', mod: { mid: 7, finish: 5, three: 3, perD: -5 } },
-      { name: '포인트 포워드', mod: { pass: 10, handle: 8, three: -4 } },
-      { name: '운동능력형 윙', mod: { jmp: 9, spd: 6, finish: 5, three: -6 } },
+      { name: '3&D 윙', mod: { three: 7, perD: 8, handle: -5 }, tend: { three: 15, iso: -10 } },
+      { name: '득점형 윙', mod: { mid: 7, layup: 5, three: 3, perD: -5 }, tend: { iso: 20, mid: 10 } },
+      { name: '포인트 포워드', mod: { pass: 10, handle: 8, three: -4 }, tend: { pnr: 25, pass: 20 } },
+      { name: '운동능력형 윙', mod: { vert: 9, ddunk: 9, spd: 6, layup: 5, three: -6 }, tend: { drive: 15, trans: 20, cut: 10 } },
     ],
     PF: [
-      { name: '스트레치 4', mod: { three: 14, mid: 6, reb: -6, intD: -4 } },
-      { name: '수비형 빅', mod: { intD: 9, blk: 6, reb: 5, three: -6, mid: -4 } },
-      { name: '파워 포워드', mod: { str: 8, finish: 7, reb: 6, three: -8 } },
-      { name: '다재다능 포워드', mod: { pass: 7, handle: 5, perD: 4, intD: -3 } },
+      { name: '스트레치 4', mod: { three: 14, mid: 6, dreb: -6, oreb: -6, intD: -4, post: -6 }, tend: { three: 35, post: -20, cut: -15 } },
+      { name: '수비형 빅', mod: { intD: 9, blk: 6, dreb: 5, three: -6, mid: -4 }, tend: { post: -10 } },
+      { name: '파워 포워드', mod: { str: 8, post: 8, close: 6, sdunk: 6, dreb: 6, three: -8 }, tend: { post: 20, foul: 15, three: -10 } },
+      { name: '다재다능 포워드', mod: { pass: 7, handle: 5, perD: 4, intD: -3 }, tend: { pass: 15, drive: 10 } },
     ],
     C: [
-      { name: '림 프로텍터', mod: { blk: 12, intD: 9, three: -6, pass: -3 } },
-      { name: '스트레치 빅', mod: { three: 16, mid: 8, ft: 8, blk: -6, reb: -4 } },
-      { name: '플레이메이킹 빅', mod: { pass: 12, handle: 5, mid: 4, jmp: -4 } },
-      { name: '리바운더', mod: { reb: 12, str: 7, intD: 4, three: -6 } },
+      { name: '림 프로텍터', mod: { blk: 12, intD: 9, three: -6, pass: -3 }, tend: { cut: 10, post: -10 } },
+      { name: '스트레치 빅', mod: { three: 16, mid: 8, ft: 8, blk: -6, dreb: -4, oreb: -4 }, tend: { three: 40, post: -20, cut: -25 } },
+      { name: '플레이메이킹 빅', mod: { pass: 12, handle: 5, mid: 4, vert: -4 }, tend: { pass: 25, post: 10 } },
+      { name: '리바운더', mod: { dreb: 12, oreb: 12, str: 7, intD: 4, three: -6 }, tend: { cut: 15, three: -5 } },
     ],
   };
+
+  // 특성: 플레이 성향과 능력치가 두드러질 때 붙는 이름표 (점수 1 이상이면 붙는다)
+  const TRAITS = [
+    { key: 'catchShoot', name: '캐치앤슛 저격수', test: (p) => Math.min((p.tend.three - 55) / 10, (p.attrs.three - 68) / 8) },
+    { key: 'corner', name: '코너 3점 전문', test: (p) => Math.min((p.tend.three - 50) / 10, (p.attrs.three - 66) / 8, (62 - p.attrs.handle) / 5) },
+    { key: 'pullup', name: '풀업 슈터', test: (p) => Math.min((p.attrs.three - 66) / 8, (p.attrs.handle - 64) / 6, ((p.tend.iso + p.tend.pnr) / 2 - 30) / 10) },
+    { key: 'pnr', name: '픽앤롤 지휘자', test: (p) => Math.min((p.tend.pnr - 55) / 10, (p.attrs.pass - 70) / 8, (p.attrs.handle - 70) / 8) },
+    { key: 'rimRunner', name: '림 러너', test: (p) => Math.min((p.tend.cut - 55) / 10, (p.attrs.sdunk - 68) / 8, (p.attrs.vert - 60) / 8) },
+    { key: 'slasher', name: '돌파형', test: (p) => Math.min((p.tend.drive - 55) / 10, (p.attrs.layup - 70) / 8, (p.attrs.spd - 65) / 8) },
+    { key: 'post', name: '포스트 장인', test: (p) => Math.min((p.tend.post - 45) / 10, (p.attrs.post - 70) / 8) },
+    { key: 'transition', name: '속공 질주', test: (p) => Math.min((p.tend.trans - 60) / 10, (p.attrs.spd - 72) / 6) },
+    { key: 'foulDrawer', name: '파울 유도', test: (p) => Math.min((p.tend.foul - 55) / 10, ((p.attrs.layup + p.attrs.str) / 2 - 62) / 8) },
+    { key: 'ballMover', name: '볼 무브먼트', test: (p) => Math.min((p.tend.pass - 60) / 10, (p.attrs.pass - 72) / 8) },
+    { key: 'rebounder', name: '리바운드 사냥꾼', test: (p) => ((p.attrs.dreb + p.attrs.oreb) / 2 - 72) / 6 },
+    { key: 'rimProtector', name: '림 프로텍터', test: (p) => Math.min((p.attrs.intD - 72) / 6, (p.attrs.blk - 72) / 6) },
+    { key: 'clutch', name: '클러치', test: (p) => (p.clutch - 14) / 2 },
+  ];
+  function traitsOf(p) {
+    return TRAITS.map((t) => ({ key: t.key, name: t.name, s: t.test(p) }))
+      .filter((t) => t.s >= 1).sort((a, b) => b.s - a.s).slice(0, 4)
+      .map(({ key, name }) => ({ key, name }));
+  }
 
   const HEIGHT = { PG: [183, 196], SG: [190, 201], SF: [198, 206], PF: [203, 211], C: [208, 221] };
 
@@ -253,7 +303,7 @@
   }
 
   /* ---------- 표시용 변환 ---------- */
-  const toDisplay = (v) => clamp(Math.round(v / 5), 1, 20); // 1~100 → 1~20
+  const toDisplay = (v) => clamp(Math.round(v), ATTR_MIN, ATTR_MAX); // 2.00: 2K식 25~99
   const toStars = (v) => clamp(Math.round(((v - 25) / 65) * 10) / 2, 0.5, 5); // 0.5~5개
   const seasonLabel = (startYear) => `${startYear}-${String((startYear + 1) % 100).padStart(2, '0')}`;
 
@@ -298,6 +348,32 @@
     throw new Error('이름 생성 실패');
   }
 
+  const clampAttr = (v) => clamp(Math.round(v), ATTR_MIN, ATTR_MAX);
+  const clamp20 = (v) => clamp(Math.round(v), 1, 20);
+
+  function makePersona(rng, age) {
+    return {
+      pro: clamp20(rng.normal(10.5, 3.5) + (age >= 30 ? 1 : 0)),
+      train: clamp20(rng.normal(11, 4)),
+      loyal: clamp20(rng.normal(10, 4)),
+      money: clamp20(rng.normal(10, 4)),
+      lead: clamp20(rng.normal(9, 3.5) + (age >= 28 ? 2 : 0)),
+      adapt: clamp20(rng.normal(10, 3.5)),
+      dur: clamp20(rng.normal(13, 3.5) - Math.max(0, age - 29) * 0.6),
+    };
+  }
+
+  // 플레이 성향: 포지션 기본값 + 유형 보정 + 능력치가 좋을수록 더 자주 + 개인차
+  function makeTend(pos, attrs, arche, rng) {
+    const avg = ATTRS.reduce((s, a) => s + attrs[a.key], 0) / ATTRS.length;
+    const t = {};
+    for (const k of TEND_KEYS) {
+      const v = TEND_BASE[pos][k] + ((arche && arche.tend && arche.tend[k]) || 0) + (TEND_ATTR[k](attrs) - avg) * 1.2 + (rng ? rng.normal(0, 8) : 0);
+      t[k] = clamp(Math.round(v), 0, 100);
+    }
+    return t;
+  }
+
   function makePlayer(rng, ctx) {
     const { pos, target, age, used, id, teamId, number } = ctx;
     const arche = rng.pick(ARCHETYPES[pos]);
@@ -306,27 +382,26 @@
       raw[a.key] = target + OFFSET[pos][a.key] + (arche.mod[a.key] || 0) + rng.normal(0, 6);
     }
     // 나이에 따른 신체 변화
-    if (age >= 30) { raw.spd -= (age - 29) * 1.6; raw.jmp -= (age - 29) * 1.8; raw.sta -= (age - 29) * 1.0; }
+    if (age >= 30) { raw.spd -= (age - 29) * 1.6; raw.agi -= (age - 29) * 1.4; raw.vert -= (age - 29) * 1.8; raw.ddunk -= (age - 29) * 1.2; }
     if (age <= 21) { raw.str -= (22 - age) * 2.5; }
     // 현재 능력이 목표치에 맞도록 전체 보정
     const shift = target - computeCA(raw, pos);
     const attrs = {};
-    for (const a of ATTRS) attrs[a.key] = clamp(Math.round(raw[a.key] + shift), 1, 99);
+    for (const a of ATTRS) attrs[a.key] = clampAttr(raw[a.key] + shift);
     const ca = computeCA(attrs, pos);
 
-    // 숨은 능력치 (1~20)
-    const work = clamp(Math.round(rng.normal(11, 4)), 1, 20);
-    const inj = clamp(Math.round(rng.normal(8, 3.5) + Math.max(0, age - 29) * 0.6), 1, 20);
-    const clutch = clamp(Math.round(rng.normal(10, 3.5) + (ca - 60) * 0.08), 1, 20);
+    const persona = makePersona(rng, age);
+    const tend = makeTend(pos, attrs, arche, rng);
+    const clutch = clamp20(rng.normal(10, 3.5) + (ca - 60) * 0.08);
 
-    // 잠재 능력: 어릴수록, 성실할수록 더 성장
+    // 잠재 능력: 어릴수록, 훈련태도가 좋을수록 더 성장
     let growth = 0;
     if (age <= 20) growth = rng.uni(8, 30);
     else if (age <= 22) growth = rng.uni(4, 22);
     else if (age <= 24) growth = rng.uni(1, 13);
     else if (age <= 26) growth = rng.uni(0, 6);
     else if (age <= 28) growth = rng.uni(0, 2.5);
-    if (growth > 0) growth += (work - 10) * 0.5;
+    if (growth > 0) growth += (persona.train - 10) * 0.5;
     const pa = clamp(Math.max(ca, ca + growth), ca, 97);
 
     // 신체
@@ -344,10 +419,27 @@
       ...makeName(rng, used),
       archetype: arche.name,
       attrs, ca, pa,
-      hidden: { work, inj, clutch },
+      persona, tend, clutch,
       yearsPro,
       contract,
     };
+  }
+
+  // 새 스키마가 빠진 선수(옛 경로·복사본)를 채운다. 있는 값은 그대로 둔다
+  function normalizePlayer(p) {
+    const pos = OFFSET[p.pos] ? p.pos : 'SF';
+    const base = p.ca != null ? p.ca : 55;
+    p.attrs = p.attrs || {};
+    for (const a of ATTRS) if (p.attrs[a.key] == null) p.attrs[a.key] = clampAttr(base + OFFSET[pos][a.key]);
+    p.persona = p.persona || {};
+    for (const x of PERSONA) if (p.persona[x.key] == null) p.persona[x.key] = 10;
+    const t = makeTend(pos, p.attrs, null, null);
+    p.tend = p.tend || {};
+    for (const k of TEND_KEYS) if (p.tend[k] == null) p.tend[k] = t[k];
+    if (p.clutch == null) p.clutch = 10;
+    if (p.ca == null) p.ca = computeCA(p.attrs, pos);
+    if (p.pa == null) p.pa = p.ca;
+    return p;
   }
 
   function makeContract(rng, { ca, age, yearsPro }) {
@@ -718,7 +810,7 @@
 
   const League = {
     CAP, PAYROLL_ZONES, payrollZone, CONFERENCES, DIVISIONS, TEAMS, ALL_CONFS, teamsFor, MARKET_LABEL,
-    POSITIONS, POS_NAME, ATTRS, HIDDEN, GROUPS, ARCHETYPES, WEIGHT, HEIGHT,
+    POSITIONS, POS_NAME, ATTRS, GROUPS, PERSONA, TEND_KEYS, TRAITS, traitsOf, normalizePlayer, ARCHETYPES, WEIGHT, HEIGHT,
     toDisplay, toStars, seasonLabel, marketValue,
     generateLeague, makeRng, refreshLeague, makeFreeAgents, teamRating,
     computeCA, developPlayer, makeDraftClass, makeGProspects,
