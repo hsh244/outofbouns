@@ -21,10 +21,10 @@
     { id: 'open', name: '정규시즌 개막', from: 80, to: 80 },
   ];
   const FOCUS = {
-    shooting: { name: '슈팅', keys: ['three', 'mid', 'ft'], text: '3점·중거리·자유투' },
-    defense: { name: '수비', keys: ['perD', 'intD', 'stl', 'blk'], text: '외곽·골밑 수비, 스틸, 블록' },
-    fitness: { name: '체력', keys: ['sta', 'spd', 'str'], text: '체력·스피드·근력' },
-    playmaking: { name: '볼 운반', keys: ['pass', 'handle', 'finish'], text: '패스·핸들링·골밑 마무리' },
+    shooting: { name: '슈팅', keys: ['three', 'mid', 'ft', 'close'], text: '3점·중거리·자유투·근거리' },
+    defense: { name: '수비', keys: ['perD', 'intD', 'stl', 'blk', 'dreb'], text: '외곽·골밑 수비, 스틸, 블록, 수비 리바운드' },
+    fitness: { name: '피지컬', keys: ['spd', 'agi', 'str', 'vert'], text: '속도·민첩성·힘·점프력' },
+    playmaking: { name: '볼 운반', keys: ['pass', 'handle', 'layup', 'post'], text: '패스·핸들링·레이업·포스트' },
   };
   const SUMMER_GAMES = 5;
   const EXHIB_GAMES = 4;
@@ -72,7 +72,7 @@
     const before = p.ca;
     for (let i = 0; i < 60 && p.ca - before < want; i++) {
       const k = rng.pick(keys);
-      if (p.attrs[k] >= 99) continue;
+      if (p.attrs[k] >= 99) continue; // 2.00: 능력치 상한 99 그대로
       p.attrs[k] += 1;
       const ca = League.computeCA(p.attrs, p.pos);
       if (ca > p.pa + 0.01) { p.attrs[k] -= 1; break; }
@@ -118,7 +118,7 @@
     for (const s of Object.values(stat)) {
       const p = league.players.find((x) => x.id === s.id);
       if (!p || p.age > 24 || s.min / s.gp < 12) continue;
-      const want = rng.uni(0.2, 1.4) * (0.6 + p.hidden.work / 25) * Math.min(1, s.min / s.gp / 24);
+      const want = rng.uni(0.2, 1.4) * (0.6 + p.persona.train / 25) * Math.min(1, s.min / s.gp / 24);
       const d = bump(p, rng, ALL_KEYS, want);
       if (s.team === season.myTeam && d > 0) gains.push({ id: p.id, name: p.name, d });
     }

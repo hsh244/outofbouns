@@ -731,8 +731,11 @@
   }
 
   // devBonus: 육성 코치진 단계 - 3 (시즌 평균), 어린 선수는 더 자라고 베테랑은 덜 늙는다
-  function developPlayer(p, rng, minutesPerGame, devBonus) {
+  // leadBonus: 같은 팀 27세 이상 선수 중 최고 리더십 - 10 (오프시즌에서 계산해 넘긴다)
+  function developPlayer(p, rng, minutesPerGame, devBonus, leadBonus) {
+    normalizePlayer(p);
     const age = p.age + 1;
+    const ps = p.persona;
     const room = Math.max(0, p.pa - p.ca);
     let d;
     if (age <= 21) d = rng.uni(1, 4) + room * 0.15;
@@ -742,7 +745,9 @@
     else if (age <= 31) d = rng.uni(-3.5, 0);
     else if (age <= 33) d = rng.uni(-5, -1);
     else d = rng.uni(-7, -2.5);
-    d += (p.hidden.work - 10) * 0.15;
+    d += (ps.train - 10) * 0.15; // 훈련태도
+    if (age >= 30) d += (ps.pro - 10) * 0.08; // 프로의식: 나이 든 뒤 덜 떨어진다
+    if (age <= 24) d += (leadBonus || 0) * 0.05; // 팀 리더가 어린 선수를 이끈다
     if (minutesPerGame != null) {
       if (age <= 25 && minutesPerGame >= 24) d += 0.8;
       if (age <= 23 && minutesPerGame < 8) d -= 0.6;
@@ -751,15 +756,16 @@
     if (age <= 25) d += b * 0.35;
     else if (age >= 29) d += b * 0.25;
     if (d > 0) d = Math.min(d, room + 0.5);
+    const spread = 1.2 * (1.3 - ps.pro / 40); // 프로의식이 높을수록 들쭉날쭉하지 않다
     for (const a of ATTRS) {
-      let x = d + rng.normal(0, 1.2);
-      if (a.group === 'phy') {
+      let x = d + rng.normal(0, spread);
+      if (a.group === 'phy' || a.key === 'ddunk') {
         if (age >= 29) x -= (age - 28) * 0.5;
         if (age <= 22 && a.key === 'str') x += 1;
       } else if (age >= 30) {
         x += 0.3; // 기술은 신체보다 천천히 떨어진다
       }
-      p.attrs[a.key] = clamp(Math.round(p.attrs[a.key] + x), 1, 99);
+      p.attrs[a.key] = clampAttr(p.attrs[a.key] + x);
     }
     const before = p.ca;
     p.ca = computeCA(p.attrs, p.pos);
@@ -767,7 +773,7 @@
     if (p.ca > p.pa) p.pa = p.ca;
     p.age = age;
     p.yearsPro += 1;
-    if (age >= 31 && rng.chance(0.5)) p.hidden.inj = clamp(p.hidden.inj + 1, 1, 20);
+    if (age >= 31 && rng.chance(0.5)) ps.dur = Math.max(1, ps.dur - 1);
     return { before, after: p.ca, delta: p.ca - before };
   }
 
@@ -781,7 +787,7 @@
       const target = i < 3 * k ? rng.normal(54, 3) : i < 10 * k ? rng.normal(49, 3) : i < 22 * k ? rng.normal(45, 3) : rng.normal(41, 3);
       const age = rng.pick([19, 19, 19, 20, 20, 21, 22]);
       const p = makePlayer(rng, { pos: rng.pick(POSITIONS), target: clamp(target, 35, 66), age, used, id: `d${year}_${i + 1}`, teamId: 'DRAFT', number: null });
-      const growth = (i < 3 * k ? rng.uni(16, 28) : i < 10 * k ? rng.uni(12, 24) : i < 22 * k ? rng.uni(8, 20) : rng.uni(4, 16)) + (p.hidden.work - 10) * 0.6;
+      const growth = (i < 3 * k ? rng.uni(16, 28) : i < 10 * k ? rng.uni(12, 24) : i < 22 * k ? rng.uni(8, 20) : rng.uni(4, 16)) + (p.persona.train - 10) * 0.6;
       p.pa = clamp(p.ca + growth, p.ca, 96);
       p.yearsPro = 0;
       p.contract = null;
@@ -799,7 +805,7 @@
     for (let i = 0; i < n; i++) {
       const age = rng.pick([20, 21, 21, 22, 22, 23, 24]);
       const p = makePlayer(rng, { pos: rng.pick(POSITIONS), target: clamp(rng.normal(42, 3.5), 34, 52), age, used, id: `g${tag}_${i + 1}`, teamId: 'FA', number: null });
-      p.pa = clamp(p.ca + rng.uni(4, 18) + (p.hidden.work - 10) * 0.5, p.ca, 80);
+      p.pa = clamp(p.ca + rng.uni(4, 18) + (p.persona.train - 10) * 0.5, p.ca, 80);
       p.yearsPro = 0;
       p.contract = null;
       p.fa = { base: CAP.minSalary(0), years: 2 };

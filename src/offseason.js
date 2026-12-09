@@ -320,9 +320,15 @@
       if (so.dStyle === 'veteran') b += old ? 0.8 : young ? -0.4 : 0;
       return b;
     };
+    // 리더십 (2.00): 팀의 27세 이상 선수 중 가장 높은 리더십 - 10
+    const leadOf = {};
+    for (const p of league.players) {
+      if (!p.teamId || p.teamId === 'FA' || p.teamId === 'DRAFT' || p.age < 27 || !p.persona) continue;
+      leadOf[p.teamId] = Math.max(leadOf[p.teamId] == null ? -10 : leadOf[p.teamId], p.persona.lead - 10);
+    }
     for (const p of league.players) {
       if (p.teamId === 'DRAFT') continue;
-      const r = League.developPlayer(p, rng, minutes(p), devBonus(p.teamId, p.age + 1));
+      const r = League.developPlayer(p, rng, minutes(p), devBonus(p.teamId, p.age + 1), Math.max(0, leadOf[p.teamId] || 0));
       if (p.teamId === me) off.dev.push({ id: p.id, name: p.name, pos: p.pos, age: p.age, before: r.before, after: r.after });
     }
 
