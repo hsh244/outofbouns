@@ -10,9 +10,11 @@
   const League = root.League || (typeof require === 'function' ? require('./league.js') : null);
   const Sim = root.Sim || (typeof require === 'function' ? require('./sim.js') : null);
 
-  const STAT_KEYS = ['gp', 'gs', 'sec', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pm'];
+  const STAT_KEYS = ['gp', 'gs', 'sec', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pm',
+    'rimA', 'rimM', 'pntA', 'pntM', 'midA', 'midM', 'c3A', 'c3M', 'a3A', 'a3M', 'astd', 'dnk']; // 2.00: 구역별 기록
   const SI = Object.fromEntries(STAT_KEYS.map((k, i) => [k, i]));
-  const BOX_KEYS = ['pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pm'];
+  const BOX_KEYS = ['pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pm',
+    'rimA', 'rimM', 'pntA', 'pntM', 'midA', 'midM', 'c3A', 'c3M', 'a3A', 'a3M', 'astd', 'dnk'];
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
   const REG_DAYS = 172; // 개막 ~ 4월 초
 
@@ -521,6 +523,10 @@
       tp: arr[SI.tpa] ? arr[SI.tpm] / arr[SI.tpa] : 0,
       ft: arr[SI.fta] ? arr[SI.ftm] / arr[SI.fta] : 0,
       pm: arr[SI.pm] / gp,
+      // 2.00: 구역별 [성공, 시도] (시즌 합계), 어시스트 받은 성공 비율, 덩크
+      zones: { rim: [arr[SI.rimM] || 0, arr[SI.rimA] || 0], paint: [arr[SI.pntM] || 0, arr[SI.pntA] || 0], mid: [arr[SI.midM] || 0, arr[SI.midA] || 0], c3: [arr[SI.c3M] || 0, arr[SI.c3A] || 0], a3: [arr[SI.a3M] || 0, arr[SI.a3A] || 0] },
+      astdPct: arr[SI.fgm] ? (arr[SI.astd] || 0) / arr[SI.fgm] : 0,
+      dnk: (arr[SI.dnk] || 0) / gp,
     };
   }
 
