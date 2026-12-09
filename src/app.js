@@ -1985,7 +1985,7 @@
     const isFA = p.teamId === 'FA';
     const isDraft = p.teamId === 'DRAFT';
     const nextY = curYear() + (season && season.off ? 1 : 0); // 오프시즌이면 다가오는 시즌 기준
-    const c = isFA ? { salary: Market.faAsk(p, season).salary, years: p.fa.years, type: p.bird === (season && season.myTeam) ? '재계약 요구 조건' : '자유계약 요구 조건', option: null }
+    const c = isFA ? { salary: Market.faAsk(p, season, season && season.myTeam).salary, years: p.fa.years, type: p.bird === (season && season.myTeam) ? '재계약 요구 조건' : '자유계약 요구 조건', option: null }
       : isDraft ? { salary: 0, years: 0, type: '드래프트 대상', option: null } : p.contract;
     const lastSeason = L.seasonLabel(nextY + c.years - 1);
     const est = estOf(p);
@@ -2512,7 +2512,7 @@
       <div><dt>MLE 남은 금액</dt><dd>${money(mleLabel[1])}<small>${mleLabel[0]}</small></dd></div>
       <div><dt>구단주 연봉 한도</dt><dd>${money(Finance.payrollLimit(season, me.id))}</dd></div>
     </dl>`;
-    const asks = new Map(Market.freeAgents(league).map((p) => [p.id, Market.faAsk(p, season)]));
+    const asks = new Map(Market.freeAgents(league).map((p) => [p.id, Market.faAsk(p, season, season && season.myTeam)]));
     const fas = sortPlayers(Market.freeAgents(league), 'fa', (p) => asks.get(p.id).salary);
     const rows = fas.map((p) => {
       const ask = asks.get(p.id);
@@ -2567,7 +2567,7 @@
         <div class="pactions"><button class="btn primary" type="button" data-close>닫기</button><button class="btn" type="button" data-player="${p.id}">선수 상세</button></div></div>`;
       return;
     }
-    const ask = Market.faAsk(p, season);
+    const ask = Market.faAsk(p, season, season && season.myTeam);
     const max = Market.maxOffer(league, me, p.yearsPro, season, p);
     if (faState.salary == null) faState.salary = Math.max(ask.min, Math.min(ask.salary, max));
     if (faState.years == null) faState.years = ask.years;
@@ -2950,7 +2950,7 @@
     const exp = Offseason.myExpiring(season, league);
     const opts = season.off.options.map((id) => playerById(id)).filter(Boolean);
     const row = (p) => {
-      const ask = Market.faAsk(p, season);
+      const ask = Market.faAsk(p, season, season && season.myTeam);
       return `<div class="rrow"><span class="who"><b>${esc(p.name)}</b><small>${p.pos} · ${p.age}세 · ${p.archetype} · 요구 ${money(ask.salary)} · ${ask.years}년</small></span>
         <span class="pactions"><button class="btn primary" type="button" data-fa="${p.id}">협상</button><button class="btn" type="button" data-letgo="${p.id}">보내기</button></span></div>`;
     };

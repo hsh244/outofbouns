@@ -503,7 +503,7 @@
       let team = teamOf(league, tid);
       const mode = Market.modeOf(team);
       const limit = Finance.payrollLimit(season, tid);
-      const ranked = list.map((p) => ({ p, ask: Market.faAsk(p, season) }))
+      const ranked = list.map((p) => ({ p, ask: Market.faAsk(p, season, tid) }))
         .map((x) => Object.assign(x, { v: Market.playerValue(Object.assign({}, x.p, { contract: { salary: x.ask.salary, years: x.ask.years } }), mode) }))
         .sort((a, b) => b.v - a.v);
       for (const x of ranked) {
