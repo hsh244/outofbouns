@@ -11,12 +11,14 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '1.45ver'; // 큰 버전 1 · 패치 39 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.00ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
-  const SAVE_KEY = 'westgm.save.v3';
-  const BOX_KEY = 'westgm.boxes.v3';
-  const WORLD_KEY = 'westgm.world.v4';
+  // 2.00: 새 저장 키 (1.x 세이브 westgm.*는 건드리지 않는다)
+  const SAVE_KEY = Save.SAVE_KEY;
+  const BOX_KEY = Save.BOX_KEY;
+  const WORLD_KEY = Save.WORLD_KEY;
   // 로스터 보기 방식 (정렬은 표 머리의 버튼으로: 포지션·이름·나이·현재·잠재·연봉, 누를 때마다 오름/내림)
   const SORTS = [
     { id: 'list', label: '전체 목록' },
@@ -83,11 +85,11 @@
     // 30팀 리그는 world가 문서 한도(256KB)를 넘을 수 있어 여러 문서로 나눠 저장한다: world(첫 조각) + world_1, world_2 ...
     async read() {
       const timer = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000));
-      const [a, b, c] = await Promise.race([Promise.all([this.ref('save').get(), this.ref('boxes').get(), this.ref('world').get()]), timer]);
+      const [a, b, c] = await Promise.race([Promise.all([this.ref(Save.CLOUD.save).get(), this.ref(Save.CLOUD.boxes).get(), this.ref(Save.CLOUD.world).get()]), timer]);
       if (!a.exists) return null;
       let world = c.exists ? c.data() : null;
       if (world && world.parts > 1) {
-        const rest = await Promise.all(Array.from({ length: world.parts - 1 }, (_, i) => this.ref(`world_${i + 1}`).get()));
+        const rest = await Promise.all(Array.from({ length: world.parts - 1 }, (_, i) => this.ref(`${Save.CLOUD.world}_${i + 1}`).get()));
         if (rest.some((d) => !d.exists || d.data().updatedAt !== world.updatedAt)) world = null; // 조각이 어긋나면 리그 번호로 다시 만든다
         else world = Object.assign({}, world, { json: world.json + rest.map((d) => d.data().json).join('') });
       }
@@ -95,16 +97,16 @@
     },
     async write(meta, boxes, world) {
       const parts = splitText(world.json, WORLD_CHUNK);
-      for (let i = 1; i < parts.length; i++) await this.ref(`world_${i}`).set({ v: world.v, updatedAt: world.updatedAt, json: parts[i] });
-      await this.ref('world').set(Object.assign({}, world, { json: parts[0], parts: parts.length }));
-      await this.ref('boxes').set(boxes);
-      await this.ref('save').set(meta);
+      for (let i = 1; i < parts.length; i++) await this.ref(`${Save.CLOUD.world}_${i}`).set({ v: world.v, updatedAt: world.updatedAt, json: parts[i] });
+      await this.ref(Save.CLOUD.world).set(Object.assign({}, world, { json: parts[0], parts: parts.length }));
+      await this.ref(Save.CLOUD.boxes).set(boxes);
+      await this.ref(Save.CLOUD.save).set(meta);
     },
     async remove() {
-      await this.ref('save').delete();
-      await this.ref('boxes').delete();
-      await this.ref('world').delete();
-      for (let i = 1; i <= 3; i++) { try { await this.ref(`world_${i}`).delete(); } catch (e) { /* 없음 */ } }
+      await this.ref(Save.CLOUD.save).delete();
+      await this.ref(Save.CLOUD.boxes).delete();
+      await this.ref(Save.CLOUD.world).delete();
+      for (let i = 1; i <= 3; i++) { try { await this.ref(`${Save.CLOUD.world}_${i}`).delete(); } catch (e) { /* 없음 */ } }
     },
   };
 
@@ -217,13 +219,7 @@
   }
 
   function readLocal() {
-    try {
-      const m = localStorage.getItem(SAVE_KEY);
-      if (!m) return null;
-      const b = localStorage.getItem(BOX_KEY);
-      const w = localStorage.getItem(WORLD_KEY);
-      return { meta: JSON.parse(m), boxes: b ? JSON.parse(b) : null, world: w ? JSON.parse(w) : null };
-    } catch (e) { return null; }
+    try { return Save.readSave(localStorage); } catch (e) { return null; }
   }
 
   let saving = false, saveAgain = false;
@@ -1844,19 +1840,22 @@
   /* =========================================================
      선수 프로필 (FM 스타일)
      ========================================================= */
+  // 2.00: 능력치는 2K식 25~99
   const PF_AXES = [
     { name: '슈팅', keys: ['three', 'mid', 'ft'] },
-    { name: '돌파·마무리', keys: ['finish', 'handle', 'spd'] },
+    { name: '마무리', keys: ['close', 'layup', 'ddunk', 'sdunk', 'post'] },
     { name: '플레이메이킹', keys: ['pass', 'handle'] },
     { name: '수비', keys: ['perD', 'intD', 'stl', 'blk'] },
-    { name: '리바운드·피지컬', keys: ['reb', 'str', 'jmp', 'sta'] },
+    { name: '리바운드·피지컬', keys: ['dreb', 'oreb', 'spd', 'agi', 'str', 'vert'] },
   ];
   const disp = (v) => L.toDisplay(v);
-  const pfTier = (d) => (d <= 5 ? 'v-lo' : d <= 10 ? 'v-mid' : d <= 15 ? 'v-good' : 'v-top');
+  const pfTier = (d) => (d <= 45 ? 'v-lo' : d <= 60 ? 'v-mid' : d <= 75 ? 'v-good' : 'v-top');
+  const toUnit = (v) => Math.max(0.05, Math.min(1, (v - 25) / 74)); // 25~99 → 0~1 (그래프용)
 
   function axisValue(p, keys) {
-    return keys.reduce((s, k) => s + p.attrs[k] / 5, 0) / keys.length; // 1~20
+    return keys.reduce((s, k) => s + p.attrs[k], 0) / keys.length; // 25~99
   }
+  const groupAvg = (p, g) => { const ks = L.ATTRS.filter((a) => a.group === g); return Math.round(ks.reduce((s, a) => s + p.attrs[a.key], 0) / ks.length); };
 
   // 오각형 레이더: 바깥(초록)에서 안쪽(빨강)으로 단계별 고리, 선수 능력은 흰 선
   function radarSVG(p) {
@@ -1869,7 +1868,7 @@
     const rings = [[20, 'var(--pf-r5)'], [16, 'var(--pf-r4)'], [12, 'var(--pf-r3)'], [8, 'var(--pf-r2)'], [4, 'var(--pf-r1)']]
       .map(([lv, c]) => `<polygon points="${poly((lv / 20) * R)}" fill="${c}" stroke="var(--pf-bg)" stroke-width="1"/>`).join('');
     const vals = PF_AXES.map((ax) => axisValue(p, ax.keys));
-    const shape = vals.map((v, i) => pt(i, (Math.max(1, v) / 20) * R).map((x) => x.toFixed(1)).join(',')).join(' ');
+    const shape = vals.map((v, i) => pt(i, toUnit(v) * R).map((x) => x.toFixed(1)).join(',')).join(' ');
     const labels = PF_AXES.map((ax, i) => {
       const [x, y] = pt(i, R + 22);
       const anchor = Math.abs(x - cx) < 8 ? 'middle' : x > cx ? 'start' : 'end';
@@ -1881,7 +1880,7 @@
     return `<svg viewBox="0 0 420 280" role="img" aria-label="능력 오각형: ${PF_AXES.map((a, i) => `${a.name} ${Math.round(vals[i])}`).join(', ')}">
       ${rings}${spokes}
       <polygon points="${shape}" fill="rgba(255,255,255,0.22)" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
-      ${vals.map((v, i) => { const [x, y] = pt(i, (Math.max(1, v) / 20) * R); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#fff"/>`; }).join('')}
+      ${vals.map((v, i) => { const [x, y] = pt(i, toUnit(v) * R); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#fff"/>`; }).join('')}
       ${labels}
     </svg>`;
   }
@@ -1929,24 +1928,26 @@
     }).sort((x, y) => y.score - x.score);
   }
 
+  // 2.00 성향 7개: 숫자 대신 5단계 말과 한 줄 설명
+  const PERSONA_TEXT = {
+    pro: ['몸 관리와 경기 준비가 철저해요. 나이 들어서도 오래 버텨요.', '프로답게 자기 관리를 하는 편이에요.', '평범한 수준이에요.', '자기 관리가 들쭉날쭉해요.', '관리가 소홀해서 기량이 빨리 떨어질 수 있어요.'],
+    train: ['훈련을 거르는 법이 없고 늘 더 나아지려 해요.', '맡은 훈련을 꾸준히 해내요.', '시키는 만큼은 해요.', '훈련에 집중 못 하는 날이 종종 있어요.', '훈련을 싫어해서 성장이 더뎌요.'],
+    loyal: ['팀에 남고 싶어 해요. 재계약 때 많이 양보할 수 있어요.', '팀에 애정이 있어요. 재계약 때 조금 양보해요.', '조건이 맞으면 남아요.', '좋은 조건이면 언제든 떠날 수 있어요.', '팀보다 자기 조건이 먼저예요.'],
+    money: ['연봉을 가장 중요하게 봐요. 요구액보다 적으면 계약하지 않아요.', '연봉을 꽤 따져요.', '연봉과 팀 사이에서 균형을 봐요.', '돈보다 우승과 역할을 더 봐요.', '우승할 수 있는 팀이면 연봉을 많이 양보해요.'],
+    lead: ['라커룸의 리더예요. 어린 선수들이 보고 배워요.', '동료들을 잘 이끄는 편이에요.', '보통이에요.', '자기 플레이에만 집중하는 편이에요.', '리더 역할과는 거리가 멀어요.'],
+    adapt: ['새 팀에 바로 녹아들어요.', '적응이 빠른 편이에요.', '새 팀에 적응하는 데 몇 주 걸려요.', '적응에 시간이 꽤 걸려요.', '새 환경에서 한동안 헤매요.'],
+    dur: ['지치지 않고 부상 걱정도 거의 없는 몸이에요.', '튼튼하고 체력도 좋은 편이에요.', '평범한 체력이에요.', '쉽게 지치고 잔부상이 잦아요.', '체력이 약하고 부상 위험이 커요.'],
+  };
+  const LEVEL = (v) => (v >= 17 ? 0 : v >= 13 ? 1 : v >= 8 ? 2 : v >= 4 ? 3 : 4);
+  const LEVEL_WORD = ['매우 높음', '높음', '보통', '낮음', '매우 낮음'];
   function personality(p, est) {
-    const pick = (key) => (est.exact ? p.hidden[key] : (est.hidden[key][0] + est.hidden[key][1]) / 2);
-    const w = pick('work'), inj = pick('inj'), cl = pick('clutch');
-    // 숨은 능력치는 숫자로 보여 주지 않고 성격·건강 상태 말로만 알려 준다
-    const work = w >= 16 ? ['모범적', '훈련을 거르는 법이 없고 늘 더 나아지려 해요.', 'good']
-      : w >= 12 ? ['성실함', '맡은 훈련을 꾸준히 해내는 편이에요.', 'good']
-        : w >= 8 ? ['평범함', '시키는 만큼은 하는 편이에요.', 'mid']
-          : w >= 5 ? ['느슨함', '훈련에 집중하지 못하는 날이 종종 있어요.', 'bad']
-            : ['게으름', '훈련을 싫어하고 몸 관리도 소홀해요.', 'bad'];
-    const big = cl >= 15 ? ['승부사', '접전과 큰 경기일수록 더 빛나요.', 'good']
-      : cl >= 12 ? ['담대함', '중요한 순간에도 크게 흔들리지 않아요.', 'good']
-        : cl >= 8 ? ['무난함', '승부처에서도 평소와 비슷하게 해요.', 'mid']
-          : ['긴장함', '중요한 순간에 실수가 늘어나요.', 'bad'];
-    const body = inj <= 5 ? ['튼튼함', '큰 부상 걱정이 거의 없는 몸이에요.', 'good']
-      : inj <= 10 ? ['양호함', '평범한 수준으로 관리되고 있어요.', 'mid']
-        : inj <= 14 ? ['잔부상 잦음', '자잘한 통증을 자주 달고 지내요.', 'bad']
-          : ['부상 위험 높음', '몸 상태를 늘 조심스럽게 지켜봐야 해요.', 'bad'];
-    return { work, big, body };
+    const pick = (key) => (est.exact || !est.persona ? (p.persona || {})[key] || 10 : (est.persona[key][0] + est.persona[key][1]) / 2);
+    return L.PERSONA.map((x) => {
+      const lv = LEVEL(pick(x.key));
+      // 금전선호도는 높다고 좋은 게 아니라서 색을 중립으로
+      const tone = x.key === 'money' ? 'mid' : lv <= 1 ? 'good' : lv === 2 ? 'mid' : 'bad';
+      return { key: x.key, name: x.name, word: LEVEL_WORD[lv], text: PERSONA_TEXT[x.key][lv], tone };
+    });
   }
 
   // 최근 5경기 평점 (내 팀 선수만 박스스코어가 남아 있다)
@@ -1993,10 +1994,16 @@
     const keyAttrs = new Set(Object.entries(W).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => k));
 
     // 능력치 열
-    const attrCol = (g, title) => `<div class="pf-col"><h4>${title}</h4>${L.ATTRS.filter((a) => a.group === g).map((a) => {
-      const d = disp(p.attrs[a.key]);
-      return `<div class="pf-attr ${keyAttrs.has(a.key) ? 'key' : ''}"><span class="bar" style="width:${(d / 20) * 100}%"></span><span class="n">${a.name}</span><b class="${pfTier(d)}">${d}</b></div>`;
-    }).join('')}</div>`;
+    // 2.00: 6그룹 요약을 먼저 보이고, 누르면 세부 능력치가 펼쳐진다
+    const attrGroup = (g) => {
+      const avg = groupAvg(p, g);
+      const rows = L.ATTRS.filter((a) => a.group === g).map((a) => {
+        const d = disp(p.attrs[a.key]);
+        return `<div class="pf-attr ${keyAttrs.has(a.key) ? 'key' : ''}"><span class="bar" style="width:${toUnit(d) * 100}%"></span><span class="n">${a.name}</span><b class="${pfTier(d)}">${d}</b></div>`;
+      }).join('');
+      return `<details class="pf-grp"><summary><span class="g">${L.GROUPS[g]}</span><b class="${pfTier(avg)}">${avg}</b></summary>${rows}</details>`;
+    };
+    const traits = L.traitsOf(p);
     // 포지션 · 역할
     const fit = positionFit(p);
     const fitList = fit.filter((f) => f.lv !== 'no').map((f) => `<span class="fit f-${f.lv}">${f.pos} ${FIT_LABEL[f.lv]}</span>`).join('');
@@ -2060,12 +2067,14 @@
             <div><dt>경력</dt><dd>${p.yearsPro === 0 ? '신인' : `${p.yearsPro}년차`}</dd></div>
             <div><dt>나이</dt><dd>${p.age}세</dd></div>
           </dl>
-          <h3 style="margin-top:14px">성격과 건강</h3>
-          ${[['성격', per.work], ['승부처', per.big], ['건강 상태', per.body]].map(([k, [lab, txt, tone]]) => `<div class="pf-trait"><span class="k">${k}</span><b class="t-${tone}">${lab}</b><p>${txt}</p></div>`).join('')}
+          <h3 style="margin-top:14px">성향</h3>
+          ${per.map((x) => `<div class="pf-trait"><span class="k">${x.name}</span><b class="t-${x.tone}">${x.word}</b><p>${x.text}</p></div>`).join('')}
           <p class="pf-note">${est.exact ? '코칭스태프가 매일 지켜본 평가예요.' : `스카우트 보고서(${Offseason.SCOUT_TEXT[est.level] || ''} 수준) 기준이라 실제와 다를 수 있어요.`}</p>
         </section>
         <section class="pf-panel pf-attrs">
-          <div class="pf-cols">${attrCol('off', '공격')}${attrCol('def', '수비')}${attrCol('phy', '신체')}</div>
+          ${traits.length ? `<div class="pf-tags">${traits.map((x) => `<span class="pf-tag">${x.name}</span>`).join('')}</div>` : ''}
+          <div class="pf-grps">${Object.keys(L.GROUPS).map(attrGroup).join('')}</div>
+          <p class="pf-note">그룹을 누르면 세부 능력치가 보여요.</p>
           <p class="pf-note"><span class="keydot"></span>${L.POS_NAME[p.pos]}에게 중요한 능력치</p>
         </section>
         <section class="pf-panel pf-posbox">

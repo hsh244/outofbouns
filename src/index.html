@@ -1057,6 +1057,17 @@ dialog.pf-dialog {
 .pf-panel h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--pf-muted); display: flex; justify-content: space-between; gap: 8px; }
 .pf-panel h3 span { color: var(--pf-ink); letter-spacing: 0.02em; font-weight: 600; }
 .pf-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+/* 2.00: 능력치 6그룹 (요약 → 펼치기), 특성 태그 */
+.pf-grps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; align-items: start; }
+.pf-grp summary { display: flex; justify-content: space-between; align-items: center; padding: 7px 8px; border-radius: 6px; cursor: pointer; list-style: none; background: rgba(255,255,255,0.04); font-weight: 700; font-size: 14px; }
+.pf-grp summary::-webkit-details-marker { display: none; }
+.pf-grp summary .g::after { content: " ▸"; color: var(--pf-muted); font-weight: 400; }
+.pf-grp[open] summary .g::after { content: " ▾"; }
+.pf-grp summary b { font-family: var(--font-display); font-size: 20px; font-variant-numeric: tabular-nums; }
+.pf-grp[open] { padding-bottom: 4px; }
+.pf-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pf-tag { font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(227,99,43,0.16); color: #F0A47E; border: 1px solid rgba(227,99,43,0.35); }
+@media (max-width: 520px) { .pf-grps { grid-template-columns: minmax(0, 1fr); } }
 .pf-col h4 { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--pf-muted); padding-bottom: 5px; border-bottom: 1px solid var(--pf-line); }
 .pf-attr { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 6px; font-size: 13.5px; border-radius: 4px; }
 .pf-attr:nth-child(even of .pf-attr) { background: rgba(255,255,255,0.03); }
@@ -1315,7 +1326,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">1.45ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.00ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
@@ -1426,6 +1437,9 @@ main { margin-top: 6px; }
 </script>
 <script>
 /*__LOGOS_JS__*/
+</script>
+<script>
+/*__SAVE_JS__*/
 </script>
 <script>
 /*__APP_JS__*/
