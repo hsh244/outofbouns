@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.04ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.05ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1215,7 +1215,7 @@
   function renderCoach() {
     const el = $('view-coach');
     $('tab-coach').hidden = !coachMode();
-    moveRailInd(false);
+    renderSubnav();
     if (!season) { el.innerHTML = ''; return; }
     if (!coachMode()) { el.innerHTML = `<div class="card"><h3>감독</h3><p class="note">지금은 '단장만' 모드라 AI 감독이 경기를 운영해요.</p>${modePickHTML(false, 'set')}</div>`; return; }
     const c = myCoach();
@@ -3119,6 +3119,16 @@
      ========================================================= */
   const TABS = ['home', 'schedule', 'standings', 'roster', 'market', 'finance', 'staff', 'gleague', 'league', 'coach', 'settings'];
   let tabBeforeSettings = 'home'; // 설정을 열기 전에 보던 화면
+  // 2.05: 아래(왼쪽) 메뉴는 성격이 비슷한 화면끼리 묶은 5개. 묶음 안에서는 하위 탭 줄로 고른다
+  const NAV_GROUPS = [
+    { id: 'home', tabs: ['home'] },
+    { id: 'season', tabs: ['schedule', 'standings', 'league'] },
+    { id: 'team', tabs: ['roster', 'gleague', 'coach'] },
+    { id: 'market', tabs: ['market'] },
+    { id: 'club', tabs: ['finance', 'staff'] },
+  ];
+  const groupOf = (tab) => NAV_GROUPS.find((g) => g.tabs.includes(tab));
+  const navLast = {}; // 묶음마다 마지막으로 본 화면
   function setTab(tab) {
     if (!TABS.includes(tab)) tab = 'home';
     if (tab === 'settings' && prefs.tab !== 'settings') tabBeforeSettings = prefs.tab || 'home';
@@ -3127,8 +3137,20 @@
       $(`tab-${t}`).setAttribute('aria-selected', String(t === tab));
       $(`view-${t}`).hidden = t !== tab;
     });
+    const grp = groupOf(tab);
+    if (grp) navLast[grp.id] = tab;
+    NAV_GROUPS.forEach((g) => $(`grp-${g.id}`).setAttribute('aria-selected', String(g === grp)));
+    renderSubnav();
     savePrefs();
     moveRailInd(true);
+  }
+
+  // 하위 탭 줄: 지금 묶음의 화면들만 보인다 (한 화면뿐인 묶음·설정에서는 숨김)
+  function renderSubnav() {
+    const grp = groupOf(prefs.tab);
+    const visible = grp ? grp.tabs.filter((t) => !$(`tab-${t}`).hidden) : [];
+    TABS.filter((t) => t !== 'settings').forEach((t) => $(`tab-${t}`).classList.toggle('out', !visible.includes(t)));
+    $('subnav').hidden = visible.length < 2;
   }
 
   // 아래 메뉴(휴대폰)의 미끄러지는 표시: 고른 메뉴 자리로 옮기고, 그 메뉴가 화면 안에 보이게 민다
@@ -3136,7 +3158,7 @@
     const ind = $('railInd'), rail = $('rail');
     if (!ind || !rail) return;
     requestAnimationFrame(() => {
-      const on = rail.querySelector('.tab[aria-selected="true"]:not([hidden])');
+      const on = rail.querySelector('.grp[aria-selected="true"]');
       if (!on || getComputedStyle(ind).display === 'none') { ind.style.width = '0px'; return; }
       ind.style.width = `${on.offsetWidth}px`;
       ind.style.transform = `translateX(${on.offsetLeft}px)`;
@@ -3156,6 +3178,11 @@
     const sb = $('tab-staff').querySelector('.badge');
     sb.hidden = !sa; sb.textContent = sa ? '!' : '';
     $('tab-staff').setAttribute('aria-label', sa ? `코칭스태프, 알림 ${sa}건` : '코칭스태프');
+    // 2.05: 묶음 메뉴에도 알림 표시 (이적시장 제안 수, 구단 묶음은 코칭스태프 알림)
+    const gm = $('grp-market').querySelector('.badge');
+    gm.hidden = !n; gm.textContent = n ? String(n) : '';
+    const gc = $('grp-club').querySelector('.badge');
+    gc.hidden = !sa; gc.textContent = sa ? '!' : '';
   }
 
   function renderAll() {
@@ -3209,6 +3236,11 @@
       // 톱니바퀴를 한 번 더 누르면 설정을 닫고 보던 화면으로
       if (t === 'settings' && prefs.tab === 'settings') { setTab(tabBeforeSettings); return; }
       setTab(t);
+    }));
+    // 2.05 묶음 메뉴: 누르면 그 묶음에서 마지막으로 본 화면 (처음이면 첫 화면)
+    NAV_GROUPS.forEach((g) => $(`grp-${g.id}`).addEventListener('click', () => {
+      const last = navLast[g.id];
+      setTab(last && !$(`tab-${last}`).hidden ? last : g.tabs[0]);
     }));
     // 2.04 휴대폰 아래 메뉴: 화면 크기가 바뀌면 표시 위치를 다시 맞춘다
     window.addEventListener('resize', () => moveRailInd(false));
