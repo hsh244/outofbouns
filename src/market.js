@@ -413,6 +413,9 @@
     if (!season) return;
     p.acqY = season.year;
     p.acqD = season.off ? 999 : season.day;
+    // 2.00 적응력: 새 팀에서 적응하는 경기 수 (경기에 뛸 때마다 1씩 준다)
+    const g = Math.max(0, 22 - ((p.persona && p.persona.adapt) || 10));
+    p.adapt = { games: g, total: g };
   }
   // 최근 20일 안에 데려온 선수는 다시 트레이드하지 않는다
   function recent(p, season) {
@@ -594,16 +597,35 @@
     let f;
     if (season && season.off) f = Math.max(0.45, 0.8 - (season.off.faDay || 0) * 0.05);
     else f = Math.max(0.5, 0.7 - Math.max(0, (season ? season.day : 0) - ((p.fa && p.fa.since) || 0)) * 0.004);
-    return r1(Math.min(CAP.maxSalary(p.yearsPro), Math.max(min, mv * f)));
+    return r1(Math.min(CAP.maxSalary(p.yearsPro), Math.max(min, mv * f * moneyF(p))));
   }
-  function faAsk(p, season) {
+  // 2.00 성향: 금전선호도는 요구액을, 충성심은 원래 팀(버드 권리)에 주는 할인을 정한다
+  const moneyF = (p) => 1 + (((p.persona && p.persona.money) || 10) - 10) * 0.01;
+  const loyalF = (p) => 1 - (((p.persona && p.persona.loyal) || 10) - 10) * 0.012;
+  // teamId: 제안하는 팀. 원래 팀이면 충성심 할인
+  function faAsk(p, season, teamId) {
     let decay;
     if (season && season.off) decay = Math.min(0.3, (season.off.faDay || 0) * 0.05); // 오프시즌 FA는 날마다 조금씩
     else decay = Math.min(0.5, Math.max(0, (season ? season.day : 0) - (p.fa.since || 0)) * 0.004); // 시즌 중엔 시간이 지날수록
     const min = CAP.minSalary(p.yearsPro);
     const floor = faFloor(p, season);
     // min = 리그 최소 연봉(제안 입력의 하한), floor = 이 선수가 받아들이는 하한 (AI 팀은 이 아래로 못 데려간다)
-    return { salary: r1(Math.max(floor, p.fa.base * (1 - decay))), years: p.fa.years, min, floor };
+    const own = teamId && p.bird && p.bird === teamId ? loyalF(p) : 1;
+    const fl = r1(Math.max(min, floor * own));
+    return { salary: r1(Math.max(fl, p.fa.base * (1 - decay) * own)), years: p.fa.years, min, floor: fl };
+  }
+
+  // FA가 제안을 받아들일지: ratio = 제안액 ÷ 요구액, appeal = 팀 매력(0~1), minF·yrF = 출전 시간·계약 기간 보정
+  function faDecision(p, ctx) {
+    const ps = p.persona || {};
+    const mf = ((ps.money || 10) - 10) / 10; // -0.9 ~ 1
+    const salaryTerm = ctx.ratio < 1 ? 1 - (1 - ctx.ratio) * (1 + mf) : ctx.ratio;
+    const appealBonus = (ctx.appeal - 0.5) * 0.16 * (1 - mf * 0.8);
+    const loyal = ctx.bird ? 0.06 * ((ps.loyal || 10) / 10) : 0; // 원래 팀에 대한 애착
+    const bonus = appealBonus + ctx.minF + ctx.yrF + loyal;
+    const score = salaryTerm + bonus;
+    if ((ps.money || 10) >= 15 && ctx.ratio < 0.999) return { result: 'counter', bonus, score, greedy: true };
+    return { result: score >= 1 ? 'accept' : score >= 0.85 ? 'counter' : 'reject', bonus, score, greedy: false };
   }
 
   function exceptionsLeft(league, teamId) {
@@ -664,7 +686,7 @@
 
   function faRespond(league, season, p, teamId, offer) {
     const team = teamOf(league, teamId);
-    const ask = faAsk(p, season);
+    const ask = faAsk(p, season, teamId);
     if (team.players.length >= ROSTER_MAX) return { result: 'invalid', text: '로스터가 15명이라 자리가 없어요. 먼저 선수를 방출하세요.' };
     if (offer.salary < ask.min - 0.001) return { result: 'invalid', text: `최소 연봉은 ${money(ask.min)}이에요.` };
     if (season && season.off && season.off.step === 'resign' && p.bird !== teamId) return { result: 'invalid', text: 'FA 시장은 재계약 기간이 끝나면 열려요.' };
@@ -676,17 +698,17 @@
     const wantMin = p.ca >= 58 ? 18 : p.ca >= 50 ? 10 : 0;
     const minF = role.min >= wantMin ? 0.05 : -0.1;
     const yrF = offer.years === ask.years ? 0.03 : -0.03 * Math.abs(offer.years - ask.years);
-    const loyal = p.bird === teamId ? 0.06 : 0; // 원래 팀에 대한 애착
-    const bonus = (appeal - 0.5) * 0.16 + minF + yrF + loyal;
-    const score = offer.salary / ask.salary + bonus;
+    const dec = faDecision(p, { ratio: offer.salary / ask.salary, appeal, minF, yrF, bird: p.bird === teamId });
+    const bonus = dec.bonus;
     const reasons = [];
+    if (dec.greedy) reasons.push('연봉이 가장 중요해요');
     if (appeal >= 0.7) reasons.push('우승을 노릴 수 있는 팀이라 끌려요');
     else if (appeal <= 0.3) reasons.push('팀 성적이 아쉬워요');
     if (minF < 0) reasons.push('출전 시간이 부족할 것 같아요');
     if (yrF < 0) reasons.push(`계약 기간은 ${ask.years}년을 원해요`);
-    if (score >= 1) return { result: 'accept', text: `좋아요, 계약할게요.${reasons.length ? ' ' + reasons[0] + '.' : ''}`, path };
-    if (score >= 0.85) {
-      const counter = Math.max(r1(Math.ceil((1 - bonus) * ask.salary * 10) / 10), r1(offer.salary + 0.1));
+    if (dec.result === 'accept') return { result: 'accept', text: `좋아요, 계약할게요.${reasons.length ? ' ' + reasons[0] + '.' : ''}`, path };
+    if (dec.result === 'counter') {
+      const counter = dec.greedy ? ask.salary : Math.max(r1(Math.ceil((1 - bonus) * ask.salary * 10) / 10), r1(offer.salary + 0.1));
       return { result: 'counter', counter, text: `${money(counter)}이면 계약할게요.${reasons.length ? ' ' + reasons.join(', ') + '.' : ''}`, path };
     }
     return { result: 'reject', text: `조건이 맞지 않아요.${reasons.length ? ' ' + reasons.join(', ') + '.' : ''}`, path };
@@ -760,7 +782,7 @@
     modeOf, playerValue, pickValue, pickLabel, projectedSlot,
     tradeOpen, salaryCheck, evaluate, suggest, executeTrade, evaluate3, executeTrade3,
     freeAgents, faAsk, faFloor, exceptionsLeft, signingPath, maxOffer, expectedMinutes, faRespond, signFA,
-    canWaive, waive, aiDaily, freeNumber, teamAppeal, playerOf, teamOf,
+    faDecision, markAcquired, canWaive, waive, aiDaily, freeNumber, teamAppeal, playerOf, teamOf,
     aiTradeDay, aiTradeAttempt, makeOffer, findDeal, acceptOffer, declineOffer, expireOffers, offerStillValid, gainFor, recent,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Market;

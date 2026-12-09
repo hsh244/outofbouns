@@ -237,6 +237,7 @@
       s[SI.gp]++;
       if (r.starter) s[SI.gs]++;
       s[SI.sec] += Math.round(r.min * 60);
+      if (r.p.adapt && r.p.adapt.games > 0) r.p.adapt.games--; // 2.00 적응 기간
       for (const k of BOX_KEYS) s[SI[k]] += r[k];
     }
   }

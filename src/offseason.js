@@ -56,11 +56,9 @@
     pa[1] = Math.max(pa[1], ca[1]);
     return {
       exact: false, level: lv, ca, pa,
-      hidden: {
-        work: est(p.hidden.work, 'work', 1, 20, w / 3).map(Math.round),
-        inj: est(p.hidden.inj, 'inj', 1, 20, w / 3).map(Math.round),
-        clutch: est(p.hidden.clutch, 'clutch', 1, 20, w / 3).map(Math.round),
-      },
+      // 2.00: 성향 7개와 클러치를 범위로
+      persona: Object.fromEntries(League.PERSONA.map((x) => [x.key, est((p.persona || {})[x.key] || 10, x.key, 1, 20, w / 3).map(Math.round)])),
+      clutch: est(p.clutch || 10, 'clutch', 1, 20, w / 3).map(Math.round),
     };
   }
 
@@ -82,7 +80,8 @@
   /* ---------- 오프시즌 시작 ---------- */
   function resignAsk(p) {
     const mv = League.marketValue(p.ca);
-    const salary = clamp(mv * (0.85 + (noise(p, 'ask', 0) + 1) * 0.1), CAP.minSalary(p.yearsPro), CAP.maxSalary(p.yearsPro));
+    const money = 1 + (((p.persona && p.persona.money) || 10) - 10) * 0.01; // 2.00 금전선호도
+    const salary = clamp(mv * (0.85 + (noise(p, 'ask', 0) + 1) * 0.1) * money, CAP.minSalary(p.yearsPro), CAP.maxSalary(p.yearsPro));
     const years = p.age <= 26 ? 4 : p.age <= 29 ? 3 : p.age <= 32 ? 2 : 1;
     return { base: r1(salary), years, since: 0 };
   }
@@ -659,7 +658,7 @@
 
   const Offseason = {
     STEPS, STEP_NAME, FA_DAYS, SCOUT_TEXT, WIDTH,
-    estimate, start, toDraft, currentPick, prospects, myBoard, makePick, step, runDraft, finishDraft, rookieSalary,
+    estimate, resignAsk, start, toDraft, currentPick, prospects, myBoard, makePick, step, runDraft, finishDraft, rookieSalary,
     myExpiring, decideOption, openFA, faAdvance, rosterIssues, nextSeason, takeOver, seasonTag,
     ROLE_NAME, fireStaff, hireStaff, resignStaff, releaseStaff, staffRecord, recordSince,
   };
