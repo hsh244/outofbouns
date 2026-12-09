@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.02ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.03ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -43,7 +43,7 @@
   let league = null;        // 현재 리그 (시즌이 있으면 시즌의 리그)
   let season = null;        // 진행 중인 시즌. 없으면 구단 선택 화면
   // 2.02: 선수 프로필 탭 (다른 선수를 열어도 보던 탭을 유지)
-  const PF_TABS = [['sum', '개요'], ['attr', '능력치'], ['per', '성향'], ['pos', '포지션'], ['rec', '기록']];
+  const PF_TABS = [['sum', '개요'], ['attr', '능력치·성향'], ['pos', '포지션'], ['rec', '기록']]; // 2.03: 성향을 능력치 탭에 합침
   let pfTab = 'sum';
   let lastMine = null;      // 방금 치른 내 경기 { id, res } — 문자중계 포함, 저장하지 않음
   let busy = false;
@@ -2077,16 +2077,16 @@
             <div><dt>나이</dt><dd>${p.age}세</dd></div>
           </dl>
         </section>
-        <section class="pf-panel pf-persona" data-pane="per">
-          <h3>성향</h3>
-          ${per.map((x) => `<div class="pf-trait"><span class="k">${x.name}</span><b class="t-${x.tone}">${x.word}</b><p>${x.text}</p></div>`).join('')}
-          <p class="pf-note">${est.exact ? '코칭스태프가 매일 지켜본 평가예요.' : `스카우트 보고서(${Offseason.SCOUT_TEXT[est.level] || ''} 수준) 기준이라 실제와 다를 수 있어요.`}</p>
-        </section>
         <section class="pf-panel pf-attrs" data-pane="attr">
           ${traits.length ? `<div class="pf-tags">${traits.map((x) => `<span class="pf-tag">${x.name}</span>`).join('')}</div>` : ''}
           <div class="pf-grps">${Object.keys(L.GROUPS).map(attrGroup).join('')}</div>
           <p class="pf-note">그룹을 누르면 세부 능력치가 보여요.</p>
           <p class="pf-note"><span class="keydot"></span>${L.POS_NAME[p.pos]}에게 중요한 능력치</p>
+        </section>
+        <section class="pf-panel pf-persona" data-pane="attr">
+          <h3>성향</h3>
+          ${per.map((x) => `<div class="pf-trait"><span class="k">${x.name}</span><b class="t-${x.tone}">${x.word}</b><p>${x.text}</p></div>`).join('')}
+          <p class="pf-note">${est.exact ? '코칭스태프가 매일 지켜본 평가예요.' : `스카우트 보고서(${Offseason.SCOUT_TEXT[est.level] || ''} 수준) 기준이라 실제와 다를 수 있어요.`}</p>
         </section>
         <section class="pf-panel pf-posbox" data-pane="pos">
           <h3>포지션 <span>${p.pos}</span></h3>
@@ -2117,6 +2117,7 @@
   // 탭을 바꾸면 그 탭의 정보만 보이고, 맨 위로 올라간다
   function showPfTab(k) {
     const dlg = $('playerDialog');
+    if (k === 'per') k = 'attr';
     if (!PF_TABS.some(([x]) => x === k)) k = 'sum';
     pfTab = k;
     dlg.querySelectorAll('[data-pane]').forEach((el) => { el.hidden = el.dataset.pane !== k; });
