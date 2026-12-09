@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.03ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.04ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1215,6 +1215,7 @@
   function renderCoach() {
     const el = $('view-coach');
     $('tab-coach').hidden = !coachMode();
+    moveRailInd(false);
     if (!season) { el.innerHTML = ''; return; }
     if (!coachMode()) { el.innerHTML = `<div class="card"><h3>감독</h3><p class="note">지금은 '단장만' 모드라 AI 감독이 경기를 운영해요.</p>${modePickHTML(false, 'set')}</div>`; return; }
     const c = myCoach();
@@ -3127,6 +3128,23 @@
       $(`view-${t}`).hidden = t !== tab;
     });
     savePrefs();
+    moveRailInd(true);
+  }
+
+  // 아래 메뉴(휴대폰)의 미끄러지는 표시: 고른 메뉴 자리로 옮기고, 그 메뉴가 화면 안에 보이게 민다
+  function moveRailInd(scroll) {
+    const ind = $('railInd'), rail = $('rail');
+    if (!ind || !rail) return;
+    requestAnimationFrame(() => {
+      const on = rail.querySelector('.tab[aria-selected="true"]:not([hidden])');
+      if (!on || getComputedStyle(ind).display === 'none') { ind.style.width = '0px'; return; }
+      ind.style.width = `${on.offsetWidth}px`;
+      ind.style.transform = `translateX(${on.offsetLeft}px)`;
+      if (scroll) {
+        const target = on.offsetLeft - (rail.clientWidth - on.offsetWidth) / 2;
+        try { rail.scrollTo({ left: Math.max(0, target), behavior: 'smooth' }); } catch (e) { rail.scrollLeft = Math.max(0, target); }
+      }
+    });
   }
 
   function renderTabBadge() {
@@ -3192,17 +3210,8 @@
       if (t === 'settings' && prefs.tab === 'settings') { setTab(tabBeforeSettings); return; }
       setTab(t);
     }));
-    // 휴대폰 ☰ 메뉴
-    const setMenu = (open) => {
-      document.body.classList.toggle('menu-open', open);
-      $('railScrim').hidden = !open;
-      $('menuBtn').setAttribute('aria-expanded', String(open));
-      $('menuBtn').setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
-    };
-    $('menuBtn').addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
-    $('railScrim').addEventListener('click', () => setMenu(false));
-    TABS.forEach((t) => $(`tab-${t}`).addEventListener('click', () => setMenu(false)));
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-open')) setMenu(false); });
+    // 2.04 휴대폰 아래 메뉴: 화면 크기가 바뀌면 표시 위치를 다시 맞춘다
+    window.addEventListener('resize', () => moveRailInd(false));
 
     document.addEventListener('click', (e) => {
       const el = (sel) => e.target.closest(sel);
