@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.00ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.01ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -436,10 +436,13 @@
 
   // 스카우트 추정: 다른 팀 선수와 유망주는 범위로 보인다
   const estOf = (p) => (season ? Offseason.estimate(p, league, season.myTeam) : { exact: true });
+  // 2.01: 별점 대신 99가 최고인 오버롤(OVR) 숫자. 색은 능력치와 같은 4단계
+  const tierOf = (v) => (v <= 45 ? 'lo' : v <= 60 ? 'mid' : v <= 75 ? 'good' : 'top');
   function starsRange(lo, hi, label, isPa) {
-    const a = L.toStars(lo), b = L.toStars(hi);
-    if (a === b) return `<span class="stars${isPa ? ' pa' : ''}" role="img" aria-label="${label} 별 약 ${a}개 (추정)">★★★★★<i style="width:${(a / 5) * 100}%">★★★★★</i></span>`;
-    return `<span class="stars${isPa ? ' pa' : ''}" role="img" aria-label="${label} 별 ${a}~${b}개 (추정)">★★★★★<i class="hi" style="width:${(b / 5) * 100}%">★★★★★</i><i style="width:${(a / 5) * 100}%">★★★★★</i></span>`;
+    const a = L.toDisplay(lo), b = L.toDisplay(hi);
+    const t = tierOf((a + b) / 2);
+    const txt = a === b ? `${a}` : `${a}~${b}`;
+    return `<span class="ovr t-${t}${isPa ? ' pa' : ''} est" role="img" aria-label="${label} 오버롤 ${txt} (추정)">${isPa ? '<small>잠재</small>' : ''}<b>${txt}</b></span>`;
   }
   function paStars(p) {
     const e = estOf(p);
@@ -452,8 +455,8 @@
   }
 
   function stars(value, isPa) {
-    const v = L.toStars(value);
-    return `<span class="stars${isPa ? ' pa' : ''}" role="img" aria-label="${isPa ? '잠재' : '현재'} 능력 별 ${v}개">★★★★★<i style="width:${(v / 5) * 100}%">★★★★★</i></span>`;
+    const v = L.toDisplay(value);
+    return `<span class="ovr t-${tierOf(v)}${isPa ? ' pa' : ''}" role="img" aria-label="${isPa ? '잠재' : '현재'} 오버롤 ${v}">${isPa ? '<small>잠재</small>' : ''}<b>${v}</b></span>`;
   }
 
   function strip(payroll) {
@@ -1849,7 +1852,7 @@
     { name: '리바운드·피지컬', keys: ['dreb', 'oreb', 'spd', 'agi', 'str', 'vert'] },
   ];
   const disp = (v) => L.toDisplay(v);
-  const pfTier = (d) => (d <= 45 ? 'v-lo' : d <= 60 ? 'v-mid' : d <= 75 ? 'v-good' : 'v-top');
+  const pfTier = (d) => `v-${tierOf(d)}`;
   const toUnit = (v) => Math.max(0.05, Math.min(1, (v - 25) / 74)); // 25~99 → 0~1 (그래프용)
 
   function axisValue(p, keys) {
@@ -1999,9 +2002,9 @@
       const avg = groupAvg(p, g);
       const rows = L.ATTRS.filter((a) => a.group === g).map((a) => {
         const d = disp(p.attrs[a.key]);
-        return `<div class="pf-attr ${keyAttrs.has(a.key) ? 'key' : ''}"><span class="bar" style="width:${toUnit(d) * 100}%"></span><span class="n">${a.name}</span><b class="${pfTier(d)}">${d}</b></div>`;
+        return `<div class="pf-attr ${keyAttrs.has(a.key) ? 'key' : ''}"><span class="bar ${pfTier(d)}" style="width:${toUnit(d) * 100}%"></span><span class="n">${a.name}</span><b class="${pfTier(d)}">${d}</b></div>`;
       }).join('');
-      return `<details class="pf-grp"><summary><span class="g">${L.GROUPS[g]}</span><b class="${pfTier(avg)}">${avg}</b></summary>${rows}</details>`;
+      return `<details class="pf-grp"><summary><span class="g">${L.GROUPS[g]}</span><b class="${pfTier(avg)}">${avg}</b><span class="gbar"><i class="${pfTier(avg)}" style="width:${toUnit(avg) * 100}%"></i></span></summary>${rows}</details>`;
     };
     const traits = L.traitsOf(p);
     // 포지션 · 역할
@@ -2053,8 +2056,8 @@
           <div class="pf-kv"><span>시장 몸값</span><b>${money(mv * 0.9)}~${money(mv * 1.1)} / 년</b></div>
         </div>
         <div class="pf-stars">
-          <div><span class="lbl">현재 능력</span>${caStars(p)}</div>
-          <div><span class="lbl">잠재 능력</span>${paStars(p)}</div>
+          <div><span class="lbl">오버롤 (OVR)</span>${caStars(p)}</div>
+          <div><span class="lbl">잠재 오버롤</span>${paStars(p)}</div>
         </div>
       </header>
       ${playerActions(p) ? `<div class="pf-actions">${playerActions(p)}</div>` : ''}
