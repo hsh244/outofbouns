@@ -40,6 +40,106 @@
     return arr[arr.length - 1];
   }
 
+
+  /* =========================================================
+     2.00 공격 모델: 공격 방식 → 슛 구역 → 마무리 방식 → 성공 확률
+     ========================================================= */
+  const PLAY_TYPES = ['iso', 'pnr', 'post', 'spot', 'drive', 'cut', 'trans'];
+  const ZONES = ['rim', 'paint', 'mid', 'c3', 'a3'];
+  const ZONE_BASE = { rim: 0.64, paint: 0.43, mid: 0.41, c3: 0.385, a3: 0.355 };
+  const DUNK_BONUS = 0.18;
+  // 성향 값(0~100)을 가중치로: 높은 성향일수록 훨씬 자주 (1.5제곱), 0이어도 아주 가끔은
+  const shape = (v) => 50 * Math.pow(Math.max(0, v) / 50, 1.5) + 1;
+  const offPower = (p) => {
+    const a = p.attrs;
+    return Math.pow(Math.max(20, (a.three + a.mid + a.layup + a.handle + a.post + a.close) / 6) / 60, 1.6);
+  };
+  function typeWeights(p, tac) {
+    const a = p.attrs, t = p.tend;
+    const f = (tac && tac.focus) || 'balanced';
+    const w = {
+      iso: shape(t.iso) * (a.handle / 70),
+      pnr: shape(t.pnr) * (a.handle / 70),
+      post: shape(t.post) * (a.post / 70),
+      spot: shape(t.three + 0.3 * t.mid),
+      drive: shape(t.drive) * 0.8,
+      cut: shape(t.cut) * 0.6,
+    };
+    if (f === 'outside') { w.spot *= 1.35; w.post *= 0.75; w.drive *= 0.85; }
+    else if (f === 'inside') { w.post *= 1.3; w.drive *= 1.2; w.cut *= 1.2; w.spot *= 0.75; }
+    return w;
+  }
+  function pickHelper(rng, court, player) {
+    const others = court.filter((q) => q !== player);
+    if (!others.length) return null;
+    return wpick(rng, others, (q) => Math.pow(q.attrs.pass / 60, 2.5) * (1 + q.tend.pass / 100));
+  }
+  function pickPlay(rng, court, tac, isTransition) {
+    if (isTransition) {
+      const player = wpick(rng, court, (p) => shape(p.tend.trans) * (p.attrs.spd / 60) * (p._fat || 1));
+      return { player, type: 'trans', helper: pickHelper(rng, court, player) };
+    }
+    const opts = [];
+    for (const p of court) {
+      const pw = offPower(p) * (p._fat || 1);
+      const tw = typeWeights(p, tac);
+      for (const type of Object.keys(tw)) opts.push({ p, type, w: pw * tw[type] });
+    }
+    const o = wpick(rng, opts, (x) => x.w);
+    const needsHelper = o.type === 'spot' || o.type === 'cut' || o.type === 'pnr';
+    return { player: o.p, type: o.type, helper: needsHelper ? pickHelper(rng, court, o.p) : null };
+  }
+  function zoneFor(rng, p, type) {
+    const t3 = p.tend.three / 50, tm = p.tend.mid / 50, td = p.tend.drive / 50;
+    let w;
+    if (type === 'spot') w = { c3: 0.35 * t3, a3: 0.5 * t3, mid: 0.15 * tm + 0.02 };
+    else if (type === 'post') w = { paint: 0.6, rim: 0.4 };
+    else if (type === 'drive') w = { rim: 0.75, paint: 0.25 };
+    else if (type === 'cut') w = { rim: 1 };
+    else if (type === 'trans') w = { rim: 0.75, a3: 0.25 * t3 + 0.01 };
+    else w = { rim: 0.4 * td + 0.05, paint: 0.1, mid: 0.3 * tm + 0.02, a3: 0.3 * t3 + 0.01 }; // pnr·iso
+    const keys = Object.keys(w);
+    return wpick(rng, keys, (k) => w[k]);
+  }
+  function finishKind(rng, p, type, zone) {
+    const a = p.attrs, h = p.height || 200;
+    if (zone === 'rim') {
+      if (type === 'drive' || type === 'trans' || type === 'pnr' || type === 'iso') {
+        const pd = clamp((a.vert - 55) / 60 + (h - 195) / 100 + (a.ddunk - 60) / 120, 0.02, 0.6) * (type === 'pnr' || type === 'iso' ? 0.6 : 1);
+        return rng.next() < pd ? 'ddunk' : 'layup';
+      }
+      const ps = clamp((a.sdunk - 55) / 60 + (h - 200) / 60, 0.03, 0.65);
+      return rng.next() < ps ? 'sdunk' : 'close';
+    }
+    if (zone === 'paint') return type === 'post' ? 'post' : 'close';
+    return 'jumper';
+  }
+  const KIND_ATTR = { layup: 'layup', ddunk: 'ddunk', sdunk: 'sdunk', close: 'close', post: 'post' };
+  function makeProb(shooter, defender, rimProtector, zone, kind, ctx) {
+    ctx = ctx || {};
+    const a = shooter.attrs;
+    let pr = ZONE_BASE[zone];
+    let rating;
+    if (zone === 'mid') rating = a.mid;
+    else if (zone === 'c3' || zone === 'a3') rating = a.three;
+    else rating = a[KIND_ATTR[kind] || 'close'];
+    pr += (rating - 70) * 0.003;
+    const dunk = kind === 'ddunk' || kind === 'sdunk';
+    if (dunk) pr += DUNK_BONUS;
+    if (zone === 'rim' || zone === 'paint') {
+      const rp = rimProtector ? rimProtector.attrs : { intD: 70, blk: 70 };
+      pr -= (rp.intD * 0.6 + rp.blk * 0.4 - 70) * 0.0025 * (dunk ? 0.5 : 1);
+    } else {
+      const d = defender ? defender.attrs : { perD: 70, agi: 70 };
+      pr -= (d.perD * 0.75 + d.agi * 0.25 - 70) * 0.0016;
+      if (ctx.type === 'iso' || ctx.type === 'pnr') pr += -0.02 + (a.handle - 70) * 0.0008; // 드리블 뒤 슛(풀업)
+    }
+    pr *= ctx.fatigue != null ? ctx.fatigue : 1;
+    pr += (ctx.homeEdge || 0) + (ctx.edge || 0) - (ctx.dEdge || 0) + (ctx.clutch || 0) - (ctx.leadRelax || 0) - (ctx.press ? 0.004 : 0) - (ctx.adapt || 0);
+    if (!Number.isFinite(pr)) pr = ZONE_BASE[zone] || 0.4;
+    return clamp(pr, 0.12, 0.85);
+  }
+
   /* =========================================================
      AI 감독 — 선발과 출전 시간
      ========================================================= */
@@ -501,7 +601,8 @@
     return { n, homeWins, awayWins: n - homeWins, homeAvg: homePts / n, awayAvg: awayPts / n, ots };
   }
 
-  const Sim = { TUNE, planRotation, aiRotation, simulateGame, simulateSeries };
+  const Sim = { TUNE, planRotation, aiRotation, simulateGame, simulateSeries, PLAY_TYPES, ZONES };
+  Sim._test = { PLAY_TYPES, ZONES, ZONE_BASE, pickPlay, zoneFor, finishKind, makeProb };
   if (typeof module !== 'undefined' && module.exports) module.exports = Sim;
   else root.Sim = Sim;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
