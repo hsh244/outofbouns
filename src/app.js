@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.15ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.16ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1066,7 +1066,7 @@
       <div class="seg" role="group" aria-label="플레이 방식">
         <button type="button" data-coachmode="${where}:off" aria-pressed="${!on}">단장만</button>
         <button type="button" data-coachmode="${where}:on" aria-pressed="${on}">단장 + 감독</button></div>
-      <p>${on ? '선발 5명, 선수별 출전 시간, 경기 전술(템포·공격·수비)을 내가 정해요. 메뉴에 \'감독\'이 생겨요.' : '선수 영입·트레이드·재정만 맡고, 경기 운영은 AI 감독이 해요.'}</p></div>`;
+      ${where === 'pick' ? '' : `<p>${on ? '선발 5명, 선수별 출전 시간, 경기 전술(템포·공격·수비)을 내가 정해요. 메뉴에 \'감독\'이 생겨요.' : '선수 영입·트레이드·재정만 맡고, 경기 운영은 AI 감독이 해요.'}</p>`}</div>`; // 2.16: 구단 선택 화면에서는 설명 없음
   }
   const TAC = {
     pace: { label: '템포', opts: [['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']], help: { slow: '공격 횟수가 줄어요. 전력이 약할 때 이변을 노리기 좋아요.', normal: '리그 평균 속도예요.', fast: '공격 횟수가 늘고 점수가 많이 나요. 체력이 조금 더 빠져요.' } },
