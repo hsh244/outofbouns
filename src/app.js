@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.16ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.17ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -686,7 +686,7 @@
         ${waiting}
       </div>
       ${modePickHTML(!!prefs.coachMode, 'pick')}
-      ${L.hasRealData() ? `<div class="seg pills lkind" role="group" aria-label="리그 종류"><button type="button" data-lkind="real" aria-pressed="${realLeague()}">실제 선수 2026-27</button><button type="button" data-lkind="fake" aria-pressed="${!realLeague()}">가상 리그</button></div>` : ''}
+      ${L.hasRealData() ? `<div class="seg pills lkind" role="group" aria-label="리그 종류"><button type="button" data-lkind="real" aria-pressed="true">NBA</button></div>` : ''}
       ${realLeague() ? ''
         : `<div class="seedrow"><span>리그 번호 <b>${league.seed}</b></span><span class="seedbtns"><button class="btn" type="button" data-act="reroll">다른 리그 생성</button></span></div>`}
       ${cards}
@@ -829,8 +829,8 @@
   }
 
   // 새로 만드는 리그에도 사용자가 정한 팀 이름을 입힌다
-  // 2.10: 기본은 실제 선수 리그(2026-27 로스터). 설정에서 고르면 예전처럼 가상 리그
-  const realLeague = () => prefs.leagueKind !== 'fake' && L.hasRealData();
+  // 2.10: 기본은 실제 선수 리그(2026-27 로스터). 2.17: 새 게임에서 가상 리그 선택은 없앰 (예전 가상 리그 세이브는 그대로 이어서 함)
+  const realLeague = () => L.hasRealData();
   function freshLeague(seed) {
     const lg = realLeague() ? L.generateRealLeague(seed) : L.generateLeague(seed);
     if (prefs.teamNames && Object.keys(prefs.teamNames).length) {
@@ -1328,7 +1328,7 @@
     const box = confirmReset
       ? `<div class="confirm"><span>지금까지의 시즌 기록이 모두 지워지고, 팀 전력과 선수가 새로 정해진 리그에서 다시 시작해요. 정말 새로 시작할까요?</span>
           <div class="actions"><button class="btn danger" type="button" data-act="reset-yes">기록 지우고 새로 시작</button><button class="btn" type="button" data-act="reset-no">취소</button></div></div>`
-      : `<p class="note">${multiConf() ? '30팀 리그' : '서부 15팀 리그 (예전 저장)'} · ${seasonTag(season.year)} 시즌. 새 게임은 구단 선택 화면에서 실제 선수 리그나 가상 리그를 골라 시작해요.</p>
+      : `<p class="note">${multiConf() ? '30팀 리그' : '서부 15팀 리그 (예전 저장)'} · ${seasonTag(season.year)} 시즌. 새 게임은 구단 선택 화면에서 2026-27 NBA로 시작해요.</p>
         <div class="actions" style="margin-top:10px"><button class="btn" type="button" data-act="reset">새 게임 시작</button></div>`;
     return `<div class="card"><h3>게임 관리 <span>리그 번호 ${season.seed}</span></h3>${box}</div>`;
   }
@@ -3458,17 +3458,7 @@
       if ((b = el('[data-tab]'))) { setTab(b.dataset.tab); window.scrollTo({ top: 0 }); return; }
       if ((b = el('[data-pick]'))) { prefs.pick = b.dataset.pick; savePrefs(); renderHome(); return; }
       if ((b = el('[data-pickconf]'))) { prefs.pickConf = b.dataset.pickconf; savePrefs(); renderHome(); window.scrollTo({ top: 0 }); return; }
-      if ((b = el('[data-lkind]'))) { // 2.10: 실제 선수 / 가상 리그
-        const kind = b.dataset.lkind === 'fake' ? 'fake' : 'real';
-        if ((prefs.leagueKind || 'real') !== kind) {
-          prefs.leagueKind = kind;
-          if (kind === 'fake' && !prefs.draftSeed) prefs.draftSeed = randomSeed();
-          league = freshLeague(prefs.draftSeed);
-          prefs.pick = null; prefs.rosterTeam = null; prefs.home = null; prefs.away = null;
-          savePrefs(); renderAll();
-        }
-        return;
-      }
+      if ((b = el('[data-lkind]'))) return; // 2.17: 리그 탭은 NBA 하나뿐
       if ((b = el('[data-sched]'))) { prefs.schedMode = b.dataset.sched; savePrefs(); renderSchedule(); return; }
       if ((b = el('[data-day]'))) {
         prefs.viewDay = Math.max(0, Math.min(maxDay(), prefs.viewDay + Number(b.dataset.day)));
