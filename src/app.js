@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.11ver'; // 2.10: 실제 선수(2단계), 2.11: 능력치 펼쳐 보기 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.12ver'; // 2.10: 실제 선수(2단계), 2.11: 능력치 펼쳐 보기, 2.12: 그룹 점수 숨김 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2022,14 +2022,13 @@
     const keyAttrs = new Set(Object.entries(W).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k]) => k));
 
     // 능력치 열
-    // 2.00: 6그룹 요약을 먼저 보이고, 누르면 세부 능력치가 펼쳐진다
+    // 6그룹 이름 아래 세부 능력치를 펼친 채로 보인다 (2.12: 그룹 점수는 숨김)
     const attrGroup = (g) => {
-      const avg = groupAvg(p, g);
       const rows = L.ATTRS.filter((a) => a.group === g).map((a) => {
         const d = disp(p.attrs[a.key]);
         return `<div class="pf-attr ${keyAttrs.has(a.key) ? 'key' : ''}"><span class="bar ${pfTier(d)}" style="width:${toUnit(d) * 100}%"></span><span class="n">${a.name}</span><b class="${pfTier(d)}">${d}</b></div>`;
       }).join('');
-      return `<div class="pf-grp"><div class="ghead"><span class="g">${L.GROUPS[g]}</span><b class="${pfTier(avg)}">${avg}</b><span class="gbar"><i class="${pfTier(avg)}" style="width:${toUnit(avg) * 100}%"></i></span></div><div class="grows">${rows}</div></div>`; // 2.11: 펼친 채로 보임
+      return `<div class="pf-grp"><div class="ghead"><span class="g">${L.GROUPS[g]}</span></div><div class="grows">${rows}</div></div>`; // 2.11: 펼친 채로, 2.12: 그룹 점수 없이 이름만
     };
     const traits = L.traitsOf(p);
     // 포지션 · 역할
