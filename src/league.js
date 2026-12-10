@@ -560,7 +560,20 @@
       else if (kind === 'e10') { Object.assign(p.contract, { kind: 'e10', bonus: E10.bonus() }); p.gl = false; }
     }
     if (fa) p.fa = { base: fa[0], years: fa[1] };
+    p.archetype = bestArchetype(p);
     return p;
+  }
+  // 능력치가 가장 잘 맞는 선수 유형 (실제 선수는 유형이 정해져 있지 않으니 능력치로 고른다)
+  function bestArchetype(p) {
+    const list = ARCHETYPES[p.pos] || ARCHETYPES.SF;
+    const avgAll = ATTRS.reduce((s, a) => s + p.attrs[a.key], 0) / ATTRS.length;
+    let best = list[0], bestS = -Infinity;
+    for (const a of list) {
+      const keys = Object.entries(a.mod).filter(([, v]) => v > 0);
+      const sc = keys.reduce((s, [k, v]) => s + (p.attrs[k] - avgAll) * v, 0) / keys.reduce((s, [, v]) => s + v, 0);
+      if (sc > bestS) { bestS = sc; best = a; }
+    }
+    return best.name;
   }
   const hasRealData = () => !!realSource();
   // 실제 30개 팀 로스터·계약·감독으로 리그를 만든다 (같은 자료 → 늘 같은 리그). 자료가 없으면 가상 리그

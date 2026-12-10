@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.06ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.10ver'; // 2.10: 실제 선수(2단계) (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -663,11 +663,13 @@
     const waiting = !cloudChecked ? '<p class="note">저장된 게임이 있는지 확인하고 있어요.</p>' : '';
     return `<div class="pick-intro">
         <h2>맡을 구단을 고르세요</h2>
-        <p>단장으로 시즌을 치를 팀이에요. 전력이 낮은 팀일수록 어려워요. 리그는 새 게임마다 새로 만들어져서 팀 전력이 매번 달라요. 로스터 탭에서 선수들을 먼저 살펴봐도 좋아요.</p>
+        <p>단장으로 시즌을 치를 팀이에요. 전력이 낮은 팀일수록 어려워요. ${realLeague() ? '실제 NBA 선수들이 2026-27 소속팀에서 시작해요.' : '가상 리그는 새 게임마다 새로 만들어져서 팀 전력이 매번 달라요.'} 로스터 탭에서 선수들을 먼저 살펴봐도 좋아요.</p>
         ${waiting}
       </div>
       ${modePickHTML(!!prefs.coachMode, 'pick')}
-      <div class="seedrow"><span>리그 번호 <b>${league.seed}</b></span><span class="seedbtns"><button class="btn" type="button" data-act="reroll">다른 리그 생성</button></span></div>
+      ${L.hasRealData() ? `<div class="seg pills lkind" role="group" aria-label="리그 종류"><button type="button" data-lkind="real" aria-pressed="${realLeague()}">실제 선수 2026-27</button><button type="button" data-lkind="fake" aria-pressed="${!realLeague()}">가상 리그</button></div>` : ''}
+      ${realLeague() ? '<p class="note lkind-note">2026-27 실제 로스터·계약·감독으로 시작해요. 능력치는 2025-26 기록으로 계산했어요.</p>'
+        : `<div class="seedrow"><span>리그 번호 <b>${league.seed}</b></span><span class="seedbtns"><button class="btn" type="button" data-act="reroll">다른 리그 생성</button></span></div>`}
       ${cards}
       <div class="pickbar"><div class="wrap">
         <span class="sel">${sel ? `<b>${esc(sel.city)} ${esc(sel.name)}</b>난이도 ${DIFFICULTY[sel.status][0]}` : '<b>구단을 선택하세요</b>목록에서 한 팀을 눌러요'}</span>
@@ -808,8 +810,10 @@
   }
 
   // 새로 만드는 리그에도 사용자가 정한 팀 이름을 입힌다
+  // 2.10: 기본은 실제 선수 리그(2026-27 로스터). 설정에서 고르면 예전처럼 가상 리그
+  const realLeague = () => prefs.leagueKind !== 'fake' && L.hasRealData();
   function freshLeague(seed) {
-    const lg = L.generateLeague(seed);
+    const lg = realLeague() ? L.generateRealLeague(seed) : L.generateLeague(seed);
     if (prefs.teamNames && Object.keys(prefs.teamNames).length) {
       lg.teamNames = JSON.parse(JSON.stringify(prefs.teamNames));
       L.refreshLeague(lg);
@@ -1892,6 +1896,19 @@
     </svg>`;
   }
 
+  // 2.10: 실제 선수의 2025-26 실제 기록 (능력치 계산의 바탕)
+  function realLineHTML(p) {
+    const r = p.real;
+    if (!r || !r.gp) return '';
+    const g = r.gp, per = (k) => r[k] / g, pc = (m, a) => (a ? pct1(m / a) : '-');
+    const tm = L.TEAMS.find((x) => x.id === r.team);
+    const cells = [['경기', `${g}`, ''], ['출전', fx(r.min / g, 1), '분'], ['득점', fx(per('pts')), ''], ['리바운드', fx((r.oreb + r.dreb) / g), ''], ['어시스트', fx(per('ast')), ''],
+      ['스틸', fx(per('stl')), ''], ['블록', fx(per('blk')), ''], ['야투', pc(r.fgm, r.fga), ''], ['3점', pc(r.tpm, r.tpa), `${fx(per('tpa'))}개`], ['자유투', pc(r.ftm, r.fta), '']];
+    return `<h3 style="margin-top:14px">2025-26 실제 기록 <span>${tm ? esc(`${tm.city} ${tm.name}`) : ''} · 정규시즌</span></h3>
+      <dl class="pf-stats real">${cells.map(([k, v, sub]) => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`).join('')}</dl>
+      <p class="pf-note">이 선수의 능력치는 이 기록으로 계산했어요.</p>`;
+  }
+
   // 포지션 적합도: 각 포지션 기준으로 계산한 능력이 본래 포지션과 얼마나 가까운가
   // 키가 그 포지션의 보통 범위를 벗어나면 감점
   function positionFit(p) {
@@ -2108,6 +2125,7 @@
           ${statCells ? `<dl class="pf-stats">${statCells.map(([k, v, sub]) => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`).join('')}</dl>`
             : '<p class="pf-note" style="margin-top:0">이번 시즌 출전 기록이 없어요.</p>'}
           ${pst ? `<p class="pf-note">포스트시즌 ${pst.gp}경기 · ${fx(pst.pts)}득점 ${fx(pst.reb)}리바운드 ${fx(pst.ast)}어시스트</p>` : ''}
+          ${realLineHTML(p)}
         </section>
       </div>
     </div>`;
@@ -3408,6 +3426,17 @@
       if ((b = el('[data-tab]'))) { setTab(b.dataset.tab); window.scrollTo({ top: 0 }); return; }
       if ((b = el('[data-pick]'))) { prefs.pick = b.dataset.pick; savePrefs(); renderHome(); return; }
       if ((b = el('[data-pickconf]'))) { prefs.pickConf = b.dataset.pickconf; savePrefs(); renderHome(); window.scrollTo({ top: 0 }); return; }
+      if ((b = el('[data-lkind]'))) { // 2.10: 실제 선수 / 가상 리그
+        const kind = b.dataset.lkind === 'fake' ? 'fake' : 'real';
+        if ((prefs.leagueKind || 'real') !== kind) {
+          prefs.leagueKind = kind;
+          if (kind === 'fake' && !prefs.draftSeed) prefs.draftSeed = randomSeed();
+          league = freshLeague(prefs.draftSeed);
+          prefs.pick = null; prefs.rosterTeam = null; prefs.home = null; prefs.away = null;
+          savePrefs(); renderAll();
+        }
+        return;
+      }
       if ((b = el('[data-sched]'))) { prefs.schedMode = b.dataset.sched; savePrefs(); renderSchedule(); return; }
       if ((b = el('[data-day]'))) {
         prefs.viewDay = Math.max(0, Math.min(maxDay(), prefs.viewDay + Number(b.dataset.day)));

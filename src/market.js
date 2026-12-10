@@ -51,11 +51,11 @@
   }
 
   function worldOf(league) {
-    return { confs: league.confs || ['W'], players: league.players, picks: league.picks, teamState: league.teamState, teamNames: league.teamNames || {}, history: league.history || [], coachPool: league.coachPool || [], staffSeq: league.staffSeq || 0, bargainFixV: league.bargainFixV || 0, glPoolV: league.glPoolV || 0 };
+    return { real: !!league.real, confs: league.confs || ['W'], players: league.players, picks: league.picks, teamState: league.teamState, teamNames: league.teamNames || {}, history: league.history || [], coachPool: league.coachPool || [], staffSeq: league.staffSeq || 0, bargainFixV: league.bargainFixV || 0, glPoolV: league.glPoolV || 0 };
   }
 
   function loadWorld(seed, world) {
-    const league = { seed, season: CAP.season, confs: world.confs || ['W'], teams: [], players: world.players, picks: world.picks, teamState: world.teamState, teamNames: world.teamNames || {}, history: world.history || [], coachPool: world.coachPool || [], staffSeq: world.staffSeq || 0, bargainFixV: world.bargainFixV || 0, glPoolV: world.glPoolV || 0 };
+    const league = { seed, real: !!world.real, season: CAP.season, confs: world.confs || ['W'], teams: [], players: world.players, picks: world.picks, teamState: world.teamState, teamNames: world.teamNames || {}, history: world.history || [], coachPool: world.coachPool || [], staffSeq: world.staffSeq || 0, bargainFixV: world.bargainFixV || 0, glPoolV: world.glPoolV || 0 };
     return initWorld(league);
   }
 
