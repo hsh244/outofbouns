@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.18ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.19ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2023,9 +2023,9 @@
 
   function avatarSVG(p, color, label) {
     return `<svg viewBox="0 0 120 120" class="pf-avatar" aria-hidden="true">
-      <defs><linearGradient id="av${p.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3442"/><stop offset="1" stop-color="#151b23"/></linearGradient></defs>
+      <defs><linearGradient id="av${p.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pf-av1)"/><stop offset="1" stop-color="var(--pf-av2)"/></linearGradient></defs>
       <rect width="120" height="120" rx="14" fill="url(#av${p.id})"/>
-      <circle cx="60" cy="46" r="21" fill="#3b4656"/>
+      <circle cx="60" cy="46" r="21" fill="var(--pf-av-head)"/>
       <path d="M18 120 C20 88 38 74 60 74 C82 74 100 88 102 120 Z" fill="${color}"/>
       <path d="M44 76 L60 92 L76 76" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="3"/>
       <text x="60" y="113" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="20" fill="#fff">${label}</text>
