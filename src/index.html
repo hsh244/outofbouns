@@ -4,6 +4,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<script>
+/* 2.14: 저장된 화면 모드를 그리기 전에 바로 적용 (깜빡임 방지) */
+try { var t = JSON.parse(localStorage.getItem('westgm.prefs') || '{}').theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 <style>
 /* 레이아웃: 상단 바 + 탭(리그 / 로스터) + 선수 상세 시트. FM식 숫자 중심 화면 */
 :root {
@@ -844,6 +848,7 @@ table.tiers { width: 100%; border-collapse: collapse; font-size: 13px; margin-to
 .rlevel { margin: 10px 0 4px; }
 .prow.glr .who b, .prow.glr .who small { white-space: normal; overflow: visible; text-overflow: clip; }
 .rlevel .seg { width: 100%; }
+.theme-seg { display: flex; width: 100%; } .theme-seg button { flex: 1; padding: 10px 8px; font-size: 14px; }
 .rlevel .seg button { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .teamhead-id > .patch.art { width: 64px; height: 64px; flex: none; }
 .gl-title { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
@@ -1404,7 +1409,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.13ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.14ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>

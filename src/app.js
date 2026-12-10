@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.13ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.14ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -58,6 +58,20 @@
      ========================================================= */
   function loadPrefs() {
     try { const raw = localStorage.getItem(PREF_KEY); if (raw) Object.assign(prefs, JSON.parse(raw)); } catch (e) { /* 사용 불가 */ }
+  }
+  // 2.14: 화면 모드 — 'auto'(기기 설정을 따름) / 'light' / 'dark'
+  const THEMES = [['auto', '기기 설정'], ['light', '라이트'], ['dark', '다크']];
+  function applyTheme() {
+    const t = prefs.theme;
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    else delete document.documentElement.dataset.theme;
+  }
+  function themeHTML() {
+    const cur = prefs.theme === 'light' || prefs.theme === 'dark' ? prefs.theme : 'auto';
+    const note = cur === 'auto' ? '휴대폰·컴퓨터의 다크 모드 설정을 그대로 따라가요.' : cur === 'dark' ? '기기 설정과 상관없이 늘 어두운 화면으로 보여요.' : '기기 설정과 상관없이 늘 밝은 화면으로 보여요.';
+    return `<div class="card"><h3>화면 모드 <span>${THEMES.find((x) => x[0] === cur)[1]}</span></h3>
+      <div class="seg theme-seg" role="group" aria-label="화면 모드">${THEMES.map(([k, label]) => `<button type="button" data-theme-pick="${k}" aria-pressed="${cur === k}">${label}</button>`).join('')}</div>
+      <p class="note" style="margin-top:8px">${note}</p></div>`;
   }
   function savePrefs() {
     try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* 무시 */ }
@@ -1293,13 +1307,14 @@
     el.innerHTML = `<div class="settings">
       <h2 class="set-title">설정</h2>
       ${season ? manageHTML() : '<div class="card"><h3>게임</h3><p class="note">단장실에서 구단을 고르면 여기서 새 게임을 시작할 수 있어요.</p></div>'}
+      ${themeHTML()}
       ${season ? `<div class="card"><h3>플레이 방식 <span>${coachMode() ? '단장 + 감독' : '단장만'}</span></h3>${modePickHTML(coachMode(), 'set')}</div>` : ''}
       <div class="card"><h3>저장 위치 <span>${prefs.mode === 'account' ? 'Claude 계정' : '이 브라우저'}</span></h3>
         <p class="note">${prefs.mode === 'account' ? 'claude.ai에서 로그인한 상태로 열어서 게임이 내 Claude 계정에 자동 저장돼요.' : '이 브라우저에만 자동 저장돼요 (내려받은 HTML 파일로 열었거나 Claude 계정에 연결되지 않은 경우). 브라우저 기록을 지우면 사라지니, 저장 파일을 내려받아 두세요.'} ${saveText}</p>
         <div class="actions" style="margin-top:10px"><button class="btn" type="button" data-act="gate">시작 화면으로</button></div></div>
       <div class="card"><h3>게임 정보 <span>${APP_VERSION}</span></h3>
         <p class="note">샐러리캡·사치세·에이프런 금액은 NBA가 발표한 2026-27 시즌 수치예요. 선수 연봉 시세와 최소 연봉은 게임용 근사치예요.</p>
-        <p class="note" style="margin-top:6px">팀과 선수는 모두 가상이에요. 경기 엔진은 NBA 리그 평균 기록에 맞춰 보정했고, 홈 이점은 현실보다 약 2점 강하게 설정했어요.</p></div>
+        <p class="note" style="margin-top:6px">${league && league.real ? '팀과 선수는 2026-27 실제 NBA 로스터예요. 능력치는 2025-26 기록으로 계산한 게임용 추정치예요.' : '가상 리그예요. 선수와 팀 전력은 새 게임마다 새로 정해져요.'} 경기 엔진은 실제 2025-26 리그 기록에 맞춰 보정했고, 홈 이점은 현실보다 약 2점 강하게 설정했어요.</p></div>
       <div class="card"><h3>저장 파일</h3>
         <p class="note">진행 중인 게임을 파일로 내려받아 두었다가 다른 기기나 브라우저에서 불러와 이어서 할 수 있어요. 불러오면 지금 게임은 그 파일로 바뀌어요.</p>
         <div class="savefile">${season ? '<button class="btn" type="button" data-act="export">저장 파일 내려받기</button>' : ''}
@@ -1313,7 +1328,7 @@
     const box = confirmReset
       ? `<div class="confirm"><span>지금까지의 시즌 기록이 모두 지워지고, 팀 전력과 선수가 새로 정해진 리그에서 다시 시작해요. 정말 새로 시작할까요?</span>
           <div class="actions"><button class="btn danger" type="button" data-act="reset-yes">기록 지우고 새로 시작</button><button class="btn" type="button" data-act="reset-no">취소</button></div></div>`
-      : `<p class="note">${multiConf() ? '30팀 리그' : '서부 15팀 리그 (예전 저장)'} · ${seasonTag(season.year)} 시즌. 새 게임은 팀 전력과 선수가 새로 정해진 30팀 리그로 시작해요.</p>
+      : `<p class="note">${multiConf() ? '30팀 리그' : '서부 15팀 리그 (예전 저장)'} · ${seasonTag(season.year)} 시즌. 새 게임은 구단 선택 화면에서 실제 선수 리그나 가상 리그를 골라 시작해요.</p>
         <div class="actions" style="margin-top:10px"><button class="btn" type="button" data-act="reset">새 게임 시작</button></div>`;
     return `<div class="card"><h3>게임 관리 <span>리그 번호 ${season.seed}</span></h3>${box}</div>`;
   }
@@ -3326,6 +3341,7 @@
       }
       if ((b = el('[data-tr]'))) { tradeAction(b.dataset.tr); return; }
       if ((b = el('[data-t3]'))) { trade3Action(b.dataset.t3); return; }
+      if ((b = el('[data-theme-pick]'))) { prefs.theme = b.dataset.themePick; savePrefs(); applyTheme(); renderSettings(); return; }
       if ((b = el('[data-coachmode]'))) {
         const [where, v] = b.dataset.coachmode.split(':');
         if (where === 'pick') { prefs.coachMode = v === 'on'; savePrefs(); renderHome(); return; }
@@ -3654,6 +3670,7 @@
      ========================================================= */
   function start() {
     loadPrefs();
+    applyTheme();
     loadPhotos();
     const local = readLocal();
     if (!(local && adoptSave(local, 'local'))) {
