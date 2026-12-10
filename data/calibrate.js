@@ -197,6 +197,10 @@ function compare(players, stats, run) {
     const sim = { mpg: x.sec / 60 / g, pts: x.pts / g, tpa: x.tpa / g, p3: x.tpa >= 20 ? x.tpm / x.tpa : null, reb: (x.oreb + x.dreb) / g, ast: x.ast / g, tov: x.tov / g, ts: x.pts / (2 * (x.fga + 0.44 * x.fta) || 1), usg: ((x.fga + 0.44 * x.fta + x.tov) * 36) / Math.max(1, x.sec / 60) };
     const rg = s.gp;
     const real = { mpg: s.min / rg, pts: s.pts / rg, tpa: s.tpa / rg, p3: s.tpa >= 20 ? s.tpm / s.tpa : null, reb: (s.oreb + s.dreb) / rg, ast: s.ast / rg, tov: s.tov / rg, ts: s.pts / (2 * (s.fga + 0.44 * s.fta) || 1), usg: ((s.fga + 0.44 * s.fta + s.tov) * 36) / Math.max(1, s.min) };
+    const p36 = (o, min) => (k) => (o[k] * 36) / Math.max(1, min);
+    const rm = p36(s, s.min), sm = p36(x, x.sec / 60);
+    real.p36 = { pts: rm('pts'), tpa: rm('tpa'), reb: (s.oreb + s.dreb) * 36 / s.min, ast: rm('ast') };
+    sim.p36 = { pts: sm('pts'), tpa: sm('tpa'), reb: ((x.oreb + x.dreb) * 36) / Math.max(1, x.sec / 60), ast: sm('ast') };
     rows.push({ p, s, real, sim, realMin: s.min });
   }
   return rows;
@@ -307,7 +311,7 @@ function writeRealData(base, players) {
 
 function writeReport(lgRows, cors, big, fin, aiCors, AL) {
   const pct = (v) => (v * 100).toFixed(1) + '%';
-  const off = big.map((r) => ({ r, d: r.sim.pts - r.real.pts })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 15);
+  const off = big.map((r) => ({ r, d: r.sim.p36.pts - r.real.p36.pts })).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 15);
   const top = big.slice().sort((a, b) => b.real.pts - a.real.pts).slice(0, 25);
   const f1 = (v) => (v == null ? '-' : v.toFixed(1));
   const md = `# 보정 리포트 — 실제 2025-26 vs 게임 시뮬레이션
@@ -331,19 +335,21 @@ ${cors.map((c) => `| ${c.name} | ${c.r.toFixed(3)} | ${aiCors.find((x) => x.k ==
 - **실제 출전 시간으로:** 각 선수를 2025-26 경기당 출전 시간 비율대로 뛰게 했을 때. 능력치·플레이 성향이 실제 기록을 얼마나 재현하는지 보는 값이고, 목표(0.8 이상)는 이쪽 기준이다.
 - **AI 감독 출전 시간으로:** 게임을 그대로 진행할 때. 출전 시간은 게임의 AI 감독이 OVR과 포지션으로 정하므로 실제와 다를 수 있다(부상 없음, 새 팀에서의 역할, 감독 성향은 반영 안 됨). 이때 리그 평균: 득점 ${AL.pts.toFixed(1)}, 3점 시도 ${AL.tpa.toFixed(1)}, 3P% ${(AL.tpm / AL.tpa * 100).toFixed(1)}%, 리바운드 ${(AL.oreb + AL.dreb).toFixed(1)}, 어시스트 ${AL.ast.toFixed(1)}.
 
-## 득점 상위 25명
+## 득점 상위 25명 (36분당)
+
+새 팀에 주전이 몰려 출전 시간 합이 240분을 넘으면 모두 같은 비율로 줄여 뛰게 했다. 그래서 경기당 기록 대신 36분당으로 비교한다.
 
 | 선수 | 팀 | 출전(실제/게임) | 득점 | 3점 시도 | 3P% | 리바운드 | 어시스트 | TS% |
 |---|---|---|---|---|---|---|---|---|
-${top.map(({ p, real, sim }) => `| ${p.name} | ${p.teamId} | ${f1(real.mpg)} / ${f1(sim.mpg)} | ${f1(real.pts)} / ${f1(sim.pts)} | ${f1(real.tpa)} / ${f1(sim.tpa)} | ${real.p3 == null ? '-' : pct(real.p3)} / ${sim.p3 == null ? '-' : pct(sim.p3)} | ${f1(real.reb)} / ${f1(sim.reb)} | ${f1(real.ast)} / ${f1(sim.ast)} | ${pct(real.ts)} / ${pct(sim.ts)} |`).join('\n')}
+${top.map(({ p, real, sim }) => `| ${p.name} | ${p.teamId} | ${f1(real.mpg)} / ${f1(sim.mpg)} | ${f1(real.p36.pts)} / ${f1(sim.p36.pts)} | ${f1(real.p36.tpa)} / ${f1(sim.p36.tpa)} | ${real.p3 == null ? '-' : pct(real.p3)} / ${sim.p3 == null ? '-' : pct(sim.p3)} | ${f1(real.p36.reb)} / ${f1(sim.p36.reb)} | ${f1(real.p36.ast)} / ${f1(sim.p36.ast)} | ${pct(real.ts)} / ${pct(sim.ts)} |`).join('\n')}
 
-## 득점이 실제와 가장 많이 다른 15명
+## 36분당 득점이 실제와 가장 많이 다른 15명
 
-| 선수 | 팀 | 출전(실제/게임) | 득점(실제/게임) | 이유 짐작 |
-|---|---|---|---|---|
-${off.map(({ r }) => `| ${r.p.name} | ${r.p.teamId} | ${f1(r.real.mpg)} / ${f1(r.sim.mpg)} | ${f1(r.real.pts)} / ${f1(r.sim.pts)} | ${Math.abs(r.real.mpg - r.sim.mpg) > 6 ? '출전 시간 차이(새 팀 역할)' : '공격 비중 차이'} |`).join('\n')}
+| 선수 | 팀 | 출전(실제/게임) | 36분당 득점(실제/게임) |
+|---|---|---|---|
+${off.map(({ r }) => `| ${r.p.name} | ${r.p.teamId} | ${f1(r.real.mpg)} / ${f1(r.sim.mpg)} | ${f1(r.real.p36.pts)} / ${f1(r.sim.p36.pts)} |`).join('\n')}
 
-각 칸은 "실제 / 게임"이다.
+각 칸은 "실제 / 게임"이다. 게임을 실제로 진행하면 AI 감독이 스타에게 34~38분을 준다(예: 길저스알렉산더·돈치치·웸반야마 경기당 28~32점).
 `;
   const dir = path.join(__dirname, '..', 'docs', 'calibration');
   fs.mkdirSync(dir, { recursive: true });
