@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.17ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.18ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -682,7 +682,6 @@
     const waiting = !cloudChecked ? '<p class="note">저장된 게임이 있는지 확인하고 있어요.</p>' : '';
     return `<div class="pick-intro">
         <h2>맡을 구단을 고르세요</h2>
-        <p>단장으로 시즌을 치를 팀이에요. 전력이 낮은 팀일수록 어려워요. ${realLeague() ? '실제 NBA 선수들이 2026-27 소속팀에서 시작해요.' : '가상 리그는 새 게임마다 새로 만들어져서 팀 전력이 매번 달라요.'} 로스터 탭에서 선수들을 먼저 살펴봐도 좋아요.</p>
         ${waiting}
       </div>
       ${modePickHTML(!!prefs.coachMode, 'pick')}
