@@ -214,12 +214,16 @@
   }
 
   // 선수 이동(트레이드·계약)이 담긴 리그. 3단계 저장에는 없으므로 리그 번호로 새로 만든다
-  function leagueFrom(seed, world, confs) {
+  function leagueFrom(seed, world, confs, real) {
     if (world && world.json) {
       try { return Market.loadWorld(seed, JSON.parse(world.json)); } catch (e) { /* 아래로 */ }
     }
+    // 2.10: 실제 선수 리그였으면 실제 자료로 다시 만든다 (가상 리그로 바뀌지 않게)
+    if (real && L.hasRealData()) return Market.initWorld(L.generateRealLeague(seed));
     return Market.initWorld(L.generateLeague(seed, confs || ['W']));
   }
+  // 실제 리그 세이브인지: 시즌에 표시가 있거나, 기록에 실제 선수 번호(r…)가 있으면
+  const isRealSave = (s) => !!(s.real || Object.keys(s.stats || {}).some((id) => /^r\d/.test(id)));
 
   function readLocal() {
     try { return Save.readSave(localStorage); } catch (e) { return null; }
@@ -308,7 +312,7 @@
     try {
       const s = Season.migrate(unpackSave(data.meta, data.boxes));
       season = s;
-      league = leagueFrom(s.seed, data.world, s.confs);
+      league = leagueFrom(s.seed, data.world, s.confs, isRealSave(s));
       Finance.ensure(season, league);
       relabelOriginal(); // 이름을 바꾸기 전에 쌓인 소식도 지금 팀 이름으로
       // 버전 37: 뉴욕 '브리치스' → '브리지스' (로고 글자에 맞춤)
@@ -3233,6 +3237,7 @@
     L.refreshLeague(league);
     resetTrade();
     season = Season.newSeason(league, t.id, 0);
+    if (league.real) season.real = true;
     Finance.init(season, league);
     Preseason.init(season); // 8월 1일 프리시즌부터
     season.news.unshift({ day: 0, preDay: 0, pre: true, text: `${seasonTag(season.year)} 시즌 프리시즌 시작 (8월 1일)`, kind: 'phase' });
