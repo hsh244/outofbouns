@@ -272,10 +272,36 @@
     const other = (s) => (s === H ? A : H);
     const teamName = (s) => s.team.name;
 
+    // 2.20: 경기 중계 — 이벤트마다 바뀐 박스스코어 값(d: [팀, 선수 id, {값}])과 바뀐 코트 위 5명(c[팀])을 남긴다
+    const LIVE_KEYS = ['sec', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pm'];
+    const liveSt = quiet ? null : sides.map(() => ({ prev: new Map(), court: '' }));
+    function liveMark(ev) {
+      if (!liveSt) return ev;
+      const d = [], c = [];
+      sides.forEach((s, si) => {
+        const L = liveSt[si];
+        s.st.forEach((v, id) => {
+          let prev = L.prev.get(id);
+          if (!prev) { prev = {}; L.prev.set(id, prev); }
+          let ch = null;
+          for (const k of LIVE_KEYS) {
+            const val = k === 'sec' ? Math.round(v.sec) : v[k];
+            if ((prev[k] || 0) !== val) { (ch || (ch = {}))[k] = val; prev[k] = val; }
+          }
+          if (ch) d.push([si, id, ch]);
+        });
+        const key = s.court.map((p) => p.id).join(',');
+        if (key !== L.court) { L.court = key; c[si] = s.court.map((p) => p.id); }
+      });
+      if (d.length) ev.d = d;
+      if (c.length) ev.c = c;
+      return ev;
+    }
+
     function log(side, text, opt) {
       if (quiet && !(opt && opt.force)) return null;
       const ev = { q: g.q, clock: Math.max(0, g.now), side: side ? sideIdx(side) : -1, text, home: H.score, away: A.score, hl: !!(opt && opt.hl), kind: (opt && opt.kind) || '' };
-      events.push(ev);
+      events.push(liveMark(ev));
       return ev;
     }
 
@@ -618,7 +644,7 @@
     const box = { home: boxFor(H), away: boxFor(A) };
     const winner = H.score > A.score ? 'home' : 'away';
     const mvpRow = box[winner].rows.slice().sort((a, b) => gameScore(b) - gameScore(a))[0];
-    events.push({ q: g.q, clock: 0, side: -1, text: `경기 종료, ${box[winner].team.city} ${box[winner].team.name} 승리`, home: H.score, away: A.score, hl: true, kind: 'final' });
+    events.push(liveMark({ q: g.q, clock: 0, side: -1, text: `경기 종료, ${box[winner].team.city} ${box[winner].team.name} 승리`, home: H.score, away: A.score, hl: true, kind: 'final' }));
 
     return {
       home, away, winner,

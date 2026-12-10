@@ -600,6 +600,20 @@ table.st { border-collapse: collapse; width: 100%; min-width: 600px; font-size: 
 .gsheet-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
 .gsheet .scoreboard { margin-top: 10px; }
 #gameDialog { width: min(900px, calc(100vw - 16px)); }
+/* 2.20: 경기 중계 창 */
+#liveDialog { width: min(900px, calc(100vw - 16px)); }
+.sb-state.live { color: var(--accent); font-size: 13px; }
+.live-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-top: 12px; }
+.live-ctrl .live-speed { flex: 1 1 auto; }
+.live-ctrl .live-speed button { flex: 1 1 0; padding: 8px 6px; }
+.live-ctrl .live-btns { display: flex; gap: 8px; }
+.live-ctrl > .btn { flex: 1 1 0; }
+ol.plays.live-feed { margin-top: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 2px 12px; min-height: 104px; }
+.live-feed .ev:first-child .tx { font-weight: 700; }
+.live-side { margin-top: 12px; }
+.live-box { margin-top: 8px; }
+.live-box tr.wait th { color: var(--muted); }
+.live-box .oncourt { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: middle; }
 
 /* 진행 중 표시 */
 .busy {
@@ -1440,7 +1454,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.19ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.20ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
@@ -1528,6 +1542,7 @@ main { margin-top: 6px; }
 
 <dialog id="playerDialog" aria-labelledby="pdName"></dialog>
 <dialog id="gameDialog" aria-label="경기 기록"></dialog>
+<dialog id="liveDialog" aria-label="경기 중계"></dialog>
 <dialog id="faDialog" aria-labelledby="faName"></dialog>
 <dialog id="renameDialog" aria-labelledby="rnTitle"></dialog>
 <dialog id="staffDialog" aria-labelledby="saTitle"></dialog>

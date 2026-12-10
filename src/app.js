@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.19ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.20ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -595,7 +595,6 @@
     if (season.phase === 'done') parts.push(champHTML(st));
     parts.push(myCard);
     if (season.phase !== 'done') parts.push(nextHTML(rec));
-    parts.push(ownerMiniHTML());
     const lg = lastGameHTML();
     if (lg) parts.push(lg);
     parts.push(`<div class="dash-grid">${newsHTML()}${miniStandingsHTML(st)}</div>`);
@@ -2306,12 +2305,146 @@
     return Season.allGames(season).find((g) => g.id === id);
   }
 
+  const gameTag = (id) => (id.startsWith('R') ? '정규시즌' : id.startsWith('PI') ? '플레이인' : `플레이오프 ${Season.roundName(season, +id[1])}`);
+
+  /* ---------- 2.20: 경기 중계 창 — 방금 치른 내 경기를 문자중계·박스스코어로 다시 보여 준다 ---------- */
+  const LIVE_SPEEDS = [1, 2, 4, 8];
+  const LIVE_BASE = 12; // 1배속 = 경기 시계 12초가 1초 (한 경기 약 4분)
+  let live = null;
+
+  function openLive(id, res) {
+    const g = findGame(id);
+    if (!g || !res || !res.events || !res.events.length) return;
+    const sideOf = (b) => b.rows.map((r) => ({ p: r.p, starter: r.starter }));
+    live = {
+      id, res, g, i: 0, timer: null, paused: false, done: false,
+      rows: [sideOf(res.box.home), sideOf(res.box.away)],
+      st: [new Map(), new Map()],
+      court: [new Set(res.box.home.rows.filter((r) => r.starter).map((r) => r.p.id)), new Set(res.box.away.rows.filter((r) => r.starter).map((r) => r.p.id))],
+      view: res.box.away.team.id === season.myTeam ? 1 : 0,
+      cur: null,
+    };
+    if (!LIVE_SPEEDS.includes(prefs.liveSpeed)) prefs.liveSpeed = 2;
+    const A = res.box.away.team, H = res.box.home.team;
+    const dlg = $('liveDialog');
+    dlg.innerHTML = `<div class="gsheet live">
+      <div class="gsheet-head"><h2>${dayLabel(g.d)} · ${gameTag(id)}</h2><button class="close" type="button" data-live-close aria-label="닫기">×</button></div>
+      <div class="scoreboard">
+        <div class="sb-top">
+          <div class="sb-team away">${patch(A)}<span class="nm"><b>${A.city} ${A.name}</b><small>원정</small></span></div>
+          <div class="sb-mid">
+            <div class="sb-score" aria-live="polite"><span id="lvAway">0</span><span class="sep">:</span><span id="lvHome">0</span></div>
+            <div class="sb-state live" id="lvState">경기 시작 전</div>
+          </div>
+          <div class="sb-team home">${patch(H)}<span class="nm"><b>${H.city} ${H.name}</b><small>홈</small></span></div>
+        </div>
+      </div>
+      <div class="live-ctrl" id="lvCtrl"></div>
+      <ol class="plays live-feed" id="lvFeed"></ol>
+      <div class="seg pills live-side" role="group" aria-label="박스스코어 팀">
+        <button type="button" data-live-side="1">${A.name}</button><button type="button" data-live-side="0">${H.name}</button>
+      </div>
+      <div class="boxwrap live-box" id="lvBox"></div>
+    </div>`;
+    openDialog(dlg);
+    liveCtrl();
+    liveBox();
+    live.timer = setTimeout(liveStep, 600);
+  }
+
+  function liveApply(ev) {
+    for (const [si, id, ch] of ev.d || []) {
+      const cur = live.st[si].get(id) || {};
+      Object.assign(cur, ch);
+      live.st[si].set(id, cur);
+    }
+    if (ev.c) ev.c.forEach((ids, si) => { if (ids) live.court[si] = new Set(ids); });
+    live.cur = ev;
+  }
+
+  function liveCtrl() {
+    const box = $('lvCtrl');
+    if (!box || !live) return;
+    if (live.done) {
+      box.innerHTML = `<button class="btn primary" type="button" data-live-full>경기 기록 · 전체 문자중계</button><button class="btn" type="button" data-live-close>닫기</button>`;
+      return;
+    }
+    box.innerHTML = `<div class="seg live-speed" role="group" aria-label="경기 속도">${LIVE_SPEEDS.map((x) => `<button type="button" data-live-speed="${x}" aria-pressed="${prefs.liveSpeed === x}">${x}배속</button>`).join('')}</div>
+      <div class="live-btns"><button class="btn" type="button" data-live-pause>${live.paused ? '계속' : '일시정지'}</button><button class="btn primary" type="button" data-live-skip>결과 보기</button></div>`;
+  }
+
+  function liveBox() {
+    if (!live) return;
+    const ev = live.cur;
+    const sc = ev ? [ev.home, ev.away] : [0, 0];
+    $('lvAway').textContent = sc[1];
+    $('lvHome').textContent = sc[0];
+    const st = $('lvState');
+    st.textContent = live.done ? (live.res.ot > 0 ? `경기 종료 · 연장 ${live.res.ot}차` : '경기 종료') : ev ? `${qLabel(ev.q)} ${fmtClock(ev.clock)}` : '경기 시작 전';
+    st.classList.toggle('live', !live.done);
+    const seen = live.res.events.slice(Math.max(0, live.i - 3), live.i).reverse();
+    $('lvFeed').innerHTML = seen.length ? seen.map((e) => evRow(e, live.res)).join('') : '<li class="ev"><span class="clk"></span><span></span><span class="tx">곧 경기가 시작돼요</span><span></span></li>';
+    document.querySelectorAll('#liveDialog [data-live-side]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.liveSide === live.view)));
+    const si = live.view;
+    const stats = live.st[si], court = live.court[si];
+    const keys = ['pts', 'reb', 'ast', 'stl', 'blk', 'tov'];
+    const tot = { sec: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0 };
+    const row = (r) => {
+      const s = stats.get(r.p.id) || {};
+      const v = { sec: s.sec || 0, pts: s.pts || 0, reb: (s.oreb || 0) + (s.dreb || 0), ast: s.ast || 0, stl: s.stl || 0, blk: s.blk || 0, tov: s.tov || 0,
+        fgm: s.fgm || 0, fga: s.fga || 0, tpm: s.tpm || 0, tpa: s.tpa || 0, ftm: s.ftm || 0, fta: s.fta || 0, pm: s.pm || 0 };
+      for (const k in tot) tot[k] += v[k];
+      const on = !live.done && court.has(r.p.id);
+      const name = `<span class="bn">${on ? '<i class="oncourt" aria-label="코트 위"></i>' : ''}${esc(r.p.name)}</span><span class="bp">${r.p.pos}</span>`;
+      if (!v.sec && !on) return `<tr class="${live.done ? '' : 'wait'}"><th scope="row">${name}</th><td class="dnp" colspan="11">${live.done ? '출전하지 않음' : '-'}</td></tr>`;
+      const pm = v.pm > 0 ? `+${v.pm}` : `${v.pm}`;
+      return `<tr class="${on ? 'on' : ''}"><th scope="row">${name}</th><td>${Math.floor(v.sec / 60)}</td><td class="pts">${v.pts}</td>${keys.slice(1).map((k) => `<td>${v[k]}</td>`).join('')}<td>${v.fgm}-${v.fga}</td><td>${v.tpm}-${v.tpa}</td><td>${v.ftm}-${v.fta}</td><td>${pm}</td></tr>`;
+    };
+    const rows = live.rows[si];
+    const body = `<tr class="grp"><th colspan="12">선발</th></tr>${rows.filter((r) => r.starter).map(row).join('')}<tr class="grp"><th colspan="12">벤치</th></tr>${rows.filter((r) => !r.starter).map(row).join('')}`;
+    $('lvBox').innerHTML = `<table class="box">
+      <thead><tr><th scope="col">선수</th><th scope="col">분</th><th scope="col">득점</th><th scope="col">리바</th><th scope="col">어시</th><th scope="col">스틸</th><th scope="col">블록</th><th scope="col">턴오버</th><th scope="col">야투</th><th scope="col">3점</th><th scope="col">자유투</th><th scope="col">+/-</th></tr></thead>
+      <tbody>${body}</tbody>
+      <tfoot><tr><th scope="row">합계</th><td>${Math.round(tot.sec / 60)}</td><td>${tot.pts}</td><td>${tot.reb}</td><td>${tot.ast}</td><td>${tot.stl}</td><td>${tot.blk}</td><td>${tot.tov}</td><td>${tot.fgm}-${tot.fga}</td><td>${tot.tpm}-${tot.tpa}</td><td>${tot.ftm}-${tot.fta}</td><td></td></tr></tfoot>
+    </table>`;
+  }
+
+  function liveStep() {
+    if (!live || live.paused || live.done) return;
+    const evs = live.res.events;
+    const ev = evs[live.i];
+    liveApply(ev);
+    live.i++;
+    if (live.i >= evs.length) { liveFinish(); return; }
+    const next = evs[live.i];
+    const sp = prefs.liveSpeed || 2;
+    let ms = next.q !== ev.q ? 1800 / sp : ((ev.clock - next.clock) * 1000) / (LIVE_BASE * sp);
+    ms = Math.min(Math.max(ms, 160 / sp), 5000 / sp);
+    liveBox();
+    live.timer = setTimeout(liveStep, ms);
+  }
+
+  function liveFinish() {
+    if (!live) return;
+    clearTimeout(live.timer);
+    const evs = live.res.events;
+    while (live.i < evs.length) liveApply(evs[live.i++]);
+    live.done = true;
+    liveCtrl();
+    liveBox();
+  }
+
+  function stopLive() {
+    if (live) clearTimeout(live.timer);
+    live = null;
+  }
+
   function openGame(id) {
     if (!season) return;
     const g = findGame(id);
     const data = lastMine && lastMine.id === id ? lastMine.res : Season.expandBox(season, league, id);
     if (!g || !data) return;
-    const tag = id.startsWith('R') ? '정규시즌' : id.startsWith('PI') ? '플레이인' : `플레이오프 ${Season.roundName(season, +id[1])}`;
+    const tag = gameTag(id);
     const dlg = $('gameDialog');
     dlg.innerHTML = `<div class="gsheet">
       <div class="gsheet-head"><h2>${dayLabel(g.d)} · ${tag}</h2><button class="close" type="button" data-close aria-label="닫기">×</button></div>
@@ -2722,18 +2855,6 @@
     }).join('')}</ul>`;
   }
 
-  function ownerMiniHTML() {
-    const o = season.fin.owner;
-    const last = o.log[0];
-    return `<div class="card">
-      <h3>구단주 <button class="link" type="button" data-tab="finance">재정 보기</button></h3>
-      <div class="owner-top"><span class="conf ${moodClass(o.confidence)}">${Math.round(o.confidence)}<small>${Finance.mood(o.confidence)}</small></span><span class="note">신뢰도 0~100</span></div>
-      ${confGauge(o.confidence)}
-      ${goalsHTML()}
-      ${last ? `<p class="owner-say"><q>${esc(last.text)}</q> <span class="note">· ${esc(last.label)}</span></p>` : ''}
-    </div>`;
-  }
-
   function ownerFinalHTML() {
     const f = season.fin && season.fin.owner.final;
     if (!f) return '';
@@ -3120,6 +3241,7 @@
     const startDay = season.day;
     const startPhase = season.phase;
     const startRound = season.playoffs ? season.playoffs.round : 0;
+    let mineNow = null; // 2.20: 이번 진행에서 치른 내 경기 (한 경기 진행일 때 중계 창)
     const label = { next: '다음 경기까지', day: '하루', week: '1주', regular: '정규시즌 끝까지', round: '이번 라운드 끝까지', season: '시즌 끝까지' }[mode];
     let sinceYield = 0;
     try {
@@ -3130,7 +3252,7 @@
         GLeague.afterDay(season, league, played); // 투웨이 출전 수 · G리그 경기 · E10 보너스
         const deals = Market.aiTradeDay(league, season, season.myTeam);
         const mine = played.find((x) => x.mine);
-        if (mine) lastMine = { id: mine.g.id, res: mine.res };
+        if (mine) { lastMine = { id: mine.g.id, res: mine.res }; mineNow = lastMine; }
         sinceYield += played.length;
         if (deals.offers.length) { offerAlert = true; break; } // 트레이드 제안이 오면 멈춘다
         if (mode === 'next' && mine) break;
@@ -3157,6 +3279,7 @@
       prefs.viewDay = null;
       renderAll();
       saveGame();
+      if (mineNow && (mode === 'next' || mode === 'day')) openLive(mineNow.id, mineNow.res);
     }
   }
 
@@ -3280,6 +3403,7 @@
      이벤트
      ========================================================= */
   function bind() {
+    $('liveDialog').addEventListener('close', stopLive); // Esc로 닫아도 중계를 멈춘다
     TABS.forEach((t) => $(`tab-${t}`).addEventListener('click', () => {
       // 톱니바퀴를 한 번 더 누르면 설정을 닫고 보던 화면으로
       if (t === 'settings' && prefs.tab === 'settings') { setTab(tabBeforeSettings); return; }
@@ -3296,6 +3420,21 @@
     document.addEventListener('click', (e) => {
       const el = (sel) => e.target.closest(sel);
       let b;
+      if ((b = el('[data-live-close]'))) { stopLive(); closeDialog($('liveDialog')); return; }
+      if ((b = el('[data-live-skip]'))) { liveFinish(); return; }
+      if ((b = el('[data-live-pause]'))) {
+        if (!live || live.done) return;
+        live.paused = !live.paused;
+        if (live.paused) clearTimeout(live.timer); else live.timer = setTimeout(liveStep, 300);
+        liveCtrl(); return;
+      }
+      if ((b = el('[data-live-speed]'))) {
+        prefs.liveSpeed = Number(b.dataset.liveSpeed); savePrefs(); liveCtrl();
+        if (live && !live.paused && !live.done) { clearTimeout(live.timer); live.timer = setTimeout(liveStep, 120); }
+        return;
+      }
+      if ((b = el('[data-live-side]'))) { if (live) { live.view = Number(b.dataset.liveSide); liveBox(); } return; }
+      if ((b = el('[data-live-full]'))) { const id = live && live.id; stopLive(); closeDialog($('liveDialog')); if (id) openGame(id); return; }
       if ((b = el('[data-close]'))) { closeDialog(b.closest('dialog')); return; }
       if ((b = el('[data-rlevel]'))) { prefs.rosterLevel = b.dataset.rlevel; savePrefs(); renderSortBar(); renderTeamHead(); renderRoster(); return; }
       if ((b = el('[data-gl-roster]'))) { prefs.rosterLevel = 'gl'; prefs.rosterTeam = b.dataset.glRoster; savePrefs(); renderTeamSelect(); renderSortBar(); renderTeamHead(); renderRoster(); setTab('roster'); window.scrollTo(0, 0); return; }
