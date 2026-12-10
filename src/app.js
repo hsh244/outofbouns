@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.14ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.15ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -687,7 +687,7 @@
       </div>
       ${modePickHTML(!!prefs.coachMode, 'pick')}
       ${L.hasRealData() ? `<div class="seg pills lkind" role="group" aria-label="리그 종류"><button type="button" data-lkind="real" aria-pressed="${realLeague()}">실제 선수 2026-27</button><button type="button" data-lkind="fake" aria-pressed="${!realLeague()}">가상 리그</button></div>` : ''}
-      ${realLeague() ? '<p class="note lkind-note">2026-27 실제 로스터·계약·감독으로 시작해요. 능력치는 2025-26 기록으로 계산했어요.</p>'
+      ${realLeague() ? ''
         : `<div class="seedrow"><span>리그 번호 <b>${league.seed}</b></span><span class="seedbtns"><button class="btn" type="button" data-act="reroll">다른 리그 생성</button></span></div>`}
       ${cards}
       <div class="pickbar"><div class="wrap">
