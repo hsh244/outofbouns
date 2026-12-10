@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.10ver'; // 2.10: 실제 선수(2단계) (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.11ver'; // 2.10: 실제 선수(2단계), 2.11: 능력치 펼쳐 보기 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2029,7 +2029,7 @@
         const d = disp(p.attrs[a.key]);
         return `<div class="pf-attr ${keyAttrs.has(a.key) ? 'key' : ''}"><span class="bar ${pfTier(d)}" style="width:${toUnit(d) * 100}%"></span><span class="n">${a.name}</span><b class="${pfTier(d)}">${d}</b></div>`;
       }).join('');
-      return `<details class="pf-grp"><summary><span class="g">${L.GROUPS[g]}</span><b class="${pfTier(avg)}">${avg}</b><span class="gbar"><i class="${pfTier(avg)}" style="width:${toUnit(avg) * 100}%"></i></span></summary>${rows}</details>`;
+      return `<div class="pf-grp"><div class="ghead"><span class="g">${L.GROUPS[g]}</span><b class="${pfTier(avg)}">${avg}</b><span class="gbar"><i class="${pfTier(avg)}" style="width:${toUnit(avg) * 100}%"></i></span></div><div class="grows">${rows}</div></div>`; // 2.11: 펼친 채로 보임
     };
     const traits = L.traitsOf(p);
     // 포지션 · 역할
@@ -2102,7 +2102,6 @@
         <section class="pf-panel pf-attrs" data-pane="attr">
           ${traits.length ? `<div class="pf-tags">${traits.map((x) => `<span class="pf-tag">${x.name}</span>`).join('')}</div>` : ''}
           <div class="pf-grps">${Object.keys(L.GROUPS).map(attrGroup).join('')}</div>
-          <p class="pf-note">그룹을 누르면 세부 능력치가 보여요.</p>
           <p class="pf-note"><span class="keydot"></span>${L.POS_NAME[p.pos]}에게 중요한 능력치</p>
         </section>
         <section class="pf-panel pf-persona" data-pane="attr">
