@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.12ver'; // 2.10: 실제 선수(2단계), 2.11: 능력치 펼쳐 보기, 2.12: 그룹 점수 숨김 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.13ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -315,6 +315,7 @@
       league = leagueFrom(s.seed, data.world, s.confs, isRealSave(s));
       Finance.ensure(season, league);
       relabelOriginal(); // 이름을 바꾸기 전에 쌓인 소식도 지금 팀 이름으로
+      relabel213(); // 2.13: 가상 팀 이름 시절 소식도 실제 팀 이름으로
       // 버전 37: 뉴욕 '브리치스' → '브리지스' (로고 글자에 맞춤)
       const ny = league.teamNames && league.teamNames.NYB;
       if (ny && ny.name === '브리치스') { ny.name = '브리지스'; L.refreshLeague(league); }
@@ -416,7 +417,7 @@
   let pendingPhotos = {}; // 팀 이름 바꾸기 창에서 올렸지만 아직 저장 안 한 사진
   const okPhoto = (u) => typeof u === 'string' && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u);
   const photoOf = (id) => (pendingPhotos[id] !== undefined ? pendingPhotos[id] : teamPhotos[id]);
-  const ART = window.TeamArt || {}; // 사용자가 만든 팀 로고 그림 (logos.js)
+  const ART = window.TeamArt || {}; // 팀 로고 그림 (logos.js, 2.13: 사용자가 올린 NBA·G리그 로고)
   const logoKey = (t) => (ART[t.id] ? 'art' : t.logo === 'photo' && okPhoto(teamPhotos[t.id]) ? 'photo' : t.logo && LOGO[t.logo] ? t.logo : t.id);
   const logoHTML = (t, key, src) => (key === 'art' ? `<img class="logo-img" src="${ART[t.id]}" alt="">` : key === 'photo' ? `<img class="logo-img" src="${src || teamPhotos[t.id]}" alt="">` : logoSVG(t, key));
   function logoSVG(t, key) {
@@ -862,6 +863,17 @@
     });
     (season.news || []).forEach((x) => { x.text = fix(x.text); });
     (season.moves || []).forEach((x) => { x.text = fix(x.text); });
+    return n;
+  }
+
+  // 2.13: 예전 가상 팀 이름 → 실제 NBA 팀 이름. 2.12 이전 세이브의 소식·이적 기록 문장을 바꾼다
+  const OLD_NAMES_213 = { DEN: ['덴버', '클로드'], MIN: ['미네소타', '다이어울브즈'], OKC: ['오클라호마시티', '럼블즈'], POR: ['포틀랜드', '패스파인더스'], UTA: ['유타', '블루스'], GSS: ['골든스테이트', '세이버스'], LAG: ['LA', '갤리온스'], LAO: ['로스엔젤레스', '오션스'], PHX: ['피닉스', '솔즈'], SAC: ['새크라멘토', '모나크스'], DAL: ['댈러스', '머스탱스'], HOU: ['휴스턴', '엔진스'], MEM: ['멤피스', '브루인스'], NOH: ['뉴올리언스', '헤론스'], SAL: ['샌안토니오', '라소스'], BOS: ['보스턴', '켈틱스'], BKN: ['브루클린', '림스'], NYB: ['뉴욕', '브리지스'], PHI: ['필라델피아', '리버티스'], TOR: ['토론토', '티렉스'], CHI: ['시카고', '옥스'], CLE: ['클리블랜드', '팔라딘스'], DET: ['디트로이트', '실린더스'], IND: ['인디애나', '레이서스'], MIL: ['밀워키', '스태그스'], ATL: ['애틀랜타', '오스프리스'], CHA: ['샬럿', '와스프'], MIA: ['마이애미', '블레이즈'], ORL: ['올랜도', '미스틱'], WAS: ['워싱턴', '메이지스'] };
+  function relabel213() {
+    if (!season || season.names213) return 0;
+    const from = Object.fromEntries(Object.entries(OLD_NAMES_213).map(([id, [city, name]]) => [id, { city, name }]));
+    const now = nameMap(league.teams);
+    const n = relabelTexts(namePairs(from, now, now));
+    season.names213 = true;
     return n;
   }
 
@@ -3236,6 +3248,7 @@
     resetTrade();
     season = Season.newSeason(league, t.id, 0);
     if (league.real) season.real = true;
+    season.names213 = true;
     Finance.init(season, league);
     Preseason.init(season); // 8월 1일 프리시즌부터
     season.news.unshift({ day: 0, preDay: 0, pre: true, text: `${seasonTag(season.year)} 시즌 프리시즌 시작 (8월 1일)`, kind: 'phase' });

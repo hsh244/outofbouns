@@ -87,38 +87,39 @@
   ];
 
   // market: 3 대형 / 2 중형 / 1 소형 (5단계 재정에서 수입에 반영)
+  // 2.13: 실제 NBA 팀 이름·색 (사용자 매핑표 NBA_G리그_팀_매핑표.xlsx). 팀 ID는 저장 호환을 위해 그대로, 화면 약칭은 abbr
   const TEAMS = [
-    { id: 'DEN', conf: 'W', city: '덴버', name: '클로드', div: 'NW', color: '#8A5A35', market: 2 },
-    { id: 'MIN', conf: 'W', city: '미네소타', name: '다이어울브즈', div: 'NW', color: '#2E5F86', market: 2 },
-    { id: 'OKC', conf: 'W', city: '오클라호마시티', name: '럼블즈', div: 'NW', color: '#D9661F', market: 1 },
-    { id: 'POR', conf: 'W', city: '포틀랜드', name: '패스파인더스', div: 'NW', color: '#2F6B3A', market: 2 },
-    { id: 'UTA', conf: 'W', city: '유타', name: '블루스', div: 'NW', color: '#2D74C4', market: 1 },
-    { id: 'GSS', conf: 'W', city: '골든스테이트', name: '세이버스', div: 'PAC', color: '#C49A16', market: 3 },
-    { id: 'LAG', conf: 'W', city: 'LA', name: '갤리온스', div: 'PAC', color: '#6B4528', market: 3 },
-    { id: 'LAO', conf: 'W', city: '로스엔젤레스', name: '오션스', div: 'PAC', color: '#14899B', market: 3 },
-    { id: 'PHX', conf: 'W', city: '피닉스', name: '솔즈', div: 'PAC', color: '#D2541B', market: 2 },
-    { id: 'SAC', conf: 'W', city: '새크라멘토', name: '모나크스', div: 'PAC', color: '#5A4C94', market: 2 },
-    { id: 'DAL', conf: 'W', city: '댈러스', name: '머스탱스', div: 'SW', color: '#21528F', market: 3 },
-    { id: 'HOU', conf: 'W', city: '휴스턴', name: '엔진스', div: 'SW', color: '#B9282F', market: 3 },
-    { id: 'MEM', conf: 'W', city: '멤피스', name: '브루인스', div: 'SW', color: '#7D5634', market: 1 },
-    { id: 'NOH', conf: 'W', city: '뉴올리언스', name: '헤론스', div: 'SW', color: '#3B7F8E', market: 1 },
-    { id: 'SAL', conf: 'W', city: '샌안토니오', name: '라소스', div: 'SW', color: '#1F2F57', market: 1 },
+    { id: 'DEN', conf: 'W', city: '덴버', name: '너게츠', div: 'NW', color: '#0E2240', market: 2 },
+    { id: 'MIN', conf: 'W', city: '미네소타', name: '팀버울브스', div: 'NW', color: '#236192', market: 2 },
+    { id: 'OKC', conf: 'W', city: '오클라호마시티', name: '선더', div: 'NW', color: '#007AC1', market: 1 },
+    { id: 'POR', conf: 'W', city: '포틀랜드', name: '트레일블레이저스', div: 'NW', color: '#E03A3E', market: 2 },
+    { id: 'UTA', conf: 'W', city: '유타', name: '재즈', div: 'NW', color: '#4B2A8C', market: 1 },
+    { id: 'GSS', abbr: 'GSW', conf: 'W', city: '골든스테이트', name: '워리어스', div: 'PAC', color: '#1D428A', market: 3 },
+    { id: 'LAG', abbr: 'LAC', conf: 'W', city: 'LA', name: '클리퍼스', div: 'PAC', color: '#C8102E', market: 3 },
+    { id: 'LAO', abbr: 'LAL', conf: 'W', city: '로스앤젤레스', name: '레이커스', div: 'PAC', color: '#552583', market: 3 },
+    { id: 'PHX', conf: 'W', city: '피닉스', name: '선즈', div: 'PAC', color: '#E56020', market: 2 },
+    { id: 'SAC', conf: 'W', city: '새크라멘토', name: '킹스', div: 'PAC', color: '#5A2D81', market: 2 },
+    { id: 'DAL', conf: 'W', city: '댈러스', name: '매버릭스', div: 'SW', color: '#0053BC', market: 3 },
+    { id: 'HOU', conf: 'W', city: '휴스턴', name: '로키츠', div: 'SW', color: '#CE1141', market: 3 },
+    { id: 'MEM', conf: 'W', city: '멤피스', name: '그리즐리스', div: 'SW', color: '#5D76A9', market: 1 },
+    { id: 'NOH', abbr: 'NOP', conf: 'W', city: '뉴올리언스', name: '펠리컨스', div: 'SW', color: '#0C2340', market: 1 },
+    { id: 'SAL', abbr: 'SAS', conf: 'W', city: '샌안토니오', name: '스퍼스', div: 'SW', color: '#3B3F44', market: 1 },
     // 동부 (7단계 추가)
-    { id: 'BOS', conf: 'E', city: '보스턴', name: '켈틱스', div: 'ATC', color: '#1F7A3A', market: 3 },
-    { id: 'BKN', conf: 'E', city: '브루클린', name: '림스', div: 'ATC', color: '#3A3F47', market: 3 },
-    { id: 'NYB', conf: 'E', city: '뉴욕', name: '브리지스', div: 'ATC', color: '#1F3557', market: 3 },
-    { id: 'PHI', conf: 'E', city: '필라델피아', name: '리버티스', div: 'ATC', color: '#24467F', market: 3 },
-    { id: 'TOR', conf: 'E', city: '토론토', name: '티렉스', div: 'ATC', color: '#8C2D2D', market: 2 },
-    { id: 'CHI', conf: 'E', city: '시카고', name: '옥스', div: 'CEN', color: '#A3262C', market: 3 },
-    { id: 'CLE', conf: 'E', city: '클리블랜드', name: '팔라딘스', div: 'CEN', color: '#4B2E7A', market: 1 },
-    { id: 'DET', conf: 'E', city: '디트로이트', name: '실린더스', div: 'CEN', color: '#9E2233', market: 2 },
-    { id: 'IND', conf: 'E', city: '인디애나', name: '레이서스', div: 'CEN', color: '#1D4E9E', market: 1 },
-    { id: 'MIL', conf: 'E', city: '밀워키', name: '스태그스', div: 'CEN', color: '#2F5A3A', market: 1 },
-    { id: 'ATL', conf: 'E', city: '애틀랜타', name: '오스프리스', div: 'SE', color: '#C4452E', market: 2 },
-    { id: 'CHA', conf: 'E', city: '샬럿', name: '와스프', div: 'SE', color: '#8A6D2A', market: 1 },
-    { id: 'MIA', conf: 'E', city: '마이애미', name: '블레이즈', div: 'SE', color: '#D2602A', market: 2 },
-    { id: 'ORL', conf: 'E', city: '올랜도', name: '미스틱', div: 'SE', color: '#5B4BA0', market: 1 },
-    { id: 'WAS', conf: 'E', city: '워싱턴', name: '메이지스', div: 'SE', color: '#4A2F7A', market: 2 },
+    { id: 'BOS', conf: 'E', city: '보스턴', name: '셀틱스', div: 'ATC', color: '#007A33', market: 3 },
+    { id: 'BKN', conf: 'E', city: '브루클린', name: '네츠', div: 'ATC', color: '#2B2B2B', market: 3 },
+    { id: 'NYB', abbr: 'NYK', conf: 'E', city: '뉴욕', name: '닉스', div: 'ATC', color: '#F58426', market: 3 },
+    { id: 'PHI', conf: 'E', city: '필라델피아', name: '세븐티식서스', div: 'ATC', color: '#006BB6', market: 3 },
+    { id: 'TOR', conf: 'E', city: '토론토', name: '랩터스', div: 'ATC', color: '#BA0C2F', market: 2 },
+    { id: 'CHI', conf: 'E', city: '시카고', name: '불스', div: 'CEN', color: '#CE1141', market: 3 },
+    { id: 'CLE', conf: 'E', city: '클리블랜드', name: '캐벌리어스', div: 'CEN', color: '#860038', market: 1 },
+    { id: 'DET', conf: 'E', city: '디트로이트', name: '피스턴스', div: 'CEN', color: '#C8102E', market: 2 },
+    { id: 'IND', conf: 'E', city: '인디애나', name: '페이서스', div: 'CEN', color: '#002D62', market: 1 },
+    { id: 'MIL', conf: 'E', city: '밀워키', name: '벅스', div: 'CEN', color: '#00471B', market: 1 },
+    { id: 'ATL', conf: 'E', city: '애틀랜타', name: '호크스', div: 'SE', color: '#E03A3E', market: 2 },
+    { id: 'CHA', conf: 'E', city: '샬럿', name: '호네츠', div: 'SE', color: '#00788C', market: 1 },
+    { id: 'MIA', conf: 'E', city: '마이애미', name: '히트', div: 'SE', color: '#98002E', market: 2 },
+    { id: 'ORL', conf: 'E', city: '올랜도', name: '매직', div: 'SE', color: '#0077C0', market: 1 },
+    { id: 'WAS', conf: 'E', city: '워싱턴', name: '위저즈', div: 'SE', color: '#002B5C', market: 2 },
   ];
   // 이 리그에 들어 있는 팀들 (예전 저장은 서부만)
   const ALL_CONFS = ['W', 'E'];
@@ -610,13 +611,14 @@
      team.twoWay / team.e10 = 투웨이 · Exhibit 10 선수, team.glAff = G리그 산하팀만 뛰는 선수 (NBA 계약 없음, teamId 'FA') */
   const kindOf = (p) => (p.contract && p.contract.kind) || 'std';
   // G리그 산하팀 이름 (1.44, 사용자가 정함)
+  // 2.13: 실제 G리그 산하팀 (사용자 매핑표)
   const GL_TEAMS = {
-    BOS: ['메인', '켈틱스'], BKN: ['롱아일랜드', '림스'], NYB: ['웨스트체스터', '브릿지스'], PHI: ['델라웨어', '미니트맨'], TOR: ['905', '티렉스'],
-    CHI: ['윈디시티', '옥슨'], CLE: ['클리블랜드', '러시'], DET: ['모터시티', '랠리'], IND: ['노블스빌', '블래스트'], MIL: ['위스콘신', '팩'],
-    ATL: ['칼리지파크', '스카이팔콘스'], CHA: ['그린즈버러', '하이브'], MIA: ['수폴스', '에어로포스'], ORL: ['오세올라', '미스틱스'], WAS: ['캐피털시티', '그루브'],
-    DEN: ['그랜드래피즈', '플래티넘'], MIN: ['아이오와', '다이어울브스'], OKC: ['오클라호마시티', '코발트'], POR: ['립시티', '믹스테이프'], UTA: ['솔트레이크시티', '코메츠'],
-    GSS: ['산타크루즈', '세이버스'], LAG: ['샌디에이고', '갤리온스'], LAO: ['코첼라밸리', '오션스'], PHX: ['밸리', '문즈'], SAC: ['스톡턴', '모나크스'],
-    DAL: ['텍사스', '히어로즈'], HOU: ['리오그란데밸리', '래틀러스'], MEM: ['멤피스', '그라인드'], NOH: ['레이크타운', '플리트'], SAL: ['오스틴', '라소스'],
+    BOS: ['메인', '셀틱스'], BKN: ['롱아일랜드', '네츠'], NYB: ['웨스트체스터', '닉스'], PHI: ['델라웨어', '블루코츠'], TOR: ['랩터스', '905'],
+    CHI: ['윈디시티', '불스'], CLE: ['클리블랜드', '차지'], DET: ['모터시티', '크루즈'], IND: ['노블스빌', '붐'], MIL: ['위스콘신', '허드'],
+    ATL: ['칼리지파크', '스카이호크스'], CHA: ['그린즈버러', '스웜'], MIA: ['수폴스', '스카이포스'], ORL: ['오세올라', '매직'], WAS: ['캐피털시티', '고고'],
+    DEN: ['그랜드래피즈', '골드'], MIN: ['아이오와', '울브스'], OKC: ['오클라호마시티', '블루'], POR: ['립시티', '리믹스'], UTA: ['솔트레이크시티', '스타즈'],
+    GSS: ['산타크루즈', '워리어스'], LAG: ['샌디에이고', '클리퍼스'], LAO: ['코첼라밸리', '레이커스'], PHX: ['밸리', '선즈'], SAC: ['스톡턴', '킹스'],
+    DAL: ['텍사스', '레전즈'], HOU: ['리오그란데밸리', '바이퍼스'], MEM: ['멤피스', '허슬'], NOH: ['버밍엄', '스쿼드론'], SAL: ['오스틴', '스퍼스'],
   };
   const glTeam = (id) => { const x = GL_TEAMS[id]; return x ? { city: x[0], name: x[1], full: `${x[0]} ${x[1]}` } : { city: '', name: 'G리그', full: 'G리그 산하팀' }; };
   const TWO_WAY = {

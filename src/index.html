@@ -966,6 +966,9 @@ dialog#renameDialog { width: min(760px, calc(100vw - 24px)); }
 .rn-picks button img, .rn-logo img, .patch.photo img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 8px; }
 .patch.photo.sm img { border-radius: 5px; }
 .patch.photo.art img, img.logo-img { object-fit: contain; border-radius: 0; }
+/* 2.13: 어두운 화면에서는 로고의 검은 부분이 묻히지 않게 얇은 흰 테두리 */
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .patch.photo.art img, :root:not([data-theme=light]) img.logo-img { filter: drop-shadow(0 0 0.6px rgba(255,255,255,.95)) drop-shadow(0 0 1.2px rgba(255,255,255,.55)); } }
+:root[data-theme=dark] .patch.photo.art img, :root[data-theme=dark] img.logo-img, .pf-dialog .patch.photo.art img { filter: drop-shadow(0 0 0.6px rgba(255,255,255,.95)) drop-shadow(0 0 1.2px rgba(255,255,255,.55)); }
 .rn-row input { font: inherit; font-size: 16px; padding: 7px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: 100%; min-width: 0; }
 .rn-row input[data-f="abbr"] { text-transform: uppercase; font-family: var(--font-display); font-weight: 600; letter-spacing: 0.04em; text-align: center; }
 .rn-row input.changed { border-color: var(--r-good); box-shadow: inset 0 0 0 1px var(--r-good); }
@@ -1401,7 +1404,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.12ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.13ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
