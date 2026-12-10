@@ -1287,6 +1287,17 @@ main { margin-top: 6px; }
 .subnav .tab[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .subnav .tab[hidden], .subnav .tab.out { display: none; }
 .subnav .tab .badge { position: static; margin: 0; min-width: 18px; height: 18px; font-size: 10.5px; }
+/* 2.06: 화면 안의 하위 탭(일정·순위 보기, 로스터 종류·보기, 이적시장, 트레이드 방식, 감독 후보)도 같은 알약 탭으로 */
+.seg.pills { display: flex; flex-wrap: nowrap; gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.seg.pills::-webkit-scrollbar { display: none; }
+.seg.pills button, .sortbar .chip { flex: none; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.seg.pills button[aria-pressed="true"], .sortbar .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.seg.pills button:focus-visible, .sortbar .chip:focus-visible, .subnav .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rlevel .seg.pills { width: 100%; }
+.rlevel .seg.pills button { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.sortbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.sortbar::-webkit-scrollbar { display: none; }
+.sortbar .lbl { flex: none; }
 .subnav .tab .badge[hidden] { display: none; }
 .rail-ind { display: none; }
 @media (max-width: 760px) {
@@ -1389,7 +1400,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.05ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.06ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>

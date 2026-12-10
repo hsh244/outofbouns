@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.05ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.06ver'; // 2.00: 실제 선수·데이터 중심 개편 1단계 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1098,7 +1098,7 @@
         ${confirm}</li>`;
     }).join('');
     return `<div class="card"><h3>영입 후보 <span>${list.length}명 · 오프시즌마다 명단이 바뀌어요</span></h3>
-      <div class="seg" role="group" aria-label="후보 종류"><button type="button" data-staff-role="hc" aria-pressed="${role === 'hc'}">${staffRole('hc')} 후보</button><button type="button" data-staff-role="dc" aria-pressed="${role === 'dc'}">육성 코치 후보</button></div>
+      <div class="seg pills" role="group" aria-label="후보 종류"><button type="button" data-staff-role="hc" aria-pressed="${role === 'hc'}">${staffRole('hc')} 후보</button><button type="button" data-staff-role="dc" aria-pressed="${role === 'dc'}">육성 코치 후보</button></div>
       <ul class="sf-list">${rows || '<li class="note">지금은 후보가 없어요.</li>'}</ul></div>`;
   }
   function staffLeagueHTML() {
@@ -1304,7 +1304,7 @@
   function renderSchedule() {
     const el = $('view-schedule');
     if (!season) { el.innerHTML = '<div class="empty">구단을 선택하면 82경기 일정이 만들어져요.</div>'; return; }
-    const seg = `<div class="seg" role="group" aria-label="보기">
+    const seg = `<div class="seg pills" role="group" aria-label="보기">
       <button type="button" data-sched="mine" aria-pressed="${prefs.schedMode === 'mine'}">내 경기</button>
       <button type="button" data-sched="day" aria-pressed="${prefs.schedMode === 'day'}">날짜별</button></div>`;
     if (prefs.schedMode === 'day') { el.innerHTML = `<div class="toolbar">${seg}${dayNavHTML()}</div>${dayGamesHTML()}`; return; }
@@ -1377,7 +1377,7 @@
     const multi = multiConf();
     const mode = multi ? (['conf', 'div', 'all'].includes(prefs.stMode) ? prefs.stMode : 'conf') : (prefs.stMode === 'div' ? 'div' : 'conf');
     const btn = (k, label) => `<button type="button" data-st="${k}" aria-pressed="${mode === k}">${label}</button>`;
-    const seg = `<div class="seg" role="group" aria-label="보기">${multi ? btn('conf', '컨퍼런스') + btn('div', '디비전별') + btn('all', '리그 전체') : btn('conf', '리그 전체') + btn('div', '디비전별')}</div>`;
+    const seg = `<div class="seg pills" role="group" aria-label="보기">${multi ? btn('conf', '컨퍼런스') + btn('div', '디비전별') + btn('all', '리그 전체') : btn('conf', '리그 전체') + btn('div', '디비전별')}</div>`;
     const legend = '<div class="st-legend"><span>굵은 선 위: 1~6위 플레이오프 직행</span><span>7~10위: 플레이인 토너먼트</span></div>';
     const confRows = (c) => st.filter((r) => r.team.conf === c).map((r) => Object.assign({}, r, { pos: r.cpos, gb: r.cgb }));
     let tables;
@@ -1569,7 +1569,7 @@
   function renderRosterLevel() {
     const lv = prefs.rosterLevel === 'gl' ? 'gl' : 'nba';
     const t = teamById(prefs.rosterTeam);
-    $('rosterLevel').innerHTML = `<div class="seg" role="group" aria-label="로스터 종류"><button type="button" data-rlevel="nba" aria-pressed="${lv === 'nba'}">NBA 로스터</button><button type="button" data-rlevel="gl" aria-pressed="${lv === 'gl'}">G리그 · ${esc(L.glTeam(t.id).full)}</button></div>`;
+    $('rosterLevel').innerHTML = `<div class="seg pills" role="group" aria-label="로스터 종류"><button type="button" data-rlevel="nba" aria-pressed="${lv === 'nba'}">NBA 로스터</button><button type="button" data-rlevel="gl" aria-pressed="${lv === 'gl'}">G리그 · ${esc(L.glTeam(t.id).full)}</button></div>`;
   }
   function glTeamHeadHTML(t) {
     const ps = GLeague.glRoster(league, t.id);
@@ -2284,7 +2284,7 @@
   function renderMarket() {
     const el = $('view-market');
     if (!season) { el.innerHTML = '<div class="empty">구단을 선택하면 트레이드와 자유계약을 할 수 있어요.</div>'; return; }
-    const seg = `<div class="seg" role="group" aria-label="이적시장">
+    const seg = `<div class="seg pills" role="group" aria-label="이적시장">
       <button type="button" data-mk="trade" aria-pressed="${prefs.mkMode === 'trade'}">트레이드</button>
       <button type="button" data-mk="fa" aria-pressed="${prefs.mkMode === 'fa'}">자유계약</button>
       <button type="button" data-mk="offers" aria-pressed="${prefs.mkMode === 'offers'}">받은 제안${openOffers().length ? ` ${openOffers().length}` : ''}</button>
@@ -2299,7 +2299,7 @@
   let trade3 = { a: null, b: null, moves: [], proposed: false, note: '' };
   function tradeKindSeg() {
     const k = prefs.tradeKind === 'three' ? 'three' : 'one';
-    return `<div class="seg trade-kind" role="group" aria-label="트레이드 방식">
+    return `<div class="seg pills trade-kind" role="group" aria-label="트레이드 방식">
       <button type="button" data-tkind="one" aria-pressed="${k === 'one'}">1:1 트레이드</button>
       <button type="button" data-tkind="three" aria-pressed="${k === 'three'}">삼각 트레이드</button></div>`;
   }
