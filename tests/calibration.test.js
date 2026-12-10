@@ -35,7 +35,7 @@ test('3점 능력을 올리면 3점 성공률이 오른다', () => {
   const lg = newLeague(11);
   const t = lg.teams[4];
   const before = run(lg, 200, 9, t).mine;
-  for (const p of t.players) p.attrs.three = Math.min(99, p.attrs.three + 12);
+  for (const p of t.players) p.attrs.three = Math.min(99, p.attrs.three + 14); // 2.10: 3점 눈금 1점 = 0.26%p (예전 0.3%p의 12점과 같은 세기)
   const after = run(lg, 200, 9, t).mine;
   assert.ok(after.tpm / after.tpa - before.tpm / before.tpa >= 0.025, `${before.tpm / before.tpa} → ${after.tpm / after.tpa}`);
 });

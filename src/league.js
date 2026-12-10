@@ -176,7 +176,7 @@
   };
   // 플레이 성향이 기대는 능력치
   const TEND_ATTR = {
-    three: (a) => a.three, mid: (a) => a.mid, drive: (a) => (a.layup + a.ddunk + a.spd) / 3, post: (a) => a.post,
+    three: (a) => a.three - 10, mid: (a) => a.mid - 8, drive: (a) => (a.layup + a.ddunk + a.spd) / 3, post: (a) => a.post,
     pnr: (a) => (a.handle + a.pass) / 2, iso: (a) => a.handle, cut: (a) => (a.sdunk + a.close) / 2, trans: (a) => a.spd,
     foul: (a) => (a.str + a.layup) / 2, pass: (a) => a.pass,
   };
@@ -313,6 +313,8 @@
     for (const a of ATTRS) { sum += attrs[a.key] * w[a.key]; wsum += w[a.key]; }
     return sum / wsum;
   }
+  // 2.10: 실제 선수는 능력치 평균만으로 다 담기지 않는 영향력(caAdj, 2025-26 기록에서 정함)을 더한다
+  const caOf = (p) => computeCA(p.attrs, p.pos) + (p.caAdj || 0);
 
   /* ---------- 로스터 슬롯 설계 ---------- */
   // 팀당 15명: 에이스 1, 2옵션 1, 주전급 3, 로테이션 4, 벤치 6
@@ -348,6 +350,7 @@
     throw new Error('이름 생성 실패');
   }
 
+  const GEN_SHOOT = { three: 10, mid: 8 };
   const clampAttr = (v) => clamp(Math.round(v), ATTR_MIN, ATTR_MAX);
   const clamp20 = (v) => clamp(Math.round(v), 1, 20);
 
@@ -384,6 +387,8 @@
     // 나이에 따른 신체 변화
     if (age >= 30) { raw.spd -= (age - 29) * 1.6; raw.agi -= (age - 29) * 1.4; raw.vert -= (age - 29) * 1.8; raw.ddunk -= (age - 29) * 1.2; }
     if (age <= 21) { raw.str -= (22 - age) * 2.5; }
+    // 2.10: 슈팅 눈금이 2K식(평균 슈터 약 80)으로 올라가서 가상 선수도 그만큼 올린다
+    raw.three += GEN_SHOOT.three; raw.mid += GEN_SHOOT.mid;
     // 현재 능력이 목표치에 맞도록 전체 보정
     const shift = target - computeCA(raw, pos);
     const attrs = {};
@@ -437,7 +442,7 @@
     p.tend = p.tend || {};
     for (const k of TEND_KEYS) if (p.tend[k] == null) p.tend[k] = t[k];
     if (p.clutch == null) p.clutch = 10;
-    if (p.ca == null) p.ca = computeCA(p.attrs, pos);
+    if (p.ca == null) p.ca = computeCA(p.attrs, pos) + (p.caAdj || 0);
     if (p.pa == null) p.pa = p.ca;
     return p;
   }
@@ -524,6 +529,63 @@
 
     const players = teams.flat();
     const league = { seed, season: CAP.season, confs: confs.slice(), teams: [], players, teamState: {}, picks: [] };
+    return refreshLeague(league);
+  }
+
+  /* ---------- 2.10 실제 선수 리그 (src/realdata.js) ---------- */
+  function realSource() {
+    if (root.RealData) return root.RealData;
+    if (typeof require === 'function') { try { return require('./realdata.js'); } catch (e) { return null; } }
+    return null;
+  }
+  const REAL_STAT_KEYS = ['gp', 'min', 'pts', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta'];
+  // realdata.js의 한 줄(배열) → 선수 객체. 순서는 RealData.fields 참고
+  function unpackReal(a, id) {
+    const [name, teamId, number, pos, age, height, weight, nation, yearsPro, at, td, pr, clutch, ca, pa, caAdj, con, fa, real, draft, college] = a;
+    const p = {
+      id, teamId, number, pos, age, height, weight, name, nation, yearsPro, archetype: null,
+      attrs: Object.fromEntries(ATTRS.map((x, i) => [x.key, at[i]])),
+      tend: Object.fromEntries(TEND_KEYS.map((k, i) => [k, td[i]])),
+      persona: Object.fromEntries(PERSONA.map((x, i) => [x.key, pr[i]])),
+      clutch, ca, pa, contract: null, realPlayer: true,
+    };
+    if (caAdj != null) p.caAdj = caAdj;
+    if (college) p.college = college;
+    if (draft) p.draft = { year: draft[0], round: draft[1], no: draft[2] };
+    if (real) { p.real = Object.fromEntries(REAL_STAT_KEYS.map((k, i) => [k, real[i]])); p.real.team = real[REAL_STAT_KEYS.length]; }
+    if (con) {
+      const [kind, salary, years, type] = con;
+      p.contract = { salary, years, type, option: null };
+      if (kind === 'tw') { Object.assign(p.contract, { kind: 'tw', full: salary }); p.gl = true; p.twUsed = 0; p.twYear = CAP.startYear; }
+      else if (kind === 'e10') { Object.assign(p.contract, { kind: 'e10', bonus: E10.bonus() }); p.gl = false; }
+    }
+    if (fa) p.fa = { base: fa[0], years: fa[1] };
+    return p;
+  }
+  const hasRealData = () => !!realSource();
+  // 실제 30개 팀 로스터·계약·감독으로 리그를 만든다 (같은 자료 → 늘 같은 리그). 자료가 없으면 가상 리그
+  function generateRealLeague(seed) {
+    const R = realSource();
+    if (!R) return generateLeague(seed);
+    const players = R.players.map((a, i) => unpackReal(a, `r${i + 1}`)).concat(R.fa.map((a, i) => unpackReal(a, `rf${i + 1}`)));
+    const league = { seed, season: CAP.season, confs: ALL_CONFS.slice(), teams: [], players, teamState: {}, picks: [], real: true, staffSeq: 0 };
+    for (const t of TEAMS) {
+      const ts = league.teamState[t.id] = { dead: [], mleUsed: 0 };
+      const c = R.coaches[t.id];
+      if (!c) continue;
+      for (const role of ['hc', 'dc']) {
+        const src = c[role];
+        const x = {
+          id: `S${++league.staffSeq}`, role, name: src.name, age: src.age, lv: src.lv, style: src.style, real: true,
+          exp: Math.max(1, Math.round((src.age - (role === 'hc' ? 36 : 30)) * 0.6)),
+          salary: 0, years: 0, career: { seasons: 0, w: 0, l: 0, titles: 0 }, tenure: { seasons: 0, w: 0, l: 0 },
+        };
+        if (src.interim) x.interim = true;
+        askFor(x, null);
+        signStaffer(ts, x, x.ask.salary, src.interim ? 1 : src.lv >= 4 ? 3 : 2);
+      }
+      ts.staff = { coach: Math.round(c.hc.lv), dev: Math.round(c.dc.lv) };
+    }
     return refreshLeague(league);
   }
 
@@ -768,7 +830,7 @@
       p.attrs[a.key] = clampAttr(p.attrs[a.key] + x);
     }
     const before = p.ca;
-    p.ca = computeCA(p.attrs, p.pos);
+    p.ca = caOf(p);
     if (age >= 28) p.pa = Math.max(p.ca, p.pa - Math.max(0, -d) * 0.5 - 0.5);
     if (p.ca > p.pa) p.pa = p.ca;
     p.age = age;
@@ -819,7 +881,8 @@
     POSITIONS, POS_NAME, ATTRS, GROUPS, PERSONA, TEND_KEYS, TRAITS, traitsOf, normalizePlayer, ARCHETYPES, WEIGHT, HEIGHT,
     toDisplay, toStars, seasonLabel, marketValue,
     generateLeague, makeRng, refreshLeague, makeFreeAgents, teamRating,
-    computeCA, developPlayer, makeDraftClass, makeGProspects,
+    computeCA, caOf, developPlayer, makeDraftClass, makeGProspects, makePlayer, makeTend,
+    generateRealLeague, unpackReal, hasRealData,
     STAFF, STAFF_BASE, coachEdge, fitDrain, staffOf, defaultStaff, kindOf, TWO_WAY, E10, GL_TEAMS, glTeam,
     COACH_STYLES, DEV_STYLES, staffValue, makeStaffer, askFor, signStaffer, fillPool, ensureStaff, staffUsedNames,
   };

@@ -74,7 +74,7 @@
       const k = rng.pick(keys);
       if (p.attrs[k] >= 99) continue; // 2.00: 능력치 상한 99 그대로
       p.attrs[k] += 1;
-      const ca = League.computeCA(p.attrs, p.pos);
+      const ca = League.caOf(p);
       if (ca > p.pa + 0.01) { p.attrs[k] -= 1; break; }
       p.ca = ca;
     }

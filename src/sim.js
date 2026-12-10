@@ -15,22 +15,24 @@
 
   /* ---------- 보정값 (밸런스 조정은 여기서) ---------- */
   const TUNE = {
-    paceBase: 14.6,      // 포제션당 평균 초
-    toBase: 0.125,       // 턴오버 기본 확률
+    paceBase: 14.35,     // 포제션당 평균 초 (2.10: 실제 2025-26 공격 횟수에 맞춤)
+    toBase: 0.137,       // 턴오버 기본 확률 (2.10: 실제 2025-26에 맞춤)
     three: 0.33,        // 3점슛 기본 성공률
     mid: 0.39,          // 중거리슛 기본 성공률
     rim: 0.585,          // (1.x) 골밑슛 기본 성공률 — 2.00은 ZONE_BASE를 쓴다
-    ft: 0.745,            // 자유투 기본 성공률
-    foulRim: 0.17,       // 2.00 슛 파울 확률 (제한구역)
-    foulPaint: 0.09,     // 2.00 슛 파울 확률 (페인트)
+    ft: 0.75,             // 자유투 기본 성공률
+    foulRim: 0.183,      // 2.10 슛 파울 확률 (제한구역, 실제 2025-26 자유투 시도에 맞춤)
+    foulPaint: 0.097,    // 2.10 슛 파울 확률 (페인트)
     transDreb: 0.1,      // 2.00 수비 리바운드 뒤 속공 확률
     transSteal: 0.55,    // 2.00 스틸 뒤 속공 확률
     putback: 0.3,       // 2.00 공격 리바운드 뒤 바로 풋백할 확률
-    wSpot: 1.3, wDrive: 0.5, wCut: 0.4, // 2.00 공격 방식 가중치
-    blkRim: 0.18,        // 2.00 제한구역 블록 기본 확률
-    astHelper: 0.85, astPnr: 0.6, astThree: 0.5, astInside: 0.3, astMid: 0.25, // 2.00 어시스트 확률
-    orebBase: 0.235,     // 공격 리바운드 기본 확률
-    bonusFoul: 0.05,     // 슛 외 파울로 자유투 2개를 얻을 확률
+    wSpot: 1.36, wDrive: 0.5, wCut: 0.4, // 2.00 공격 방식 가중치 (2.10: 캐치앤슛 조금 더)
+    blkRim: 0.27,        // 2.10 제한구역 블록 기본 확률 (실제 2025-26 블록 수에 맞춤)
+    astHelper: 0.9, astPnr: 0.64, astThree: 0.53, astInside: 0.32, astMid: 0.27, // 2.10 어시스트 확률 (실제에 맞춤)
+    stealShare: 0.62,    // 2.10 턴오버 중 스틸 비율
+    teamReb: 0.1,        // 2.10 수비 리바운드 중 선수 기록이 안 되는 팀 리바운드 비율
+    orebBase: 0.25,      // 공격 리바운드 기본 확률 (2.10: 실제 2025-26에 맞춤)
+    bonusFoul: 0.054,    // 슛 외 파울로 자유투 2개를 얻을 확률 (2.10)
     homeEdge: 0.026,     // 홈 이점 (슛 성공률) — 홈 팀 평균 약 +4.7점
     leadRelax: 0.0012,   // 점수 차 1점당 앞선 팀 슛 성공률 감소
   };
@@ -75,7 +77,7 @@
   function pickHelper(rng, court, player) {
     const others = court.filter((q) => q !== player);
     if (!others.length) return null;
-    return wpick(rng, others, (q) => Math.pow(q.attrs.pass / 60, 2.5) * (1 + q.tend.pass / 100));
+    return wpick(rng, others, (q) => Math.pow(q.attrs.pass / 60, 3) * (1 + q.tend.pass / 100)); // 2.10: 2.5→3
   }
   function pickPlay(rng, court, tac, isTransition) {
     if (isTransition) {
@@ -126,7 +128,10 @@
     if (zone === 'mid') rating = a.mid;
     else if (zone === 'c3' || zone === 'a3') rating = a.three;
     else rating = a[KIND_ATTR[kind] || 'close'];
-    pr += (rating - 70) * 0.003;
+    // 2.10: 슈팅은 2K식 눈금(평균 슈터 약 80)에 맞춰 기준점을 옮기고 기울기를 줄였다
+    if (zone === 'c3' || zone === 'a3') pr += (rating - 80) * 0.0026;
+    else if (zone === 'mid') pr += (rating - 78) * 0.0026;
+    else pr += (rating - 70) * 0.003;
     const dunk = kind === 'ddunk' || kind === 'sdunk';
     if (dunk) pr += DUNK_BONUS;
     if (zone === 'rim' || zone === 'paint') {
@@ -135,7 +140,9 @@
     } else {
       const d = defender ? defender.attrs : { perD: 70, agi: 70 };
       pr -= (d.perD * 0.75 + d.agi * 0.25 - 70) * 0.0016;
-      if (ctx.type === 'iso' || ctx.type === 'pnr') pr += -0.02 + (a.handle - 70) * 0.0008; // 드리블 뒤 슛(풀업)
+      if (ctx.type === 'iso' || ctx.type === 'pnr') pr += -0.035 + (a.handle - 70) * 0.0008; // 드리블 뒤 슛(풀업) — 2.10: 더 어렵게
+      else if (ctx.type === 'spot') pr += 0.006; // 캐치앤슛
+      if (zone === 'c3' || zone === 'a3') pr -= Math.max(0, ((shooter.tend && shooter.tend.three) || 0) - 55) * 0.0004; // 2.10: 3점을 많이 쏘는 선수일수록 수비가 더 붙는다
     }
     pr *= ctx.fatigue != null ? ctx.fatigue : 1;
     pr += (ctx.homeEdge || 0) + (ctx.edge || 0) - (ctx.dEdge || 0) + (ctx.clutch || 0) - (ctx.leadRelax || 0) - (ctx.press ? 0.004 : 0) - (ctx.adapt || 0);
@@ -217,7 +224,7 @@
     team.players.forEach((p) => st.set(p.id, {
       sec: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0,
       oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pm: 0,
-      rimA: 0, rimM: 0, pntA: 0, pntM: 0, midA: 0, midM: 0, c3A: 0, c3M: 0, a3A: 0, a3M: 0, astd: 0, dnk: 0,
+      rimA: 0, rimM: 0, pntA: 0, pntM: 0, midA: 0, midM: 0, c3A: 0, c3M: 0, a3A: 0, a3M: 0, astd: 0, dnk: 0, pu3A: 0, pu3M: 0,
       energy: 100, starter: rot.starters.includes(p),
     }));
     const t = coachOn(team) ? (team.coach.tactics || {}) : {};
@@ -233,8 +240,9 @@
 
   const fat = (side, p) => 0.92 + 0.08 * (side.st.get(p.id).energy / 100);
   const sortCourt = (side) => side.court.sort((a, b) => POS_IDX[a.pos] - POS_IDX[b.pos]);
-  const oRebScore = (p) => p.attrs.oreb * 0.65 + p.attrs.vert * 0.15 + p.attrs.str * 0.1 + ((p.height || 200) - 200) * 0.3 + 7;
-  const dRebScore = (p) => p.attrs.dreb * 0.65 + p.attrs.vert * 0.1 + p.attrs.str * 0.15 + ((p.height || 200) - 200) * 0.3 + 7;
+  // 2.10: 키·힘 몫을 줄여 리바운드 능력치가 실력을 더 많이 담게
+  const oRebScore = (p) => p.attrs.oreb * 0.8 + p.attrs.vert * 0.1 + p.attrs.str * 0.05 + ((p.height || 200) - 200) * 0.15 + 3;
+  const dRebScore = (p) => p.attrs.dreb * 0.8 + p.attrs.vert * 0.05 + p.attrs.str * 0.1 + ((p.height || 200) - 200) * 0.15 + 3;
   const avg = (arr, f) => arr.reduce((s, p) => s + f(p), 0) / arr.length;
 
   // 경기에는 team.active(G리그로 보낸 선수 빼고, 콜업된 투웨이 포함)만 나선다
@@ -331,10 +339,15 @@
     function rebound(o, d, factor) {
       const pOreb = clamp(TUNE.orebBase + (avg(o.court, oRebScore) - avg(d.court, dRebScore)) * 0.003, 0.12, 0.36) * factor;
       if (rng.next() < pOreb) {
-        const r = wpick(rng, o.court, (p) => Math.pow(Math.max(20, oRebScore(p)) / 60, 2.2));
+        const r = wpick(rng, o.court, (p) => Math.pow(Math.max(20, oRebScore(p)) / 60, 2.7)); // 2.10: 공격 리바운드는 빅맨 쏠림이 더 크다
         o.st.get(r.id).oreb++;
         log(o, `${r.name} 공격 리바운드`);
         return r;
+      }
+      if (rng.next() < TUNE.teamReb) { // 팀 리바운드 (공이 밖으로 나가는 등 선수 기록 없음)
+        log(d, '팀 리바운드');
+        setTransition(d, TUNE.transDreb * 0.5);
+        return null;
       }
       const r = wpick(rng, d.court, (p) => Math.pow(Math.max(20, dRebScore(p)) / 60, 2.2));
       d.st.get(r.id).dreb++;
@@ -378,9 +391,11 @@
           const pressure = avg(D, (p) => p.attrs.stl * 0.6 + p.attrs.perD * 0.25 + p.attrs.agi * 0.15);
           const press = d.tac.defense === 'press' ? 0.012 : d.tac.defense === 'soft' ? -0.005 : 0;
           if (rng.next() < clamp(TUNE.toBase + press + (pressure - security) * 0.0022 - (trans ? 0.02 : 0), 0.05, 0.22)) {
-            const loser = wpick(rng, O, (p) => offPower(p) * (1.4 - p.attrs.handle / 100) * (0.5 + p.tend.pnr / 100 + p.tend.iso / 200));
+            // 2.10: 공을 덜 만지는 선수도 턴오버를 한다 (무빙 스크린·패스 미스) → 공격력 비중을 줄임
+            // 공을 오래 만지는 선수(픽앤롤·1:1·포스트업·패스 위주)가 턴오버도 많다. 드리블이 좋으면 조금 덜 한다
+            const loser = wpick(rng, O, (p) => (0.45 + offPower(p)) * (1.75 - p.attrs.handle / 100) * (0.5 + p.tend.pnr / 120 + p.tend.iso / 180 + p.tend.post / 220 + p.tend.pass / 140));
             o.st.get(loser.id).tov++;
-            if (rng.next() < 0.55) {
+            if (rng.next() < TUNE.stealShare) {
               const thief = wpick(rng, D, (p) => Math.pow(p.attrs.stl / 60, 2.2) * (p.attrs.agi / 70));
               d.st.get(thief.id).stl++;
               log(o, `${loser.name} 턴오버, ${thief.name} 스틸`);
@@ -436,14 +451,14 @@
 
         if (made) {
           st.fga++; st.fgm++; st[zk + 'A']++; st[zk + 'M']++;
-          if (three) { st.tpa++; st.tpm++; }
+          if (three) { st.tpa++; st.tpm++; if (play.type === 'iso' || play.type === 'pnr') { st.pu3A++; st.pu3M++; } }
           if (kind === 'ddunk' || kind === 'sdunk') st.dnk++;
           let astText = '';
           let helper = play.helper;
           const pAst = helper ? (play.type === 'pnr' ? TUNE.astPnr : TUNE.astHelper) : three ? TUNE.astThree : inside ? TUNE.astInside : TUNE.astMid;
           if (play.type === 'iso' || play.type === 'post') helper = null;
           if (rng.next() < pAst) {
-            const h = helper || wpick(rng, O.filter((p) => p !== shooter), (p) => Math.pow(p.attrs.pass / 60, 3) * (1 + p.tend.pass / 100));
+            const h = helper || wpick(rng, O.filter((p) => p !== shooter), (p) => Math.pow(p.attrs.pass / 60, 3.5) * (1 + p.tend.pass / 100)); // 2.10: 3→3.5
             if (h) { o.st.get(h.id).ast++; st.astd++; astText = ` (어시스트 ${h.name})`; }
           }
           addPoints(o, shooter, pts);
@@ -466,10 +481,10 @@
         }
 
         st.fga++; st[zk + 'A']++;
-        if (three) st.tpa++;
+        if (three) { st.tpa++; if (play.type === 'iso' || play.type === 'pnr') st.pu3A++; }
         const blkScore = Math.max(...D.map((p) => p.attrs.blk * 0.7 + p.attrs.vert * 0.2 + ((p.height || 200) - 200) * 0.5));
-        const pBlk = zone === 'rim' ? clamp(TUNE.blkRim + (blkScore - 62) * 0.004, 0.04, 0.3)
-          : zone === 'paint' ? clamp(TUNE.blkRim * 0.7 + (blkScore - 62) * 0.003, 0.03, 0.2) : zone === 'mid' ? 0.03 : 0.012;
+        const pBlk = zone === 'rim' ? clamp(TUNE.blkRim + (blkScore - 62) * 0.004, 0.04, 0.4)
+          : zone === 'paint' ? clamp(TUNE.blkRim * 0.7 + (blkScore - 62) * 0.003, 0.03, 0.26) : zone === 'mid' ? 0.03 : 0.012; // 2.10: 상한을 올려 엘리트 블로커 차이가 나게
         if (rng.next() < pBlk) {
           const blocker = wpick(rng, D, (p) => Math.pow(Math.max(25, p.attrs.blk) / 60, 2.5) * (inside ? 1 : 0.5 + p.attrs.perD / 100));
           d.st.get(blocker.id).blk++;
@@ -615,7 +630,7 @@
   }
 
   const STAT_KEYS = ['pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pm',
-    'rimA', 'rimM', 'pntA', 'pntM', 'midA', 'midM', 'c3A', 'c3M', 'a3A', 'a3M', 'astd', 'dnk']; // 2.00: 구역·어시스트 받은 득점·덩크
+    'rimA', 'rimM', 'pntA', 'pntM', 'midA', 'midM', 'c3A', 'c3M', 'a3A', 'a3M', 'astd', 'dnk', 'pu3A', 'pu3M']; // 2.00: 구역·어시스트 받은 득점·덩크, 2.10: 풀업 3점
   function pickStats(s) {
     const o = {};
     for (const k of STAT_KEYS) o[k] = s[k];
