@@ -29,12 +29,7 @@
   function initWorld(league) {
     league.confs = league.confs || ['W'];
     const TEAMS = League.teamsFor(league.confs);
-    if (!league.picks || !league.picks.length) {
-      league.picks = [];
-      for (const year of [2027, 2028]) for (const round of [1, 2]) for (const t of TEAMS) {
-        league.picks.push({ id: `${year}-${round}-${t.id}`, year, round, orig: t.id, owner: t.id });
-      }
-    }
+    ensurePicks(league);
     if (!league.players.some((p) => p.teamId === 'FA' || p.fa)) {
       league.players.push(...League.makeFreeAgents(league.seed, league.players, Math.round(TEAMS.length / 15)));
     }
@@ -48,6 +43,23 @@
     if (!league.teams.length) League.refreshLeague(league);
     (root.GLeague || require('./gleague.js')).ensurePool(league); // G리그급 유망주 (1.43)
     return League.refreshLeague(league);
+  }
+
+  // 2.27: 미래 지명권 10년치 (1·2라운드). 드래프트가 끝나면 오프시즌에서 한 해씩 더해져 늘 10년치가 유지된다.
+  // 예전 세이브(2년치)는 비어 있는 해만 채운다 — 이미 거래된 지명권의 주인은 그대로.
+  const PICK_YEARS = 10;
+  function ensurePicks(league) {
+    league.picks = league.picks || [];
+    const TEAMS = League.teamsFor(league.confs || ['W']);
+    const years = league.picks.map((k) => k.year);
+    const first = years.length ? Math.min(...years) : CAP.startYear + 1;
+    const have = new Set(league.picks.map((k) => k.id));
+    for (let year = first; year < first + PICK_YEARS; year++) for (const round of [1, 2]) for (const t of TEAMS) {
+      const id = `${year}-${round}-${t.id}`;
+      if (!have.has(id)) league.picks.push({ id, year, round, orig: t.id, owner: t.id });
+    }
+    league.picks.sort((a, b) => a.year - b.year || a.round - b.round);
+    return league;
   }
 
   function worldOf(league) {
@@ -104,13 +116,22 @@
     return v;
   }
 
-  // 1 = 가장 앞 순번(가장 약한 팀) ~ 15 = 가장 뒤 순번
+  // 1 = 가장 앞 순번(가장 약한 팀) ~ 15 = 가장 뒤 순번.
+  // 2.27: 팀 수와 상관없이 1~15로 맞춤 (예전 식은 15팀 기준이라 30팀이면 강팀 지명권이 0 이하 순번 → 너무 비싸게 매겨졌음)
+  const slotCache = new WeakMap();
   function projectedSlot(league, season, teamId) {
     const played = season ? season.games.filter((g) => g.hs != null).length : 0;
-    const order = played >= 60
-      ? Season.standings(season, league).map((r) => r.id)
-      : league.teams.slice().sort((a, b) => a.rank - b.rank).map((t) => t.id);
-    return 16 - (order.indexOf(teamId) + 1);
+    const key = `${season ? season.year : 0}:${season ? season.day : 0}:${played}:${league.teams.map((t) => t.rank).join(',')}`;
+    let c = season ? slotCache.get(season) : null;
+    if (!c || c.key !== key) {
+      const order = played >= 60
+        ? Season.standings(season, league).map((r) => r.id)
+        : league.teams.slice().sort((a, b) => a.rank - b.rank).map((t) => t.id);
+      c = { key, order };
+      if (season) slotCache.set(season, c);
+    }
+    const n = c.order.length, idx = c.order.indexOf(teamId);
+    return n <= 1 || idx < 0 ? 8 : 15 - (idx * 14) / (n - 1);
   }
 
   const MODE_PICK = { contend: 0.7, middle: 1.0, rebuild: 1.3 };
@@ -119,14 +140,20 @@
     const slot = projectedSlot(league, season, pick.orig);
     let v = 6 + (15 - slot) * (39 / 14); // 1순위 예상 45 ~ 15순위 예상 6
     const nextDraft = (season ? season.year : CAP.startYear) + 1;
-    if (pick.year > nextDraft) v = (0.55 * v + 0.45 * 22) * 0.9; // 먼 미래일수록 불확실
+    const ahead = Math.max(0, pick.year - nextDraft);
+    if (ahead > 0) {
+      // 2.27: 먼 미래일수록 지금 전력과 상관이 없어지고(평균 22에 가까워짐) 조금씩 덜 쳐준다 (10년치)
+      const b = Math.min(0.85, 0.45 + 0.08 * (ahead - 1));
+      v = ((1 - b) * v + b * 22) * 0.9 * Math.pow(0.97, ahead - 1);
+    }
     return v * MODE_PICK[mode];
   }
 
   function pickLabel(pick, league, season) {
     const t = teamOf(league, pick.orig);
     const slot = projectedSlot(league, season, pick.orig);
-    const band = pick.round === 2 ? '' : slot <= 5 ? ' · 예상 상위 순번' : slot <= 10 ? ' · 예상 중간 순번' : ' · 예상 하위 순번';
+    const nextDraft = (season ? season.year : CAP.startYear) + 1;
+    const band = pick.round === 2 ? '' : pick.year - nextDraft >= 2 ? ' · 먼 미래' : slot <= 5 ? ' · 예상 상위 순번' : slot <= 10 ? ' · 예상 중간 순번' : ' · 예상 하위 순번';
     return { title: `${pick.year} ${pick.round}라운드 지명권`, sub: `${t.city} ${t.name} 원래 지명권${band}` };
   }
 
@@ -440,20 +467,24 @@
 
   // 구매 팀(buyer)이 판매 팀(seller)의 선수 한 명을 데려오는 거래를 찾는다.
   // 연봉이 맞는 1~2명 조합을 시험하고, 모자라면 지명권을 얹는다. 두 팀 모두 이득일 때만 성립.
-  function findDeal(league, season, buyerId, sellerId, targets, sellerStrict) {
+  function findDeal(league, season, buyerId, sellerId, targets, sellerStrict, sellerBlocked) {
     const buyer = teamOf(league, buyerId), seller = teamOf(league, sellerId);
     const bMode = modeOf(buyer), sMode = modeOf(seller);
     const core = coreIds(buyer, 3);
-    const outs = buyer.players.filter((p) => !core.includes(p.id) && !recent(p, season))
-      .sort((a, b) => playerValue(a, bMode) / Math.max(1, a.contract.salary) - playerValue(b, bMode) / Math.max(1, b.contract.salary))
-      .slice(0, 10);
+    const avail = buyer.players.filter((p) => !core.includes(p.id) && !recent(p, season));
+    // 가치 대비 연봉이 큰 선수 8명 + (2.27) 연봉이 꽉 찬 팀과도 맞출 수 있게 덜 아끼는 저연봉 선수 4명
+    const outs = avail.slice().sort((a, b) => playerValue(a, bMode) / Math.max(1, a.contract.salary) - playerValue(b, bMode) / Math.max(1, b.contract.salary)).slice(0, 8);
+    avail.filter((p) => !outs.includes(p)).sort((a, b) => playerValue(a, bMode) - playerValue(b, bMode)).slice(0, 4).forEach((p) => outs.push(p));
     const combos = outs.map((p) => [p]);
     for (let i = 0; i < outs.length; i++) for (let j = i + 1; j < outs.length; j++) combos.push([outs[i], outs[j]]);
+    // 2.27: 큰 연봉 선수를 원할 때는 세 명 조합까지 (연봉이 꽉 찬 팀끼리도 맞출 수 있게)
+    for (let i = 0; i < outs.length; i++) for (let j = i + 1; j < outs.length; j++) for (let k = j + 1; k < outs.length; k++) combos.push([outs[i], outs[j], outs[k]]);
     const picks = league.picks.filter((k) => k.owner === buyerId)
       .map((k) => ({ k, eff: pickValue(k, sMode, league, season) / Math.max(0.5, pickValue(k, bMode, league, season)) }))
       .sort((a, b) => b.eff - a.eff).map((x) => x.k);
     let best = null;
     for (const t of targets) {
+      if (sellerBlocked && sellerBlocked.has(t.id)) continue;
       const get = { players: [t.id], picks: [] };
       for (const combo of combos) {
         const give = { players: combo.map((p) => p.id), picks: [] };
@@ -493,6 +524,95 @@
     return executeTrade(league, season, buyer.id, seller.id, d.give, d.get, userTeam);
   }
 
+  /* ---------- 2.27: 트레이드 블록 · 트레이드 불가 ---------- */
+  // teamState[팀].block = 매물로 내놓은 선수, .untouch = 트레이드 불가(AI가 요구하지 않음). 다른 팀으로 간 선수는 자동으로 빠짐
+  function tradeStatusOf(league, teamId) {
+    const ts = league.teamState[teamId] || (league.teamState[teamId] = { dead: [], mleUsed: 0 });
+    const mine = (id) => { const p = playerOf(league, id); return p && p.teamId === teamId; };
+    ts.block = (ts.block || []).filter(mine);
+    ts.untouch = (ts.untouch || []).filter(mine);
+    return { block: ts.block.slice(), untouch: ts.untouch.slice() };
+  }
+  function setTradeStatus(league, teamId, playerId, status) {
+    tradeStatusOf(league, teamId);
+    const ts = league.teamState[teamId];
+    ts.block = ts.block.filter((id) => id !== playerId);
+    ts.untouch = ts.untouch.filter((id) => id !== playerId);
+    if (status === 'block') ts.block.push(playerId);
+    else if (status === 'untouch') ts.untouch.push(playerId);
+  }
+
+  /* ---------- 2.27: 원하는 패키지로 역제안 받기 ----------
+     내가 내놓은 선수(ids)에 대해 다른 팀들이 "이 정도 주겠다"는 거래를 만든다.
+     kind: now(즉시 전력) · young(유망주) · picks(지명권) · dump(연봉 정리) · any(가장 좋은 조건)
+     상대 단장이 실제로 수락하는(evaluate: accept + 규정 통과) 조합 중 나에게 가장 좋은 것을 팀마다 하나. 같은 날엔 같은 답. */
+  const SHOP_KINDS = ['any', 'now', 'young', 'picks', 'dump'];
+  const subsets = (arr, k) => (k === 0 ? [[]] : arr.flatMap((x, i) => subsets(arr.slice(i + 1), k - 1).map((r) => [x].concat(r))));
+  function shopOffers(league, season, userTeam, ids, kind, max) {
+    max = max || 6;
+    if (!ids || !ids.length || !tradeOpen(season).open) return [];
+    const me = teamOf(league, userTeam);
+    const mine = ids.map((id) => playerOf(league, id));
+    if (!mine.every((p) => p && p.teamId === userTeam)) return [];
+    const myMode = modeOf(me);
+    const give = { players: ids.slice(), picks: [] };
+    const outSal = r1(sum(mine, (p) => p.contract.salary));
+    const giveMine = sum(mine, (p) => playerValue(p, myMode));
+    const lim = (team, after) => (Finance && season && season.fin ? Finance.limitCheck(season, team, after).ok : true);
+    const res = [];
+    for (const T of league.teams) {
+      if (T.id === userTeam) continue;
+      const tMode = modeOf(T);
+      const wantVal = sum(mine, (p) => playerValue(p, tMode)); // 상대가 보는 내 선수 가치
+      if (wantVal <= 2) continue; // 관심 없음
+      const core = coreIds(T, 2);
+      const asset = (kindA, x) => {
+        const a = kindA === 'p' ? { kind: 'p', id: x.id, p: x, sal: x.contract.salary } : { kind: 'k', id: x.id, k: x, sal: 0 };
+        a.tv = kindA === 'p' ? playerValue(x, tMode) : pickValue(x, tMode, league, season);
+        a.mv = kindA === 'p' ? playerValue(x, myMode) : pickValue(x, myMode, league, season);
+        return a;
+      };
+      const tps = T.players.filter((p) => !core.includes(p.id) && !recent(p, season)).map((p) => asset('p', p));
+      const tks = league.picks.filter((k) => k.owner === T.id).map((k) => asset('k', k));
+      // 후보 선수 12명: 원하는 종류에 맞는 선수 먼저, 나머지는 상대가 덜 아끼는(가치 대비 연봉 큰) 선수로 연봉 맞추기
+      const rank = { now: (a, b) => b.p.ca - a.p.ca, young: (a, b) => (b.p.age <= 24) - (a.p.age <= 24) || b.p.pa - a.p.pa,
+        dump: (a, b) => a.p.contract.years - b.p.contract.years || a.sal - b.sal, picks: (a, b) => a.tv / Math.max(1, a.sal) - b.tv / Math.max(1, b.sal),
+        any: (a, b) => b.mv - a.mv }[kind] || ((a, b) => b.mv - a.mv);
+      const lead = tps.slice().sort(rank).slice(0, 7);
+      const fill = tps.filter((a) => !lead.includes(a)).sort((a, b) => a.tv / Math.max(1, a.sal) - b.tv / Math.max(1, b.sal)).slice(0, 12 - lead.length);
+      const ps = lead.concat(fill);
+      const ks = tks.sort((a, b) => b.mv / Math.max(0.5, a.tv) - a.mv / Math.max(0.5, b.tv)).slice(0, kind === 'picks' ? 8 : 4);
+      const pSets = [0, 1, 2, 3].flatMap((k) => subsets(ps, k));
+      const kSets = [0, 1, 2].flatMap((k) => subsets(ks, k));
+      let best = null;
+      for (const pp of pSets) {
+        const inSal = sum(pp, (a) => a.sal);
+        if (kind === 'dump' && inSal >= outSal) continue;
+        if (kind === 'young' && !pp.some((a) => a.p.age <= 24)) continue;
+        if (kind === 'now' && !pp.length) continue;
+        // 빠른 연봉 확인 (지명권은 연봉이 없어서 선수 조합만 보면 됨)
+        const sMe = salaryCheck(me, outSal, inSal), sT = salaryCheck(T, inSal, outSal);
+        if (!sMe.ok || !sT.ok || !lim(me, sMe.after) || !lim(T, sT.after)) continue;
+        const pOut = sum(pp, (a) => a.tv);
+        for (const kk of kSets) {
+          if (!pp.length && !kk.length) continue;
+          if (kind === 'picks' && !kk.length) continue;
+          const out = pOut + sum(kk, (a) => a.tv);
+          if (out > 0 && out * 1.06 + 1 > wantVal + 0.001) continue; // 상대가 손해 → 계산할 필요 없음
+          const gain = sum(pp, (a) => a.mv) + sum(kk, (a) => a.mv) - giveMine;
+          const score = kind === 'dump' ? (outSal - inSal) * 3 + gain : gain;
+          if (best && score <= best.score + 1e-9) continue;
+          const get = { players: pp.map((a) => a.id), picks: kk.map((a) => a.id) };
+          const ev = evaluate(league, season, userTeam, T.id, give, get);
+          if (!ev.legal || ev.verdict !== 'accept') continue;
+          best = { score, get };
+        }
+      }
+      if (best) res.push({ id: `S-${season.year}-${season.day}-${T.id}`, from: T.id, kind, give: best.get, get: { players: ids.slice(), picks: [] }, score: Math.round(best.score * 10) / 10 });
+    }
+    return res.sort((a, b) => b.score - a.score || (a.from < b.from ? -1 : 1)).slice(0, max);
+  }
+
   // 사용자에게 보내는 제안: 상대 단장이 내 선수 한 명을 원하고, 내 팀 기준으로도 받아들일 만한 조합을 만든다
   function makeOffer(league, season, userTeam, rng) {
     season.offers = season.offers || [];
@@ -501,14 +621,28 @@
     const me = teamOf(league, userTeam);
     const ais = league.teams.filter((t) => t.id !== userTeam && !open.some((o) => o.from === t.id));
     if (!ais.length) return null;
-    const ai = rng.pick(ais);
+    let ai = rng.pick(ais);
     const aMode = modeOf(ai), myMode = modeOf(me);
     const myBest = coreIds(me, 1);
-    const wants = me.players.filter((p) => !recent(p, season) && playerValue(p, aMode) > 6 && (!myBest.includes(p.id) || rng.next() < 0.25))
+    // 2.27: 트레이드 불가 선수는 절대 요구하지 않고, 트레이드 블록 선수에게 먼저 관심을 보인다
+    const st = tradeStatusOf(league, userTeam);
+    const blocked = new Set(st.untouch);
+    const wants = me.players.filter((p) => !blocked.has(p.id) && !recent(p, season) && playerValue(p, aMode) > 6 && (!myBest.includes(p.id) || rng.next() < 0.25))
       .map((p) => ({ p, v: playerValue(p, aMode) - playerValue(p, myMode) * 0.6 }))
       .sort((a, b) => b.v - a.v).slice(0, 4).map((x) => x.p);
-    if (!wants.length) return null;
-    const d = findDeal(league, season, ai.id, userTeam, wants, true);
+    let d = null;
+    // 블록 선수: 다섯 팀까지 차례로 관심을 확인 (그 선수가 필요하고 연봉이 맞는 팀이 제안)
+    if (st.block.length && rng.next() < 0.85) {
+      const order = [ai].concat(ais.filter((t) => t !== ai).map((t) => ({ t, r: rng.next() })).sort((a, b) => a.r - b.r).map((x) => x.t)).slice(0, 5);
+      for (const cand of order) {
+        const cm = modeOf(cand);
+        const onBlock = me.players.filter((p) => st.block.includes(p.id) && !recent(p, season) && playerValue(p, cm) > 2);
+        if (!onBlock.length) continue;
+        d = findDeal(league, season, cand.id, userTeam, onBlock, true, blocked);
+        if (d) { ai = cand; break; }
+      }
+    }
+    if (!d && wants.length) d = findDeal(league, season, ai.id, userTeam, wants, true, blocked);
     if (!d) return null;
     // 사용자가 수락했을 때 그대로 성립해야 한다 (내 쪽 로스터·연봉 규칙, 상대 수락)
     const check = evaluate(league, season, userTeam, ai.id, d.get, d.give);
@@ -574,7 +708,8 @@
         if (t) out.trades.push(t);
       }
     }
-    const pOffer = season.off ? 0.4 : o.daysLeft <= 7 ? 0.25 : 0.12;
+    const blockBoost = tradeStatusOf(league, userTeam).block.length ? 1.6 : 1; // 2.27: 블록에 선수를 올리면 제안이 더 자주 온다
+    const pOffer = Math.min(0.7, (season.off ? 0.4 : o.daysLeft <= 7 ? 0.25 : 0.12) * blockBoost);
     if (rng.next() < pOffer) {
       const of = makeOffer(league, season, userTeam, rng);
       if (of) out.offers.push(of);
@@ -783,6 +918,7 @@
     tradeOpen, salaryCheck, evaluate, suggest, executeTrade, evaluate3, executeTrade3,
     freeAgents, faAsk, faFloor, exceptionsLeft, signingPath, maxOffer, expectedMinutes, faRespond, signFA,
     faDecision, markAcquired, canWaive, waive, aiDaily, freeNumber, teamAppeal, playerOf, teamOf,
+    ensurePicks, PICK_YEARS, tradeStatusOf, setTradeStatus, shopOffers, SHOP_KINDS,
     aiTradeDay, aiTradeAttempt, makeOffer, findDeal, acceptOffer, declineOffer, expireOffers, offerStillValid, gainFor, recent,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Market;

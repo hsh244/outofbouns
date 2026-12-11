@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.26ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.27ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1543,7 +1543,19 @@
   }
 
   // 계약 종류·G리그 표시 (1.43)
+  // 2.27: 내 선수의 트레이드 설정 표시 (블록 · 불가)
+  function tradeTag(p) {
+    if (!season || !league || p.teamId !== season.myTeam) return '';
+    const ts = league.teamState[season.myTeam] || {};
+    if ((ts.untouch || []).includes(p.id)) return '<span class="ctag untouch">트레이드 불가</span>';
+    if ((ts.block || []).includes(p.id)) return '<span class="ctag block">트레이드 블록</span>';
+    return '';
+  }
+
   function contractTag(p) {
+    return contractTag0(p) + tradeTag(p);
+  }
+  function contractTag0(p) {
     const k = L.kindOf(p);
     if (k === 'tw') return `<span class="ctag tw">투웨이${p.gl ? ' · G리그' : ' · 콜업'}</span>`;
     if (k === 'e10') return '<span class="ctag e10">Exhibit 10</span>';
@@ -2479,13 +2491,127 @@
     if (!season) { el.innerHTML = '<div class="empty">구단을 선택하면 트레이드와 자유계약을 할 수 있어요.</div>'; return; }
     const seg = `<div class="seg pills" role="group" aria-label="이적시장">
       <button type="button" data-mk="trade" aria-pressed="${prefs.mkMode === 'trade'}">트레이드</button>
+      <button type="button" data-mk="block" aria-pressed="${prefs.mkMode === 'block'}">트레이드 블록</button>
       <button type="button" data-mk="fa" aria-pressed="${prefs.mkMode === 'fa'}">자유계약</button>
       <button type="button" data-mk="offers" aria-pressed="${prefs.mkMode === 'offers'}">받은 제안${openOffers().length ? ` ${openOffers().length}` : ''}</button>
       <button type="button" data-mk="log" aria-pressed="${prefs.mkMode === 'log'}">이적 기록</button></div>`;
     const o = Market.tradeOpen(season);
     const status = o.open ? (o.offseason ? '<span class="mk-status"><b>오프시즌 트레이드 가능</b></span>' : `<span class="mk-status">트레이드 마감 2월 5일 · <b>D-${o.daysLeft}</b></span>`) : '<span class="mk-status">트레이드 닫힘</span>';
-    const body = prefs.mkMode === 'fa' ? faListHTML() : prefs.mkMode === 'log' ? movesHTML() : prefs.mkMode === 'offers' ? offersTabHTML() : tradeHTML();
+    const body = prefs.mkMode === 'fa' ? faListHTML() : prefs.mkMode === 'log' ? movesHTML() : prefs.mkMode === 'offers' ? offersTabHTML() : prefs.mkMode === 'block' ? blockHTML() : tradeHTML();
     el.innerHTML = `<div class="toolbar">${seg}${status}</div>${body}`;
+  }
+
+  /* ---------- 2.27: 트레이드 블록 · 역제안 ---------- */
+  const SHOP_LABEL = { any: '가장 좋은 조건', now: '즉시 전력', young: '유망주', picks: '지명권', dump: '연봉 정리' };
+  const SHOP_HINT = {
+    any: '종류와 상관없이 우리에게 가장 이득인 조건', now: '지금 바로 뛸 수 있는 선수 위주', young: '24세 이하 유망주가 들어간 조건',
+    picks: '미래 지명권이 들어간 조건', dump: '받는 연봉이 보내는 연봉보다 적은 조건',
+  };
+  let shop = { ids: null, kind: 'any', results: null, key: '', flash: '' };
+  const shopKey = () => `${season.year}:${season.day}:${season.off ? season.off.faDay : '-'}:${shop.kind}:${(shop.ids || []).slice().sort().join(',')}`;
+
+  function blockHTML() {
+    const me = teamById(season.myTeam);
+    const st = Market.tradeStatusOf(league, me.id);
+    if (!shop.ids) shop.ids = st.block.slice();
+    shop.ids = shop.ids.filter((id) => { const p = playerById(id); return p && p.teamId === me.id && !st.untouch.includes(id); });
+    if (shop.results && shop.key !== shopKey()) shop.results = null; // 선수·패키지·날짜가 바뀌면 다시 받기
+    const open = Market.tradeOpen(season);
+    const ps = sortPlayers(me.players, 'trade');
+    const statusOf = (id) => (st.untouch.includes(id) ? 'untouch' : st.block.includes(id) ? 'block' : 'none');
+    const row = (p) => {
+      const s0 = statusOf(p.id), on = shop.ids.includes(p.id);
+      const seg = [['none', '보통'], ['block', '블록'], ['untouch', '불가']]
+        .map(([k, lb]) => `<button type="button" data-tstat="${p.id}:${k}" aria-pressed="${s0 === k}">${lb}</button>`).join('');
+      return `<div class="tbrow${on ? ' on' : ''}${s0 === 'untouch' ? ' locked' : ''}">
+        <label class="bpick"><input type="checkbox" data-shop-pick="${p.id}" ${on ? 'checked' : ''} ${s0 === 'untouch' ? 'disabled' : ''} aria-label="${esc(p.name)} 역제안에 넣기"></label>
+        <button class="nm" type="button" data-player="${p.id}"><b>${esc(p.name)}</b><small>${p.pos} · ${p.age}세 · ${money(p.contract.salary)} ${p.contract.years}년</small></button>
+        <span class="ab">${caStars(p)}</span>
+        <span class="seg tstat" role="group" aria-label="${esc(p.name)} 트레이드 설정">${seg}</span></div>`;
+    };
+    const kinds = Market.SHOP_KINDS.map((k) => `<button type="button" data-shop-kind="${k}" aria-pressed="${shop.kind === k}">${SHOP_LABEL[k]}</button>`).join('');
+    const names = shop.ids.map((id) => esc(playerById(id).name));
+    let res = '';
+    if (shop.results) {
+      res = shop.results.length
+        ? `<div class="shop-res" id="shopResults"><h3 class="shop-h">역제안 ${shop.results.length}개 · ${SHOP_LABEL[shop.kind]}</h3>${shop.results.map(shopCardHTML).join('')}</div>`
+        : '<div class="empty" id="shopResults" style="margin-bottom:14px">이 조건으로는 받아 줄 팀이 없어요. 패키지 종류를 바꾸거나 다른 선수를 함께 넣어 보세요.</div>';
+    }
+    const flash = shop.flash ? `<div class="warnbox" style="margin-bottom:12px">${esc(shop.flash)}</div>` : '';
+    const ask = open.open
+      ? `<div class="card shop-ask">
+          <h3>역제안 받기</h3>
+          <p class="note">아래 목록에서 내놓을 선수를 체크하고, 받고 싶은 패키지를 고르면 다른 구단들이 조건을 보내와요. 같은 날에는 같은 답이 와요.</p>
+          <div class="seg pills shop-kind" role="group" aria-label="원하는 패키지">${kinds}</div>
+          <p class="note shop-hint">${SHOP_HINT[shop.kind]}</p>
+          <div class="shop-go"><span>${names.length ? `내놓을 선수: <b>${names.join(', ')}</b>` : '내놓을 선수를 체크하세요'}</span>
+            <button class="btn primary" type="button" data-shop-go ${names.length ? '' : 'disabled'}>역제안 받기</button></div>
+        </div>`
+      : `<div class="empty" style="margin-bottom:14px">${open.reason}<br>트레이드 블록·불가 설정은 지금 해 두면 트레이드가 열릴 때 적용돼요.</div>`;
+    return `${flash}${ask}${res}
+      <div class="alist block-list"><h3>내 선수 트레이드 설정 <span>블록 ${st.block.length}명 · 불가 ${st.untouch.length}명</span></h3>
+        <p class="note block-note"><b>블록</b>: 다른 구단에 매물로 알려 제안이 더 자주 와요. <b>불가</b>: 다른 구단이 요구하지 않아요(직접 트레이드할 때는 보낼 수 있어요).</p>
+        ${sortBarMini('trade')}${ps.map(row).join('')}</div>`;
+  }
+
+  function shopCardHTML(o, i) {
+    const t = teamById(o.from);
+    const me = teamById(season.myTeam);
+    const ev = Market.evaluate(league, season, me.id, o.from, o.get, o.give);
+    const checks = [
+      `<li class="${ev.sMe.ok && ev.limMe.ok ? 'ok' : 'bad'}">연봉 총액 ${money(me.payroll)} → ${money(ev.sMe.after)} (${L.payrollZone(ev.sMe.after).label})</li>`,
+      `<li class="${ev.rosterMe <= Market.ROSTER_MAX && ev.rosterMe >= Market.ROSTER_MIN ? 'ok' : 'bad'}">로스터 ${me.players.length}명 → ${ev.rosterMe}명</li>`,
+    ].join('');
+    return `<div class="card offer">
+      <h3><span style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);font-weight:700">${patch(t, true)}${esc(t.city)} ${esc(t.name)}</span><span>${Market.MODE_LABEL[Market.modeOf(t)]}</span></h3>
+      <div class="tcols"><div class="alist"><h3>받을 것</h3>${assetStatic(o.give)}</div><div class="alist"><h3>줄 것</h3>${assetStatic(o.get)}</div></div>
+      <ul class="checks" style="margin-top:10px">${checks}</ul>
+      <div class="actions" style="margin-top:10px"><button class="btn primary" type="button" data-shop-yes="${i}">수락</button>
+        <button class="btn" type="button" data-shop-edit="${i}">조정해서 보내기</button></div>
+    </div>`;
+  }
+
+  function shopAction(kind, arg) {
+    const me = season.myTeam;
+    shop.flash = '';
+    if (kind === 'stat') {
+      const [id, st] = arg.split(':');
+      Market.setTradeStatus(league, me, id, st === 'none' ? null : st);
+      if (st === 'block' && shop.ids && !shop.ids.includes(id)) shop.ids.push(id);
+      if (st === 'untouch' && shop.ids) shop.ids = shop.ids.filter((x) => x !== id);
+      saveGame();
+    } else if (kind === 'kind') {
+      shop.kind = arg;
+    } else if (kind === 'go') {
+      shop.results = Market.shopOffers(league, season, me, shop.ids, shop.kind);
+      shop.key = shopKey();
+      renderMarket();
+      const r = $('shopResults');
+      if (r) r.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    } else if (kind === 'yes' || kind === 'edit') {
+      const o = shop.results && shop.results[+arg];
+      if (!o) return;
+      if (kind === 'edit') {
+        resetTrade(o.from);
+        trade.give = { players: o.get.players.slice(), picks: o.get.picks.slice() };
+        trade.get = { players: o.give.players.slice(), picks: o.give.picks.slice() };
+        trade.note = '역제안을 불러왔어요. 바꿔서 제안해 보세요.';
+        prefs.mkMode = 'trade'; prefs.tradeKind = 'one'; savePrefs();
+        renderMarket(); window.scrollTo({ top: 0 });
+        return;
+      }
+      const ev = Market.evaluate(league, season, me, o.from, o.get, o.give);
+      if (ev.legal && ev.verdict === 'accept') {
+        const text = Market.executeTrade(league, season, me, o.from, o.get, o.give);
+        shop = { ids: null, kind: shop.kind, results: null, key: '', flash: `트레이드 성사! ${text.replace(/^트레이드: /, '')}` };
+        renderAll(); saveGame(); setTab('market'); window.scrollTo({ top: 0 });
+        return;
+      }
+      shop.flash = ev.legal ? '상대가 마음을 바꿨어요.' : ev.issues[0];
+      shop.results = null;
+    }
+    renderMarket();
   }
 
   // 삼각 트레이드 상태 (1:1 트레이드와 따로 보관)
@@ -2542,7 +2668,7 @@
     const mode = team.id === season.myTeam ? '내 팀' : Market.MODE_LABEL[Market.modeOf(team)];
     return `<div class="alist"><h3>${patch(team, true)}${esc(team.name)} <span>${mode} · ${team.players.length}명 · ${money(team.payroll)}</span></h3>
       <div class="agroup">선수</div>${sortBarMini('trade')}${ps.map(row).join('')}
-      <div class="agroup">지명권</div>${picks.length ? picks.map(pickRow).join('') : '<p class="note" style="padding:8px 14px">보유한 지명권이 없어요</p>'}</div>`;
+      <div class="agroup">지명권</div>${picks.length ? pickListHTML(picks, pickRow, typeof sel === 'object' ? sel : null) : '<p class="note" style="padding:8px 14px">보유한 지명권이 없어요</p>'}</div>`;
   }
 
   function trade3SummaryHTML(ev, teams) {
@@ -2642,7 +2768,16 @@
     };
     return `<div class="alist"><h3>${side === 'give' ? '보낼 것' : '받을 것'} · ${esc(team.name)} <span>${team.players.length}명 · ${money(team.payroll)}</span></h3>
       <div class="agroup">선수</div>${sortBarMini('trade')}${ps.map(row).join('')}
-      <div class="agroup">지명권</div>${picks.length ? picks.map(pickRow).join('') : '<p class="note" style="padding:8px 14px">보유한 지명권이 없어요</p>'}</div>`;
+      <div class="agroup">지명권</div>${picks.length ? pickListHTML(picks, pickRow, typeof sel === 'object' ? sel : null) : '<p class="note" style="padding:8px 14px">보유한 지명권이 없어요</p>'}</div>`;
+  }
+
+  // 2.27: 지명권이 10년치라 가까운 3년만 바로 보이고 나머지는 펼쳐서 (고른 지명권이 있으면 펼친 채로)
+  function pickListHTML(picks, rowFn, sel) {
+    const first = Math.min(...picks.map((k) => k.year));
+    const near = picks.filter((k) => k.year < first + 3), far = picks.filter((k) => k.year >= first + 3);
+    if (!far.length) return near.map(rowFn).join('');
+    const openIt = sel && sel.picks && far.some((k) => sel.picks.includes(k.id));
+    return near.map(rowFn).join('') + `<details class="farpicks"${openIt ? ' open' : ''}><summary>${first + 3}~${Math.max(...far.map((k) => k.year))} 지명권 ${far.length}개</summary>${far.map(rowFn).join('')}</details>`;
   }
 
   function tradeSummaryHTML(ev) {
@@ -2692,7 +2827,7 @@
       if (!trade.get.players.length && !trade.get.picks.length) {
         trade.note = '먼저 받고 싶은 선수나 지명권을 고르세요.';
       } else {
-        const r = Market.suggest(league, season, me, trade.other, trade.give, trade.get);
+        const r = Market.suggest(league, season, me, trade.other, trade.give, trade.get, { protect: Market.tradeStatusOf(league, me).untouch });
         if (r) {
           trade.give = r.give; trade.get = r.get; trade.proposed = true;
           trade.note = '상대 단장이 원하는 조합으로 채웠어요. 마음에 들지 않으면 직접 바꿔 보세요.';
@@ -3602,6 +3737,11 @@
       }
       if ((b = el('[data-scout]'))) { league.teamState[season.myTeam].scout = Number(b.dataset.scout); renderAll(); saveGame(); return; }
       if ((b = el('[data-mk]'))) { prefs.mkMode = b.dataset.mk; savePrefs(); renderMarket(); return; }
+      if ((b = el('[data-tstat]'))) { shopAction('stat', b.dataset.tstat); return; }
+      if ((b = el('[data-shop-kind]'))) { shopAction('kind', b.dataset.shopKind); return; }
+      if ((b = el('[data-shop-go]'))) { shopAction('go'); return; }
+      if ((b = el('[data-shop-yes]'))) { shopAction('yes', b.dataset.shopYes); return; }
+      if ((b = el('[data-shop-edit]'))) { shopAction('edit', b.dataset.shopEdit); return; }
       if ((b = el('[data-goto-fa]'))) { prefs.mkMode = 'fa'; renderMarket(); setTab('market'); window.scrollTo({ top: 0 }); return; }
       if ((b = el('[data-pftab]'))) { showPfTab(b.dataset.pftab); return; }
       if ((b = el('[data-player]'))) { waiveConfirm = null; closeDialog($('faDialog')); openPlayer(b.dataset.player); return; }
@@ -3741,6 +3881,11 @@
         if (t.checked && i < 0) list.push(id);
         if (!t.checked && i >= 0) list.splice(i, 1);
         trade.proposed = false; trade.note = '';
+        renderMarket();
+      } else if (t.matches('[data-shop-pick]')) {
+        const id = t.dataset.shopPick;
+        shop.ids = (shop.ids || []).filter((x) => x !== id);
+        if (t.checked) shop.ids.push(id);
         renderMarket();
       } else if (t.matches('[data-sl]')) {
         const me = teamById(season.myTeam);

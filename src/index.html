@@ -898,6 +898,33 @@ table.tiers { width: 100%; border-collapse: collapse; font-size: 13px; margin-to
 .ctag.tw { background: #DCEBFB; color: #1D4E89; }
 .ctag.e10 { background: #F6D7A8; color: #6B4210; }
 .ctag.gl { background: #DDF1E4; color: #1F6B3A; }
+/* 2.27: 트레이드 블록 · 불가 · 역제안 */
+.ctag.block { background: #FBE3D4; color: #9A3E12; }
+.ctag.untouch { background: #F6D6D3; color: #8A1F17; }
+.shop-ask { margin-bottom: 14px; }
+.shop-ask h3 { margin: 0 0 4px; font-size: 15px; }
+.shop-kind { margin-top: 10px; flex-wrap: wrap; }
+.shop-hint { margin: 8px 0 0; }
+.shop-go { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 12px; font-size: 13.5px; }
+.shop-go span { min-width: 0; flex: 1 1 200px; }
+.shop-res { margin-bottom: 14px; display: grid; gap: 12px; }
+.shop-h { margin: 0; font-size: 14px; }
+.block-note { padding: 8px 14px 4px; margin: 0; }
+.tbrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--line); }
+.tbrow.on { background: var(--accent-soft); }
+.tbrow.locked .nm b { color: var(--muted); }
+.tbrow .bpick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.tbrow .nm { min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; font: inherit; }
+.tbrow .nm b { display: block; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tbrow .nm small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg.tstat { padding: 2px; }
+.seg.tstat button { padding: 5px 9px; font-size: 12px; }
+.seg.tstat button[data-tstat$=":block"][aria-pressed="true"] { background: #D9692E; color: #fff; }
+.seg.tstat button[data-tstat$=":untouch"][aria-pressed="true"] { background: #B23A30; color: #fff; }
+@media (max-width: 520px) { .tbrow { grid-template-columns: 22px minmax(0, 1fr) auto; } .tbrow .seg.tstat { grid-column: 2 / -1; justify-self: start; } }
+details.farpicks > summary { padding: 9px 14px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+details.farpicks[open] > summary { background: var(--surface-2); }
+
 .sd .sd-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
 .sd .sd-row > div { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; }
 .sd .sd-row small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
@@ -1474,7 +1501,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.26ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.27ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
