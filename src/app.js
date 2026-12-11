@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.21ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.22ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2020,6 +2020,12 @@
     return out.reverse();
   }
 
+  // 2.22: 팀 소속 선수는 그 팀 유니폼 실루엣 사진(src/avatars.js), 자유계약·드래프트 대상은 예전 그림
+  function avatarHTML(p, t, noTeam) {
+    const src = !noTeam && t && window.TeamAvatar && window.TeamAvatar[t.id];
+    return src ? `<img class="pf-avatar" src="${src}" alt="" width="96" height="96">` : avatarSVG(p, (t && t.color) || '#5F6B7A', noTeam ? (p.pos || '') : esc((t && (t.abbr || t.id)) || ''));
+  }
+
   function avatarSVG(p, color, label) {
     return `<svg viewBox="0 0 120 120" class="pf-avatar" aria-hidden="true">
       <defs><linearGradient id="av${p.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--pf-av1)"/><stop offset="1" stop-color="var(--pf-av2)"/></linearGradient></defs>
@@ -2094,7 +2100,7 @@
         <nav class="pf-tabs" role="tablist" aria-label="선수 정보">${PF_TABS.map(([k, n]) => `<button type="button" role="tab" data-pftab="${k}" aria-selected="${pfTab === k}">${n}</button>`).join('')}</nav>
       </div>
       <header class="pf-head" data-pane="sum">
-        ${avatarSVG(p, t.color, esc(t.abbr || t.id))}
+        ${avatarHTML(p, t, isFA || isDraft)}
         <div class="pf-id">
           <h2 id="pdName">${esc(p.name)} <span class="pf-num">${badge}</span></h2>
           <p class="pf-pos">${L.POS_NAME[p.pos]} · ${p.archetype}</p>

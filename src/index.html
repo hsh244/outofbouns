@@ -1092,6 +1092,8 @@ dialog.pf-dialog {
   display: grid; grid-template-columns: 96px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.1fr) auto; gap: 16px; align-items: center;
 }
 .pf-avatar { width: 96px; height: 96px; display: block; }
+/* 2.22: 팀 유니폼 실루엣 사진 (사용자 제공 아바타 세트) */
+img.pf-avatar { border-radius: 50%; border: 3px solid var(--pf-panel); box-shadow: 0 0 0 1.5px var(--pf-line); background: var(--pf-raise); box-sizing: border-box; object-fit: cover; }
 .pf-id { min-width: 0; }
 .pf-id h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
 .pf-num { font-family: var(--font-display); font-size: 20px; color: var(--pf-gold); margin-left: 4px; }
@@ -1461,7 +1463,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.21ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.22ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
@@ -1583,6 +1585,9 @@ main { margin-top: 6px; }
 </script>
 <script>
 /*__LOGOS_JS__*/
+</script>
+<script>
+/*__AVATARS_JS__*/
 </script>
 <script>
 /*__SAVE_JS__*/
