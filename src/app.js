@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.25ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.26ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2210,6 +2210,10 @@
     </li>`;
   }
 
+  // 2.26: 박스스코어 칸 너비를 표 안에서 고정(colgroup + table-layout: fixed)하고, 머리글(분·득점…)을 표 본문 첫 줄로 넣어 선수 줄과 같은 칸에 맞춤
+  const BOX_COLS = `<colgroup><col class="c-name">${'<col class="c-n">'.repeat(7)}<col class="c-s"><col class="c-s"><col class="c-s"><col class="c-n"></colgroup>`;
+  const BOX_HEAD = `<tr class="hdr">${['선수', '분', '득점', '리바', '어시', '스틸', '블록', '턴오버', '야투', '3점', '자유투', '+/-'].map((x) => `<th scope="col">${x}</th>`).join('')}</tr>`;
+
   function boxTable(b) {
     const name = (r) => `<span class="bn">${esc(r.p.name)}</span><span class="bp">${r.p.pos}</span>`;
     const pm = (v) => (v > 0 ? `+${v}` : `${v}`);
@@ -2223,8 +2227,9 @@
     return `<div class="boxwrap">
       <div class="boxtitle">${patch(b.team, true)}${b.team.city} ${b.team.name}</div>
       <table class="box">
-        <thead><tr><th scope="col">선수</th><th scope="col">분</th><th scope="col">득점</th><th scope="col">리바</th><th scope="col">어시</th><th scope="col">스틸</th><th scope="col">블록</th><th scope="col">턴오버</th><th scope="col">야투</th><th scope="col">3점</th><th scope="col">자유투</th><th scope="col">+/-</th></tr></thead>
+        ${BOX_COLS}
         <tbody>
+          ${BOX_HEAD}
           <tr class="grp"><th colspan="12">선발</th></tr>
           ${starters.map(row).join('')}
           <tr class="grp"><th colspan="12">벤치</th></tr>
@@ -2412,8 +2417,8 @@
     const rows = live.rows[si];
     const body = `<tr class="grp"><th colspan="12">선발</th></tr>${rows.filter((r) => r.starter).map(row).join('')}<tr class="grp"><th colspan="12">벤치</th></tr>${rows.filter((r) => !r.starter).map(row).join('')}`;
     $('lvBox').innerHTML = `<table class="box">
-      <thead><tr><th scope="col">선수</th><th scope="col">분</th><th scope="col">득점</th><th scope="col">리바</th><th scope="col">어시</th><th scope="col">스틸</th><th scope="col">블록</th><th scope="col">턴오버</th><th scope="col">야투</th><th scope="col">3점</th><th scope="col">자유투</th><th scope="col">+/-</th></tr></thead>
-      <tbody>${body}</tbody>
+      ${BOX_COLS}
+      <tbody>${BOX_HEAD}${body}</tbody>
       <tfoot><tr><th scope="row">합계</th><td>${Math.round(tot.sec / 60)}</td><td>${tot.pts}</td><td>${tot.reb}</td><td>${tot.ast}</td><td>${tot.stl}</td><td>${tot.blk}</td><td>${tot.tov}</td><td>${tot.fgm}-${tot.fga}</td><td>${tot.tpm}-${tot.tpa}</td><td>${tot.ftm}-${tot.fta}</td><td></td></tr></tfoot>
     </table>`;
   }

@@ -361,6 +361,14 @@ table.box { border-collapse: collapse; width: 100%; min-width: 640px; font-size:
 /* 2.25: 다른 카드의 `.box { display: grid }`가 표에도 걸려 머리글과 선수 줄의 칸 폭이 따로 놀던 문제 — 표는 늘 표로 */
 table.box { display: table; border: 0; border-radius: 0; padding: 0; gap: 0; }
 .box th[scope="row"] .bn { display: inline-block; max-width: 116px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+/* 2.26: 칸 너비 고정 + 머리글을 본문 첫 줄로 */
+table.box { table-layout: fixed; width: 100%; min-width: 660px; }
+table.box col.c-name { width: 168px; } table.box col.c-n { width: 46px; } table.box col.c-s { width: 62px; }
+.box th[scope="row"] .bn { max-width: 112px; }
+.box tr.hdr th { font-size: 11px; color: var(--muted); font-weight: 600; background: var(--surface-2); cursor: default; }
+.box tr.hdr th:first-child { text-align: left; position: sticky; left: 0; z-index: 1; }
+.box tbody tr.hdr { border-top: 0; cursor: default; }
+.box tbody tr.hdr:hover th { background: var(--surface-2); }
 .box th, .box td { padding: 7px 8px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .box td { font-family: var(--font-display); font-size: 15px; }
 .box thead th { font-size: 11px; color: var(--muted); font-weight: 600; background: var(--surface-2); }
@@ -1466,7 +1474,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.25ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.26ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
