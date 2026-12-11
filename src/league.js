@@ -305,6 +305,11 @@
 
   /* ---------- 표시용 변환 ---------- */
   const toDisplay = (v) => clamp(Math.round(v), ATTR_MIN, ATTR_MAX); // 2.00: 2K식 25~99
+  // 2.24: 화면에 보이는 OVR 눈금 (사용자 요청 "슈퍼스타와 일반 주전 차이 줄이기").
+  // 능력치 평균(ca)이 69인 평범한 주전 = 75, 91(요키치) = 88. 기울기 0.6으로 위아래를 좁힘. ca 자체(몸값·AI 평가·성장)는 그대로.
+  const OVR_SCALE = { pivotCa: 69, pivotOvr: 75, slope: 0.6 };
+  const ovrScale = (v) => OVR_SCALE.pivotOvr + (v - OVR_SCALE.pivotCa) * OVR_SCALE.slope; // 소수점 그대로 (팀 전력 지수용)
+  const ovrOf = (ca) => clamp(Math.round(ovrScale(ca)), ATTR_MIN, ATTR_MAX);
   const toStars = (v) => clamp(Math.round(((v - 25) / 65) * 10) / 2, 0.5, 5); // 0.5~5개
   const seasonLabel = (startYear) => `${startYear}-${String((startYear + 1) % 100).padStart(2, '0')}`;
 
@@ -894,7 +899,7 @@
   const League = {
     CAP, PAYROLL_ZONES, payrollZone, CONFERENCES, DIVISIONS, TEAMS, ALL_CONFS, teamsFor, MARKET_LABEL,
     POSITIONS, POS_NAME, ATTRS, GROUPS, PERSONA, TEND_KEYS, TRAITS, traitsOf, normalizePlayer, ARCHETYPES, WEIGHT, HEIGHT,
-    toDisplay, toStars, seasonLabel, marketValue,
+    toDisplay, ovrOf, ovrScale, OVR_SCALE, toStars, seasonLabel, marketValue,
     generateLeague, makeRng, refreshLeague, makeFreeAgents, teamRating,
     computeCA, caOf, developPlayer, makeDraftClass, makeGProspects, makePlayer, makeTend,
     generateRealLeague, unpackReal, hasRealData,

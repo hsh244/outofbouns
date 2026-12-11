@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.23ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.24ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -460,9 +460,11 @@
   const estOf = (p) => (season ? Offseason.estimate(p, league, season.myTeam) : { exact: true });
   // 2.01: 별점 대신 99가 최고인 오버롤(OVR) 숫자. 색은 능력치와 같은 4단계
   const tierOf = (v) => (v <= 45 ? 'lo' : v <= 60 ? 'mid' : v <= 75 ? 'good' : 'top');
+  // 2.24: OVR은 좁힌 눈금(L.ovrOf)이라 색 구간도 같은 눈금으로 옮김 (예전 45·60·75 → 63·69·78)
+  const ovrTier = (v) => (v <= 63 ? 'lo' : v <= 69 ? 'mid' : v <= 78 ? 'good' : 'top');
   function starsRange(lo, hi, label, isPa) {
-    const a = L.toDisplay(lo), b = L.toDisplay(hi);
-    const t = tierOf((a + b) / 2);
+    const a = L.ovrOf(lo), b = L.ovrOf(hi);
+    const t = ovrTier((a + b) / 2);
     const txt = a === b ? `${a}` : `${a}~${b}`;
     return `<span class="ovr t-${t}${isPa ? ' pa' : ''} est" role="img" aria-label="${label} 오버롤 ${txt} (추정)">${isPa ? '<small>잠재</small>' : ''}<b>${txt}</b></span>`;
   }
@@ -477,8 +479,8 @@
   }
 
   function stars(value, isPa) {
-    const v = L.toDisplay(value);
-    return `<span class="ovr t-${tierOf(v)}${isPa ? ' pa' : ''}" role="img" aria-label="${isPa ? '잠재' : '현재'} 오버롤 ${v}">${isPa ? '<small>잠재</small>' : ''}<b>${v}</b></span>`;
+    const v = L.ovrOf(value);
+    return `<span class="ovr t-${ovrTier(v)}${isPa ? ' pa' : ''}" role="img" aria-label="${isPa ? '잠재' : '현재'} 오버롤 ${v}">${isPa ? '<small>잠재</small>' : ''}<b>${v}</b></span>`;
   }
 
   function strip(payroll) {
@@ -718,7 +720,7 @@
           <div class="mid">@</div>
           <div class="side right">${patch(home)}<span><b>${esc(home.name)}</b><small>${recOf(home)}</small></span></div>
         </div>
-        <p class="note">상대 ${esc(opp.city)} ${esc(opp.name)} · 전력 지수 ${opp.rating.toFixed(1)} (${opp.rank}위)</p>`;
+        <p class="note">상대 ${esc(opp.city)} ${esc(opp.name)} · 전력 지수 ${L.ovrScale(opp.rating).toFixed(1)} (${opp.rank}위)</p>`;
     } else if (season.phase === 'regular') {
       body = '<div class="next-head"><span><b>정규시즌 내 경기 종료</b></span></div><p class="note">다른 팀들의 남은 경기가 끝나면 포스트시즌이 시작돼요.</p>';
     } else if (alive) {
@@ -1516,7 +1518,7 @@
       </div>
       <dl class="teamstats">
         ${r ? `<div><dt>시즌 성적</dt><dd>${r.w}-${r.l}<small>${r.pos}위</small></dd></div>` : ''}
-        <div><dt>전력 지수</dt><dd>${t.rating.toFixed(1)}<small>${t.rank}위 / ${league.teams.length}</small></dd></div>
+        <div><dt>전력 지수</dt><dd>${L.ovrScale(t.rating).toFixed(1)}<small>${t.rank}위 / ${league.teams.length}</small></dd></div>
         <div><dt>총연봉</dt><dd>${money(t.payroll)}</dd></div>
         <div><dt>평균 나이</dt><dd>${t.avgAge.toFixed(1)}<small>세</small></dd></div>
       </dl>
@@ -1742,7 +1744,7 @@
         <span class="tname">${esc(t.city)} ${esc(t.name)}</span>
         <span class="tmeta"><span class="pill ${statusClass(t.status)}">${t.status}</span>${recPill}${mine}</span>
       </span>
-      <span class="rating"><b>${t.rating.toFixed(1)}</b><small>전력 지수</small></span>
+      <span class="rating"><b>${L.ovrScale(t.rating).toFixed(1)}</b><small>전력 지수</small></span>
       <span class="pay">${strip(t.payroll)}<span class="amt">${money(t.payroll)}</span></span>
     </button>`;
   }
