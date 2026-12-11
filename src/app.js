@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.22ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.23ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2020,9 +2020,10 @@
     return out.reverse();
   }
 
-  // 2.22: 팀 소속 선수는 그 팀 유니폼 실루엣 사진(src/avatars.js), 자유계약·드래프트 대상은 예전 그림
+  // 2.22: 팀 소속 선수는 그 팀 유니폼 실루엣 사진(src/avatars.js). 2.23: 자유계약 선수는 'FA' 실루엣. 드래프트 대상은 예전 그림
   function avatarHTML(p, t, noTeam) {
-    const src = !noTeam && t && window.TeamAvatar && window.TeamAvatar[t.id];
+    const A = window.TeamAvatar || {};
+    const src = p.teamId === 'FA' ? A.FA : !noTeam && t && A[t.id];
     return src ? `<img class="pf-avatar" src="${src}" alt="" width="96" height="96">` : avatarSVG(p, (t && t.color) || '#5F6B7A', noTeam ? (p.pos || '') : esc((t && (t.abbr || t.id)) || ''));
   }
 
