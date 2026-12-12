@@ -647,13 +647,31 @@
     }
     return best.name;
   }
+  // 2.38: 실제 G리그 선수 (src/realgleague.js) — 새 실제 리그에만
+  function realGSource() {
+    if (root.RealGLeague) return root.RealGLeague;
+    if (typeof require === 'function') { try { return require('./realgleague.js'); } catch (e) { return null; } }
+    return null;
+  }
+  function unpackRealG(a, id) {
+    const p = unpackReal(a.slice(0, 21), id);
+    p.realG = true;
+    if (a[21] && a[21] !== 'FA') p.glTeam = a[21];
+    const g = a[22] || [];
+    const st = (x) => (x ? Object.assign(Object.fromEntries(REAL_STAT_KEYS.map((k, i) => [k, x[i]])), { team: x[REAL_STAT_KEYS.length] }) : null);
+    p.greal = { reg: st(g[0]), tip: st(g[1]) };
+    return p;
+  }
   const hasRealData = () => !!realSource();
   // 실제 30개 팀 로스터·계약·감독으로 리그를 만든다 (같은 자료 → 늘 같은 리그). 자료가 없으면 가상 리그
   function generateRealLeague(seed) {
     const R = realSource();
     if (!R) return generateLeague(seed);
     const players = R.players.map((a, i) => unpackReal(a, `r${i + 1}`)).concat(R.fa.map((a, i) => unpackReal(a, `rf${i + 1}`)));
+    const RG = realGSource();
+    if (RG) players.push(...RG.players.map((a, i) => unpackRealG(a, `rg${i + 1}`)));
     const league = { seed, season: CAP.season, confs: ALL_CONFS.slice(), teams: [], players, teamState: {}, picks: [], real: true, staffSeq: 0 };
+    if (RG) league.glPoolV = 1; // 실제 G리그 선수가 산하팀을 채우므로 처음 가상 유망주 풀은 만들지 않는다 (해마다 추가는 그대로)
     for (const t of TEAMS) {
       const ts = league.teamState[t.id] = { dead: [], mleUsed: 0 };
       const c = R.coaches[t.id];
@@ -692,7 +710,7 @@
     ATL: ['칼리지파크', '스카이호크스'], CHA: ['그린즈버러', '스웜'], MIA: ['수폴스', '스카이포스'], ORL: ['오세올라', '매직'], WAS: ['캐피털시티', '고고'],
     DEN: ['그랜드래피즈', '골드'], MIN: ['아이오와', '울브스'], OKC: ['오클라호마시티', '블루'], POR: ['립시티', '리믹스'], UTA: ['솔트레이크시티', '스타즈'],
     GSS: ['산타크루즈', '워리어스'], LAG: ['샌디에이고', '클리퍼스'], LAO: ['코첼라밸리', '레이커스'], PHX: ['밸리', '선즈'], SAC: ['스톡턴', '킹스'],
-    DAL: ['텍사스', '레전즈'], HOU: ['리오그란데밸리', '바이퍼스'], MEM: ['멤피스', '허슬'], NOH: ['버밍엄', '스쿼드론'], SAL: ['오스틴', '스퍼스'],
+    DAL: ['텍사스', '레전즈'], HOU: ['리오그란데밸리', '바이퍼스'], MEM: ['멤피스', '허슬'], NOH: ['레이크타운', '스쿼드론'], SAL: ['오스틴', '스퍼스'],
   };
   const glTeam = (id) => { const x = GL_TEAMS[id]; return x ? { city: x[0], name: x[1], full: `${x[0]} ${x[1]}` } : { city: '', name: 'G리그', full: 'G리그 산하팀' }; };
   const TWO_WAY = {

@@ -570,7 +570,7 @@ function invMarket(sal) {
   return (lo + hi) / 2;
 }
 
-module.exports = { build, norm, parseCSV, loadStats, TEAM_ID, gameTeam, loadRosters };
+module.exports = { build, norm, parseCSV, loadStats, TEAM_ID, gameTeam, loadRosters, initialAttrs, initialTend, pickPos, makePersona, potentialOf, countryKo, makeRef, per36, rate, rngFor, num, heightCm, ATTR_KEYS };
 
 if (require.main === module) {
   const out = build();

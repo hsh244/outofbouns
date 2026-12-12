@@ -1,7 +1,7 @@
 // src/index.html 안의 자리표시에 각 스크립트를 넣어 한 파일로 만든다.
 const fs = require('fs');
 const html = fs.readFileSync('src/index.html', 'utf8');
-const parts = { REALDATA: ['realdata.js', 'realpicks.js'], LEAGUE: 'league.js', SIM: 'sim.js', SEASON: 'season.js', FINANCE: 'finance.js', MARKET: 'market.js', OFFSEASON: 'offseason.js', GLEAGUE: 'gleague.js', PRESEASON: 'preseason.js', LOGOS: 'logos.js', AVATARS: 'avatars.js', SAVE: 'save.js', APP: 'app.js' };
+const parts = { REALDATA: ['realdata.js', 'realpicks.js', 'realgleague.js'], LEAGUE: 'league.js', SIM: 'sim.js', SEASON: 'season.js', FINANCE: 'finance.js', MARKET: 'market.js', OFFSEASON: 'offseason.js', GLEAGUE: 'gleague.js', PRESEASON: 'preseason.js', LOGOS: 'logos.js', AVATARS: 'avatars.js', SAVE: 'save.js', APP: 'app.js' };
 fs.mkdirSync('dist', { recursive: true });
 let out = html;
 for (const [key, file] of Object.entries(parts)) {

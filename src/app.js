@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.37ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.38ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1708,7 +1708,7 @@
     const salOf = (p) => (p.contract ? p.contract.salary : 0);
     return sortHead('gl', '포지션', '계약') + sortPlayers(list, 'gl', salOf).map((p) => {
       const g = GLeague.glStats(season, p.id);
-      const line = g ? `G리그 ${g.gp}경기 ${fx(g.pts)}점 ${fx(g.reb)}리바 ${fx(g.ast)}어시 · ${fx(g.min, 0)}분` : 'G리그 기록 없음';
+      const line = g ? `G리그 ${g.gp}경기 ${fx(g.pts)}점 ${fx(g.reb)}리바 ${fx(g.ast)}어시 · ${fx(g.min, 0)}분` : gRealShort(p);
       const k = L.kindOf(p);
       const sal = !p.contract ? '<b>G리그 계약</b><small>NBA 계약 없음</small>'
         : k === 'tw' ? `<b>${money(p.contract.salary)}</b><small>NBA ${GLeague.twUsed(p, season)}/${L.TWO_WAY.games}</small>`
@@ -1911,7 +1911,7 @@
     const me = teamById(season.myTeam);
     const note = glNote ? `<p class="note" role="status" style="color:var(--accent)">${glNote}</p>` : '';
     glNote = '';
-    const gs = (p) => { const g = GLeague.glStats(season, p.id); return g ? `G리그 ${g.gp}경기 ${fx(g.pts)}점 ${fx(g.reb)}리바 ${fx(g.ast)}어시 · ${fx(g.min, 0)}분` : 'G리그 기록 없음'; };
+    const gs = (p) => { const g = GLeague.glStats(season, p.id); return g ? `G리그 ${g.gp}경기 ${fx(g.pts)}점 ${fx(g.reb)}리바 ${fx(g.ast)}어시 · ${fx(g.min, 0)}분` : gRealShort(p); };
     const row = (p, sub) => `<div class="gl-row"><button class="gl-who" type="button" data-player="${p.id}"><b>${esc(p.name)}${contractTag(p)}</b><small>${p.pos} · ${p.age}세 · 경력 ${p.yearsPro}년 · ${sub}</small></button>${caStars(p)}<div class="actions">${glButtons(p).join('')}</div></div>`;
     const twRows = me.twoWay.map((p) => row(p, `NBA ${GLeague.twUsed(p, season)}/${L.TWO_WAY.games}경기 · ${gs(p)}`)).join('');
     const sent = me.players.filter((p) => p.gl);
@@ -2020,6 +2020,34 @@
     return `<h3 style="margin-top:14px">2025-26 실제 기록 <span>${tm ? esc(`${tm.city} ${tm.name}`) : ''} · 정규시즌</span></h3>
       <dl class="pf-stats real">${cells.map(([k, v, sub]) => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`).join('')}</dl>
       <p class="pf-note">이 선수의 능력치는 이 기록으로 계산했어요.</p>`;
+  }
+
+  // 2.38: 실제 G리그 선수의 G리그 기록 (2025-26 레귤러 시즌 · 2026-27 팁오프)
+  const GL_ABBR = {
+    WIS: 'MIL', WES: 'NYB', WCB: 'CHI', VAL: 'PHX', TEX: 'DAL', SXF: 'MIA', STO: 'SAC', SLC: 'UTA', SDC: 'LAG', SCW: 'GSS', RGV: 'HOU', RCR: 'POR', RAP: 'TOR', OSC: 'ORL', OKL: 'OKC',
+    NOB: 'IND', MNE: 'BOS', MHU: 'MEM', MCC: 'DET', LTN: 'NOH', LIN: 'BKN', IWA: 'MIN', GRG: 'DEN', GBO: 'CHA', DEL: 'PHI', CVL: 'LAO', CPS: 'ATL', CLC: 'CLE', CCG: 'WAS', AUS: 'SAL',
+  };
+  const GL_OTHER = { MXC: '멕시코시티 캐피타네스', SBL: '사우스베이 레이커스', BHM: '버밍엄 스쿼드론' };
+  const glAbbrName = (a) => GL_OTHER[a] || (GL_ABBR[a] ? L.glTeam(GL_ABBR[a]).full : a || '');
+  // 게임 속 G리그 기록이 아직 없으면 실제 G리그 기록 한 줄 (이번 팁오프 → 없으면 지난 레귤러 시즌)
+  function gRealShort(p) {
+    const r = p.greal && ((p.greal.tip && p.greal.tip.gp) ? p.greal.tip : p.greal.reg);
+    if (!r || !r.gp) return 'G리그 기록 없음';
+    const g = r.gp;
+    return `실제 ${r === p.greal.tip ? '26-27 팁오프' : '25-26'} ${g}경기 ${fx(r.pts / g)}점 ${fx((r.oreb + r.dreb) / g)}리바 ${fx(r.ast / g)}어시`;
+  }
+  function gRealHTML(p) {
+    if (!p.greal) return '';
+    const block = (r, title) => {
+      if (!r || !r.gp) return '';
+      const g = r.gp, per = (k) => r[k] / g, pc = (m, a) => (a ? pct1(m / a) : '-');
+      const cells = [['경기', `${g}`, ''], ['출전', fx(r.min / g, 1), '분'], ['득점', fx(per('pts')), ''], ['리바운드', fx((r.oreb + r.dreb) / g), ''], ['어시스트', fx(per('ast')), ''],
+        ['스틸', fx(per('stl')), ''], ['블록', fx(per('blk')), ''], ['야투', pc(r.fgm, r.fga), ''], ['3점', pc(r.tpm, r.tpa), `${fx(per('tpa'))}개`], ['자유투', pc(r.ftm, r.fta), '']];
+      return `<h3 style="margin-top:14px">${title} <span>${esc(glAbbrName(r.team))}</span></h3>
+        <dl class="pf-stats real">${cells.map(([k, v, sub]) => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`).join('')}</dl>`;
+    };
+    const body = block(p.greal.reg, '2025-26 G리그 실제 기록 · 레귤러 시즌') + block(p.greal.tip, '2026-27 G리그 실제 기록 · 팁오프');
+    return body ? `${body}<p class="pf-note">실제 G리그 선수예요. 능력치는 이 기록을 NBA 기준으로 바꿔 계산했어요.</p>` : '<p class="pf-note">실제 G리그 선수예요. 아직 G리그 기록이 없어 비슷한 선수 수준으로 정했어요.</p>';
   }
 
   // 포지션 적합도: 각 포지션 기준으로 계산한 능력이 본래 포지션과 얼마나 가까운가
@@ -2243,7 +2271,7 @@
           ${statCells ? `<dl class="pf-stats">${statCells.map(([k, v, sub]) => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`).join('')}</dl>`
             : '<p class="pf-note" style="margin-top:0">이번 시즌 출전 기록이 없어요.</p>'}
           ${pst ? `<p class="pf-note">포스트시즌 ${pst.gp}경기 · ${fx(pst.pts)}득점 ${fx(pst.reb)}리바운드 ${fx(pst.ast)}어시스트</p>` : ''}
-          ${realLineHTML(p)}
+          ${realLineHTML(p)}${gRealHTML(p)}
         </section>
       </div>
     </div>`;

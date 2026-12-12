@@ -1,0 +1,455 @@
+﻿PLAYER,TEAM,AGE,HEIGHT,WEIGHT,COLLEGE,COUNTRY,DRAFT YEAR,DRAFT ROUND,DRAFT NUMBER,GP,PTS,REB,AST,NETRTG,OREB%,DREB%,USG%,TS%,AST%
+ADAMA BAL,WIS,22,6-7,190,Santa Clara,France,Undrafted,Undrafted,Undrafted,7,39.0,26.0,7.0,-19.3,4.8%,10.8%,14.7%,45.1%,6.8%
+ALY KHALIFA,WIS,25,7-0,248,Louisville,Egypt,Undrafted,Undrafted,Undrafted,6,38.0,22.0,9.0,-2.5,5.0%,9.8%,12.2%,56.8%,11.3%
+BOGOLJUB MARKOVIĆ,WIS,21,6-10,210,None,Serbia,2025,2,47,11,218.0,92.0,24.0,5.1,8.2%,17.7%,24.3%,66.0%,10.3%
+CORMAC RYAN,WIS,28,6-5,205,North Carolina,USA,Undrafted,Undrafted,Undrafted,7,193.0,38.0,30.0,7.9,6.4%,9.1%,28.2%,69.2%,17.4%
+JAKE STEPHENS,WIS,27,6-11,270,Tennessee-Chattanooga,USA,Undrafted,Undrafted,Undrafted,2,12.0,3.0,2.0,-19.6,5.6%,9.5%,10.3%,135.1%,8.0%
+JEREMIAH BURKE,WIS,23,6-7,220,Denver,USA,Undrafted,Undrafted,Undrafted,4,2.0,2.0,0.0,-2.9,0.0%,10.0%,15.2%,14.3%,0.0%
+JOHN BUTLER JR.,WIS,24,7-0,220,Florida State,USA,Undrafted,Undrafted,Undrafted,11,141.0,61.0,15.0,-1.8,2.4%,12.8%,11.5%,78.2%,5.5%
+KALIFA SAKHO,WIS,25,6-11,228,Houston,France,Undrafted,Undrafted,Undrafted,6,28.0,28.0,1.0,-27.4,12.1%,13.5%,10.2%,71.7%,1.5%
+KAM JONES,WIS,24,6-4,200,Marquette,USA,2025,2,38,10,201.0,49.0,78.0,4.2,2.5%,10.0%,23.5%,57.5%,32.6%
+KASPARAS JAKUČIONIS,WIS,20,6-5,200,Illinois-Urbana-Champaign,Lithuania,2025,1,20,1,8.0,2.0,0.0,-45.6,0.0%,18.2%,37.9%,58.1%,0.0%
+MANNY OBASEKI,WIS,24,6-4,200,Texas A&M,USA,Undrafted,Undrafted,Undrafted,7,34.0,11.0,2.0,-22.2,3.6%,10.1%,22.3%,47.1%,3.8%
+MARCUS GARRETT,WIS,28,6-6,196,Kansas,USA,Undrafted,Undrafted,Undrafted,10,117.0,41.0,42.0,2.4,3.4%,9.1%,17.5%,56.0%,20.0%
+PETE NANCE,WIS,26,6-9,225,Northwestern,USA,Undrafted,Undrafted,Undrafted,4,60.0,26.0,16.0,0.2,3.3%,16.4%,16.6%,61.7%,14.8%
+TERRENCE HARGROVE JR.,WIS,25,6-4,215,St. Louis,USA,Undrafted,Undrafted,Undrafted,11,77.0,46.0,5.0,-7.3,6.3%,13.9%,14.8%,55.7%,3.6%
+TY BERRY,WIS,25,6-3,190,Northwestern,USA,Undrafted,Undrafted,Undrafted,7,54.0,27.0,14.0,-9.6,1.5%,18.7%,22.3%,51.4%,17.3%
+DALTON KNECHT,WES,25,6-5,215,Tennessee,USA,2024,1,17,6,157.0,35.0,23.0,-8.1,2.8%,14.5%,28.6%,68.4%,19.0%
+DAVID DIXON,WES,23,6-9,230,Duquesne,USA,Undrafted,Undrafted,Undrafted,2,6.0,3.0,1.0,-41.7,14.3%,0.0%,21.6%,47.5%,8.3%
+DINK PATE,WES,20,6-8,210,None,USA,Undrafted,Undrafted,Undrafted,12,136.0,87.0,16.0,2.6,5.8%,23.0%,18.9%,55.3%,8.1%
+"IGOR MILIČIĆ, JR.",WES,24,6-10,225,Tennessee,Croatia,Undrafted,Undrafted,Undrafted,7,65.0,42.0,12.0,-7.9,5.6%,17.8%,17.1%,60.4%,10.8%
+JADEN AKINS,WES,23,6-2,195,Michigan State,USA,Undrafted,Undrafted,Undrafted,9,158.0,25.0,48.0,-0.9,2.0%,6.7%,25.6%,52.2%,26.1%
+JAMAL BEY,WES,27,6-6,210,Washington,USA,Undrafted,Undrafted,Undrafted,1,6.0,1.0,0.0,-15.3,0.0%,6.7%,13.0%,55.1%,0.0%
+LIAM ROBBINS,WES,27,7-0,250,Vanderbilt,USA,Undrafted,Undrafted,Undrafted,6,27.0,41.0,10.0,-8.2,8.9%,30.1%,16.4%,43.1%,16.7%
+MITCHELL MASCARI,WES,26,6-5,200,Drake,USA,Undrafted,Undrafted,Undrafted,11,55.0,19.0,7.0,-10.3,1.8%,6.1%,11.8%,48.7%,4.0%
+MOHAMED DIAWARA,WES,21,6-9,225,None,France,2025,2,51,1,23.0,5.0,5.0,0.9,0.0%,17.9%,24.0%,68.1%,20.0%
+NICK JOURDAIN,WES,25,6-9,220,Memphis,USA,Undrafted,Undrafted,Undrafted,12,164.0,87.0,31.0,-6.9,6.9%,17.6%,17.9%,63.9%,13.2%
+PAUL ZILINSKAS,WES,25,6-6,210,Indiana-Purdue Indianapolis,USA,Undrafted,Undrafted,Undrafted,11,89.0,18.0,14.0,-6.4,1.4%,7.4%,15.7%,62.8%,10.2%
+PRIMO SPEARS,WES,25,6-3,185,Texas-San Antonio (TX),USA,Undrafted,Undrafted,Undrafted,7,42.0,8.0,38.0,-10.3,1.8%,3.8%,17.4%,37.1%,38.8%
+ROB DILLINGHAM,WES,21,6-2,175,Kentucky,USA,2024,1,8,9,169.0,43.0,58.0,-7.2,2.1%,12.2%,26.6%,53.7%,29.0%
+TOBY OKANI,WES,25,6-8,210,West Virginia,USA,Undrafted,Undrafted,Undrafted,11,70.0,37.0,13.0,-1.9,7.9%,9.6%,14.0%,57.3%,8.0%
+TYLER NICKEL,WES,23,6-7,220,Vanderbilt,USA,2026,2,47,10,162.0,43.0,18.0,-8.1,4.7%,8.2%,16.3%,69.9%,8.3%
+DJ PATRICK,WCB,25,6-6,204,North Carolina-Asheville,USA,Undrafted,Undrafted,Undrafted,13,50.0,17.0,6.0,-0.9,2.3%,7.6%,14.1%,51.1%,5.2%
+DAILYN SWAIN,WCB,21,6-6,220,Texas,USA,2026,1,15,7,157.0,43.0,53.0,18.4,3.3%,17.2%,26.5%,62.3%,34.6%
+DREW PETERSON,WCB,27,6-8,205,Southern California,USA,Undrafted,Undrafted,Undrafted,13,239.0,104.0,79.0,7.2,3.2%,19.0%,22.6%,54.9%,22.6%
+GRANT NEWELL,WCB,24,6-9,220,Western Kentucky,USA,Undrafted,Undrafted,Undrafted,1,2.0,3.0,1.0,-42.9,9.1%,22.2%,16.0%,33.3%,33.3%
+HOUSTON MALLETTE,WCB,23,6-5,200,Alabama,USA,Undrafted,Undrafted,Undrafted,13,156.0,55.0,21.0,6.7,3.4%,10.3%,14.2%,71.5%,7.5%
+JALEN BRIDGES,WCB,25,6-7,225,Baylor,USA,Undrafted,Undrafted,Undrafted,10,127.0,37.0,9.0,19.5,6.0%,6.3%,15.4%,66.6%,4.0%
+JAYLIN SELLERS,WCB,23,6-4,205,Providence,USA,Undrafted,Undrafted,Undrafted,13,342.0,33.0,65.0,6.4,1.1%,6.0%,26.8%,64.4%,22.0%
+LACEY JAMES,WCB,30,6-9,240,Northern Illinois,USA,Undrafted,Undrafted,Undrafted,6,3.0,6.0,1.0,13.6,7.7%,9.4%,7.5%,28.2%,3.0%
+MARQUEL SUTTON,WCB,23,6-8,224,Louisiana State,USA,Undrafted,Undrafted,Undrafted,13,90.0,48.0,14.0,1.2,4.4%,12.4%,13.7%,57.1%,7.3%
+ORLANDO ROBINSON,WCB,26,6-10,235,Fresno State,USA,Undrafted,Undrafted,Undrafted,12,213.0,110.0,25.0,11.2,12.9%,17.2%,23.1%,64.6%,9.8%
+PETER SUDER,WCB,23,6-5,215,Miami (Ohio),USA,Undrafted,Undrafted,Undrafted,12,103.0,32.0,26.0,1.0,3.2%,7.2%,16.1%,54.3%,13.8%
+REMY MARTIN,WCB,28,6-0,170,Arizona State,USA,Undrafted,Undrafted,Undrafted,8,12.0,3.0,5.0,-17.0,2.1%,5.9%,13.3%,44.6%,20.0%
+RUSSEL TCHEWA,WCB,26,7-0,275,Georgia,Cameroon,Undrafted,Undrafted,Undrafted,1,0.0,2.0,0.0,-77.8,14.3%,20.0%,9.1%,0.0%,0.0%
+TOBE AWAKA,WCB,22,6-8,250,Arizona,USA,Undrafted,Undrafted,Undrafted,7,56.0,82.0,8.0,23.0,21.6%,27.0%,13.9%,67.4%,6.4%
+CJ HUNTLEY,VAL,24,6-11,230,Appalachian State,USA,Undrafted,Undrafted,Undrafted,12,197.0,98.0,5.0,-2.6,9.3%,17.0%,17.4%,77.6%,2.1%
+COREY CAMPER,VAL,24,6-5,184,Nevada,USA,Undrafted,Undrafted,Undrafted,9,98.0,22.0,14.0,-6.8,2.4%,6.6%,15.7%,65.7%,8.4%
+DAVID STOCKTON,VAL,35,5-11,172,Gonzaga,USA,Undrafted,Undrafted,Undrafted,5,64.0,11.0,28.0,3.6,2.1%,8.4%,25.7%,63.5%,34.6%
+DREW TIMME,VAL,26,6-9,235,Gonzaga,USA,Undrafted,Undrafted,Undrafted,11,248.0,101.0,68.0,-7.2,5.3%,20.4%,24.2%,65.8%,25.3%
+JOHN CAMDEN,VAL,24,6-8,208,California,USA,Undrafted,Undrafted,Undrafted,12,162.0,48.0,11.0,-0.9,3.1%,10.5%,16.5%,70.3%,4.5%
+JORDAN SCHAKEL,VAL,28,6-6,200,San Diego State,USA,Undrafted,Undrafted,Undrafted,12,120.0,30.0,17.0,3.8,3.5%,7.5%,15.1%,64.5%,8.2%
+KENNEDY CHANDLER,VAL,24,6-0,170,Tennessee,USA,2022,2,38,10,181.0,35.0,94.0,-3.2,4.9%,6.0%,26.2%,56.0%,41.2%
+KOA PEAT,VAL,19,6-8,235,Arizona,USA,2026,1,30,1,23.0,10.0,0.0,-7.1,12.9%,22.2%,34.3%,54.9%,0.0%
+KOBY BREA,VAL,24,6-5,215,Kentucky,USA,2025,2,41,12,93.0,45.0,33.0,-11.5,1.4%,11.1%,14.6%,42.2%,12.3%
+PHILLIP WHEELER,VAL,24,6-8,185,None,USA,Undrafted,Undrafted,Undrafted,12,204.0,78.0,16.0,-6.9,6.0%,15.2%,20.8%,60.7%,6.3%
+RASHEER FLEMING,VAL,22,6-9,240,St. Joseph's (PA),USA,2025,2,31,1,14.0,5.0,2.0,-11.9,7.9%,9.1%,17.9%,50.0%,8.3%
+SAMUEL HOIBERG,VAL,23,6-0,184,Nebraska,USA,Undrafted,Undrafted,Undrafted,2,11.0,7.0,6.0,-11.7,8.9%,7.7%,13.8%,50.0%,18.8%
+ZHURIC PHELPS,VAL,24,6-4,190,Texas A&M,USA,Undrafted,Undrafted,Undrafted,8,42.0,21.0,19.0,-16.7,2.3%,13.0%,17.2%,54.3%,20.2%
+ADAM FLAGLER,TEX,27,6-1,180,Baylor,USA,Undrafted,Undrafted,Undrafted,10,120.0,32.0,62.0,11.2,1.8%,6.8%,19.5%,48.7%,29.0%
+CHANCE MOORE,TEX,23,6-6,210,West Virginia,USA,Undrafted,Undrafted,Undrafted,3,9.0,3.0,2.0,-24.6,0.0%,10.7%,12.5%,64.3%,14.3%
+CHRIS MANTIS,TEX,24,6-7,185,Maine,USA,Undrafted,Undrafted,Undrafted,11,109.0,40.0,21.0,0.4,1.2%,9.3%,14.0%,59.8%,10.7%
+DALANO BANTON,TEX,27,6-8,203,Nebraska,Canada,2021,2,46,3,41.0,8.0,10.0,-21.0,0.0%,8.0%,27.8%,43.1%,25.0%
+DARIN GREEN,TEX,25,6-4,190,Florida State,USA,Undrafted,Undrafted,Undrafted,8,104.0,25.0,17.0,3.6,2.3%,6.7%,19.2%,49.6%,11.8%
+GUILLERMO DIAZ-GRAHAM,TEX,23,7-0,220,San Francisco,Spain,Undrafted,Undrafted,Undrafted,8,54.0,26.0,5.0,4.6,7.4%,12.0%,18.9%,63.5%,7.5%
+JASPER FLOYD,TEX,25,6-3,190,West Virginia,USA,Undrafted,Undrafted,Undrafted,11,42.0,17.0,29.0,-12.6,1.4%,6.6%,14.9%,42.6%,26.1%
+JEREMY SOCHAN,TEX,23,6-8,230,Baylor,Poland,2022,1,9,6,107.0,42.0,28.0,3.1,6.1%,14.9%,23.4%,69.7%,27.7%
+JETT HOWARD,TEX,23,6-8,215,Michigan,USA,2023,1,11,5,100.0,17.0,15.0,1.0,5.6%,5.7%,28.1%,61.3%,20.8%
+JORGE DIAZ-GRAHAM,TEX,23,6-11,215,Oregon State,Spain,Undrafted,Undrafted,Undrafted,11,118.0,65.0,21.0,9.7,4.9%,17.0%,17.6%,67.9%,12.6%
+KEBBA NJIE,TEX,22,6-10,255,Notre Dame,USA,Undrafted,Undrafted,Undrafted,8,16.0,10.0,1.0,-28.5,8.9%,8.7%,16.9%,66.2%,3.7%
+MATT CROSS,TEX,25,6-7,230,Southern Methodist,USA,Undrafted,Undrafted,Undrafted,11,140.0,101.0,20.0,-2.0,7.3%,21.5%,18.1%,60.4%,11.0%
+MOUSSA CISSÉ,TEX,24,6-11,220,Memphis,Guinea,Undrafted,Undrafted,Undrafted,3,44.0,33.0,2.0,-10.2,16.8%,18.4%,21.1%,62.4%,5.1%
+SETH LUNDY,TEX,26,6-4,220,Penn State,USA,2023,2,46,2,50.0,9.0,6.0,-8.4,4.3%,9.0%,24.2%,84.3%,18.8%
+TOBI LAWAL,TEX,23,6-7,215,Virginia Tech,United Kingdo...,2026,2,48,2,11.0,7.0,3.0,5.3,4.8%,11.1%,15.7%,41.3%,10.3%
+A.J. STATON-MCCRAY,SXF,25,6-5,193,Seton Hall,USA,Undrafted,Undrafted,Undrafted,2,2.0,0.0,0.0,11.1,0.0%,0.0%,10.0%,100%,0.0%
+BEZ MBENG,SXF,23,6-2,200,Yale,USA,Undrafted,Undrafted,Undrafted,13,171.0,69.0,99.0,6.0,2.1%,13.9%,18.9%,58.4%,29.8%
+DENNIS SMITH JR.,SXF,29,6-2,205,North Carolina State,USA,2017,1,9,8,21.0,14.0,29.0,19.9,0.9%,9.8%,14.4%,38.4%,30.9%
+DON MCHENRY,SXF,23,6-2,160,Utah,USA,Undrafted,Undrafted,Undrafted,1,0.0,1.0,1.0,-15.2,0.0%,12.5%,7.7%,0.0%,25.0%
+GABE MADSEN,SXF,25,6-6,200,Utah,USA,Undrafted,Undrafted,Undrafted,13,257.0,60.0,29.0,1.0,5.9%,8.5%,22.4%,67.7%,10.8%
+IAN SCHIEFFELIN,SXF,23,6-8,245,Clemson,USA,Undrafted,Undrafted,Undrafted,13,92.0,47.0,18.0,10.5,8.1%,15.0%,15.9%,61.4%,11.3%
+J'VONNE HADLEY,SXF,24,6-6,210,Louisville,USA,Undrafted,Undrafted,Undrafted,13,105.0,50.0,23.0,11.5,3.7%,8.2%,9.2%,66.3%,6.5%
+JEMEL JONES,SXF,24,6-4,210,New Mexico State,USA,Undrafted,Undrafted,Undrafted,1,4.0,1.0,0.0,-15.2,16.7%,0.0%,38.5%,51.5%,0.0%
+KESHAD JOHNSON,SXF,25,6-6,230,Arizona,USA,Undrafted,Undrafted,Undrafted,5,113.0,48.0,21.0,10.0,8.4%,15.8%,22.3%,64.1%,16.2%
+KYLOR KELLEY,SXF,29,7-0,230,Oregon State,USA,Undrafted,Undrafted,Undrafted,6,43.0,20.0,6.0,-7.2,3.6%,13.7%,12.5%,72.0%,6.7%
+LESTER QUINONES,SXF,26,6-5,208,Memphis,USA,Undrafted,Undrafted,Undrafted,10,286.0,45.0,43.0,9.4,3.3%,7.4%,24.3%,68.4%,14.7%
+NATHAN MISSIA-DIO,SXF,22,6-10,223,None,Belgium,Undrafted,Undrafted,Undrafted,9,6.0,10.0,1.0,-19.3,4.3%,19.0%,13.0%,41.7%,3.2%
+TRE DONALDSON,SXF,23,6-1,200,Miami,USA,Undrafted,Undrafted,Undrafted,9,180.0,43.0,90.0,10.1,2.0%,9.4%,21.2%,57.9%,33.8%
+TREY FORT,SXF,25,6-4,200,Michigan State,USA,Undrafted,Undrafted,Undrafted,4,12.0,3.0,1.0,9.1,8.0%,4.2%,18.5%,75.0%,8.3%
+TYON GRANT-FOSTER,SXF,26,6-7,210,Grand Canyon,USA,Undrafted,Undrafted,Undrafted,13,120.0,67.0,9.0,11.3,16.4%,16.4%,23.1%,63.1%,6.2%
+VLADISLAV GOLDIN,SXF,25,7-0,255,Michigan,Russia,Undrafted,Undrafted,Undrafted,11,260.0,117.0,19.0,14.8,12.0%,19.4%,23.8%,75.3%,8.0%
+AARON NKRUMAH,STO,25,6-6,175,Tennessee State,USA,Undrafted,Undrafted,Undrafted,11,53.0,37.0,11.0,-12.9,4.7%,16.1%,18.0%,41.9%,8.8%
+ALEX KARABAN,STO,24,6-7,220,Connecticut,USA,2026,1,29,5,105.0,22.0,11.0,-6.6,1.2%,11.8%,17.8%,70.0%,7.5%
+BLAKE HINSON,STO,26,6-8,230,Pittsburgh,USA,Undrafted,Undrafted,Undrafted,12,181.0,32.0,7.0,-1.0,2.9%,6.7%,22.2%,59.8%,3.0%
+GABE LEVIN,STO,32,6-8,235,Long Beach State,USA,Undrafted,Undrafted,Undrafted,10,44.0,52.0,18.0,-2.3,11.1%,12.3%,8.8%,60.2%,12.2%
+JONATHAN MOGBO,STO,25,6-7,225,San Francisco,USA,2024,2,31,12,211.0,122.0,52.0,-0.7,5.9%,21.1%,19.9%,58.8%,16.6%
+SEAN EAST II,STO,27,6-3,180,Missouri,USA,Undrafted,Undrafted,Undrafted,12,154.0,16.0,36.0,-4.9,0.3%,5.0%,19.0%,61.2%,16.5%
+SEAN PEDULLA,STO,24,6-1,197,Mississippi,USA,Undrafted,Undrafted,Undrafted,12,264.0,60.0,64.0,-4.7,3.6%,10.5%,25.8%,58.2%,23.0%
+TAYTON CONERWAY,STO,24,6-3,189,Indiana,USA,Undrafted,Undrafted,Undrafted,6,13.0,3.0,3.0,-40.8,0.0%,7.9%,18.6%,46.8%,23.1%
+TRHAE MITCHELL,STO,29,6-6,195,South Alabama,USA,Undrafted,Undrafted,Undrafted,8,26.0,9.0,5.0,-11.5,1.9%,4.3%,7.5%,59.4%,4.8%
+TRISTEN NEWTON,STO,25,6-4,202,Connecticut,USA,2024,2,49,12,239.0,43.0,62.0,-6.3,3.0%,6.9%,22.4%,62.9%,20.2%
+TYRONE MARSHALL JR.,STO,24,6-8,215,George Washington,USA,Undrafted,Undrafted,Undrafted,6,6.0,2.0,3.0,-33.4,0.0%,6.3%,9.8%,40.3%,14.3%
+VIKTOR LAKHIN,STO,25,6-11,247,Clemson,Russia,Undrafted,Undrafted,Undrafted,12,153.0,84.0,18.0,-3.6,12.3%,17.6%,20.2%,66.5%,9.0%
+HARRISON INGRAM,SLC,24,6-5,230,North Carolina,USA,2024,2,48,12,202.0,148.0,58.0,11.1,8.4%,23.3%,21.4%,54.4%,19.8%
+IBRAHIMA DIALLO,SLC,27,7-0,245,Central Florida,Senegal,Undrafted,Undrafted,Undrafted,4,12.0,17.0,1.0,26.8,15.0%,25.6%,15.8%,47.5%,2.9%
+JAELEN HOUSE,SLC,25,6-0,170,New Mexico,USA,Undrafted,Undrafted,Undrafted,10,158.0,20.0,52.0,9.7,1.6%,6.8%,30.2%,54.3%,34.7%
+JONAS AIDOO,SLC,24,6-11,240,Arkansas,USA,Undrafted,Undrafted,Undrafted,10,120.0,110.0,12.0,3.7,12.2%,19.7%,15.4%,63.4%,6.0%
+JUSTIN HARMON,SLC,25,6-4,180,Illinois,USA,Undrafted,Undrafted,Undrafted,13,181.0,47.0,20.0,8.1,1.5%,12.7%,19.1%,70.1%,9.1%
+KOBE BUFKIN,SLC,23,6-5,195,Michigan,USA,2023,1,15,11,227.0,43.0,53.0,6.1,2.0%,8.3%,24.7%,60.3%,20.8%
+KYLE ROSE,SLC,26,6-4,192,Fordham,USA,Undrafted,Undrafted,Undrafted,1,0.0,0.0,0.0,0.0,0.0%,0.0%,0.0%,0.0%,0.0%
+MATTHEW MURRELL,SLC,24,6-3,200,Mississippi,USA,Undrafted,Undrafted,Undrafted,13,85.0,26.0,12.0,8.5,2.8%,7.9%,17.3%,49.2%,7.4%
+MOHAMED WAGUE,SLC,26,6-10,224,Oklahoma,Mali,Undrafted,Undrafted,Undrafted,13,95.0,76.0,5.0,6.0,19.7%,14.6%,15.5%,79.2%,3.3%
+TAMAR BATES,SLC,23,6-4,195,Missouri,USA,Undrafted,Undrafted,Undrafted,13,216.0,47.0,20.0,5.5,1.9%,7.9%,17.1%,66.4%,6.9%
+TANNER HOLDEN,SLC,26,6-6,200,Wright State,USA,Undrafted,Undrafted,Undrafted,5,15.0,13.0,5.0,21.0,6.3%,21.7%,11.1%,66.3%,11.9%
+TAYLOR FUNK,SLC,29,6-8,230,Utah State,USA,Undrafted,Undrafted,Undrafted,13,131.0,50.0,17.0,6.8,5.3%,11.8%,17.9%,57.6%,8.3%
+TERRELL BROWN JR.,SLC,28,6-3,180,Washington,USA,Undrafted,Undrafted,Undrafted,13,110.0,33.0,48.0,10.0,2.4%,7.1%,15.8%,49.8%,19.5%
+TREY ALEXANDER,SLC,23,6-5,185,Creighton,USA,Undrafted,Undrafted,Undrafted,1,20.0,6.0,4.0,-4.3,2.7%,12.5%,27.7%,59.7%,26.7%
+BLAKE WESLEY,SDC,23,6-4,190,Notre Dame,USA,2022,1,25,11,176.0,34.0,71.0,5.5,1.3%,9.5%,22.6%,68.2%,29.5%
+CAM CHRISTIE,SDC,21,6-5,190,Minnesota,USA,2024,2,46,4,58.0,24.0,14.0,10.2,3.3%,17.4%,22.6%,48.8%,15.2%
+DEANDRE WILLIAMS,SDC,30,6-9,205,Memphis,USA,Undrafted,Undrafted,Undrafted,11,109.0,46.0,17.0,-2.6,8.7%,14.5%,21.5%,57.5%,11.9%
+FLETCHER LOYER,SDC,23,6-5,180,Purdue,USA,Undrafted,Undrafted,Undrafted,11,133.0,17.0,22.0,9.1,1.4%,4.7%,18.2%,60.6%,9.8%
+HUNTER SALLIS,SDC,23,6-4,185,Wake Forest,USA,Undrafted,Undrafted,Undrafted,11,185.0,34.0,15.0,-9.9,4.3%,9.0%,23.9%,72.6%,9.5%
+ILERI AYO-FALEYE,SDC,25,6-8,210,Vermont,USA,Undrafted,Undrafted,Undrafted,10,22.0,15.0,4.0,-22.5,2.2%,14.3%,14.5%,46.8%,6.9%
+JAHMYL TELFORT,SDC,25,6-7,224,None,Canada,Undrafted,Undrafted,Undrafted,11,120.0,53.0,38.0,8.4,3.9%,12.2%,15.9%,50.2%,14.3%
+JASON PRESTON,SDC,27,6-3,181,Ohio,USA,2021,2,33,11,99.0,44.0,65.0,-6.4,4.2%,13.9%,17.0%,58.3%,34.9%
+NATHAN MENSAH,SDC,28,6-9,230,San Diego State,Ghana,Undrafted,Undrafted,Undrafted,11,114.0,98.0,17.0,12.6,12.9%,17.7%,13.6%,66.1%,6.7%
+NICK MARTINELLI,SDC,22,6-7,220,Northwestern,USA,2026,2,55,11,267.0,70.0,23.0,7.0,6.5%,13.6%,26.0%,66.3%,9.3%
+OLISA AKONOBI,SDC,26,7-0,235,Alabama A&M,Nigeria,Undrafted,Undrafted,Undrafted,4,8.0,6.0,0.0,-24.0,8.0%,10.3%,11.4%,68.0%,0.0%
+YUKI KAWAMURA,SDC,25,5-7,159,None,Japan,Undrafted,Undrafted,Undrafted,1,8.0,2.0,3.0,0.0,6.7%,7.7%,27.6%,50.8%,42.9%
+ALEX GIL-FERNANDEZ,SCW,28,6-4,190,California State-San Marcos,USA,Undrafted,Undrafted,Undrafted,1,3.0,2.0,0.0,-63.0,12.5%,0.0%,6.5%,75.0%,0.0%
+ALEX TOOHEY,SCW,22,6-8,217,None,Australia,2025,2,52,11,140.0,61.0,25.0,4.2,5.1%,14.6%,17.6%,58.5%,9.8%
+CHANCE MCMILLIAN,SCW,25,6-3,195,Texas Tech,USA,Undrafted,Undrafted,Undrafted,7,89.0,15.0,16.0,-1.7,4.9%,4.1%,16.0%,73.8%,14.0%
+DALEN TERRY,SCW,24,6-7,208,Arizona,USA,2022,1,18,6,71.0,40.0,22.0,2.0,3.0%,17.9%,20.0%,56.6%,16.9%
+DEIVON SMITH,SCW,24,6-0,175,St. John's,USA,Undrafted,Undrafted,Undrafted,7,62.0,44.0,45.0,-7.0,7.9%,15.9%,21.1%,43.0%,34.4%
+ELIAS RALPH,SCW,23,6-7,211,Pacific,Canada,Undrafted,Undrafted,Undrafted,10,63.0,30.0,7.0,-11.5,4.5%,8.8%,14.8%,48.6%,5.0%
+GRAHAM IKE,SCW,24,6-10,245,Gonzaga,USA,Undrafted,Undrafted,Undrafted,6,130.0,71.0,23.0,9.0,13.7%,24.0%,24.8%,71.5%,18.1%
+JACKSEN MONI,SCW,23,6-10,235,North Dakota State,USA,Undrafted,Undrafted,Undrafted,10,120.0,56.0,20.0,-7.7,3.2%,17.1%,17.4%,61.3%,11.0%
+LJ CRYER,SCW,25,6-0,202,Houston,USA,Undrafted,Undrafted,Undrafted,3,63.0,8.0,15.0,-6.7,0.0%,8.8%,27.6%,67.2%,27.8%
+MALEVY LEONS,SCW,27,6-9,206,Bradley,Netherlands,Undrafted,Undrafted,Undrafted,5,68.0,28.0,11.0,5.8,6.3%,14.1%,18.1%,70.4%,10.3%
+MILES KELLY,SCW,23,6-4,190,Auburn,USA,Undrafted,Undrafted,Undrafted,11,189.0,37.0,24.0,-0.5,2.1%,9.1%,22.2%,60.1%,10.1%
+NICK BOYD,SCW,25,6-3,185,Wisconsin,USA,Undrafted,Undrafted,Undrafted,11,199.0,55.0,57.0,4.9,5.5%,10.9%,21.3%,70.1%,26.4%
+OBI AGBIM,SCW,24,6-3,183,Baylor,USA,Undrafted,Undrafted,Undrafted,6,22.0,10.0,13.0,-19.1,2.2%,9.6%,10.0%,64.7%,20.6%
+TYLER BURTON,SCW,26,6-7,215,Richmond,USA,Undrafted,Undrafted,Undrafted,11,125.0,59.0,23.0,-5.2,3.4%,15.4%,16.8%,57.7%,10.5%
+BRUCE THORNTON,RGV,23,6-0,229,Ohio State,USA,2026,2,31,5,118.0,21.0,23.0,19.0,1.2%,11.0%,26.1%,60.5%,18.1%
+BRYCE HARRIS,RGV,24,6-4,220,Howard,USA,Undrafted,Undrafted,Undrafted,11,62.0,30.0,12.0,-6.0,11.5%,10.7%,21.8%,54.1%,16.2%
+BRYSON TUCKER,RGV,20,6-7,180,Washington,USA,Undrafted,Undrafted,Undrafted,1,0.0,0.0,0.0,-80.0,0.0%,0.0%,33.3%,0.0%,0.0%
+CALEB MCCONNELL,RGV,27,6-7,195,Rutgers,USA,Undrafted,Undrafted,Undrafted,2,12.0,7.0,1.0,15.9,2.3%,16.2%,22.1%,43.2%,5.6%
+CAMERON MATTHEWS,RGV,24,6-7,235,Mississippi State,USA,Undrafted,Undrafted,Undrafted,12,124.0,57.0,36.0,17.2,3.8%,12.9%,15.8%,62.9%,14.8%
+DAJUAN HARRIS,RGV,26,6-2,175,Kansas,USA,Undrafted,Undrafted,Undrafted,11,66.0,20.0,60.0,11.2,1.3%,5.6%,11.3%,52.0%,27.4%
+JADIN BOOTH,RGV,24,6-2,184,Samford,USA,Undrafted,Undrafted,Undrafted,10,101.0,19.0,13.0,4.8,1.3%,8.1%,18.5%,58.7%,9.6%
+JOHN KNIGHT III,RGV,27,6-3,205,None,USA,Undrafted,Undrafted,Undrafted,9,36.0,29.0,16.0,-6.2,8.4%,9.8%,12.5%,56.1%,16.3%
+JULIAN PHILLIPS,RGV,23,6-7,205,Tennessee,USA,2023,2,35,11,253.0,53.0,16.0,8.2,4.9%,9.0%,23.9%,63.3%,6.6%
+KEYLAN BOONE,RGV,26,6-8,200,UNLV,USA,Undrafted,Undrafted,Undrafted,11,41.0,26.0,7.0,-8.0,3.5%,15.2%,17.5%,45.2%,7.9%
+OMER YURTSEVEN,RGV,28,6-11,275,Georgetown,Turkey,Undrafted,Undrafted,Undrafted,12,288.0,111.0,15.0,-1.1,14.8%,17.0%,26.6%,74.1%,7.4%
+QUADIR COPELAND,RGV,23,6-5,214,North Carolina State,USA,Undrafted,Undrafted,Undrafted,12,139.0,60.0,72.0,-3.0,4.0%,11.9%,18.8%,55.0%,24.8%
+STEVIE MITCHELL,RGV,23,6-3,200,Marquette,USA,Undrafted,Undrafted,Undrafted,2,9.0,4.0,4.0,1.7,9.1%,13.3%,30.4%,43.6%,26.7%
+TJ BICKERSTAFF,RGV,25,6-9,220,James Madison,USA,Undrafted,Undrafted,Undrafted,5,20.0,21.0,6.0,16.7,23.3%,12.3%,14.9%,60.5%,12.8%
+TYLER SMITH,RGV,22,6-9,224,None,USA,2024,2,33,11,70.0,47.0,11.0,-0.2,3.7%,14.9%,14.2%,44.8%,6.1%
+BARRY DUNNING,RCR,23,6-6,195,Pittsburgh,USA,Undrafted,Undrafted,Undrafted,7,35.0,7.0,4.0,-7.6,1.1%,6.0%,14.8%,61.5%,6.0%
+BRANDEN CARLSON,RCR,27,7-0,220,Utah,USA,Undrafted,Undrafted,Undrafted,1,24.0,11.0,3.0,1.6,16.0%,26.9%,22.5%,89.3%,17.6%
+CALEB HOUSTAN,RCR,23,6-8,223,Michigan,Canada,2022,2,32,11,249.0,60.0,28.0,-4.6,2.1%,12.9%,21.6%,69.0%,10.5%
+CHRIS YOUNGBLOOD,RCR,24,6-4,222,Alabama,USA,Undrafted,Undrafted,Undrafted,2,43.0,6.0,4.0,8.4,0.0%,10.7%,30.5%,64.1%,13.8%
+HYUNJUNG LEE,RCR,26,6-7,210,Davidson,South Korea,Undrafted,Undrafted,Undrafted,11,156.0,83.0,26.0,6.8,4.8%,17.5%,14.3%,71.2%,9.3%
+JAMES KARNIK,RCR,28,6-9,250,Boston College,Canada,Undrafted,Undrafted,Undrafted,10,108.0,58.0,6.0,4.8,13.2%,15.3%,16.6%,79.1%,4.2%
+JAYLEN MARTIN,RCR,22,6-6,216,None,USA,Undrafted,Undrafted,Undrafted,9,164.0,36.0,37.0,-3.9,1.8%,10.0%,21.0%,67.3%,18.7%
+JAYSON KENT,RCR,24,6-8,215,Texas,USA,Undrafted,Undrafted,Undrafted,2,25.0,8.0,3.0,-15.3,3.2%,13.6%,18.2%,52.3%,7.9%
+JOHN TONJE,RCR,25,6-4,218,Wisconsin,USA,2025,2,53,4,76.0,18.0,13.0,-2.0,4.6%,9.1%,26.9%,56.6%,15.5%
+MARK ARMSTRONG,RCR,22,6-2,180,Villanova,USA,Undrafted,Undrafted,Undrafted,7,64.0,4.0,19.0,-2.1,0.8%,2.2%,26.6%,46.6%,22.9%
+MARK SEARS,RCR,24,6-0,185,Alabama,USA,Undrafted,Undrafted,Undrafted,11,229.0,45.0,97.0,-4.0,3.1%,8.9%,23.7%,71.1%,40.1%
+SAMSON JOHNSON,RCR,24,6-10,224,Connecticut,Togo,Undrafted,Undrafted,Undrafted,11,97.0,67.0,9.0,-3.7,8.5%,14.4%,11.5%,74.8%,4.5%
+TERRY ANDERSON,RCR,24,6-5,202,High Point,USA,Undrafted,Undrafted,Undrafted,11,74.0,46.0,20.0,2.6,7.2%,10.5%,15.9%,51.4%,11.7%
+AJ HOGGARD,RAP,26,6-3,220,Vanderbilt,USA,Undrafted,Undrafted,Undrafted,12,135.0,25.0,57.0,-4.1,1.5%,7.2%,23.3%,60.3%,33.5%
+ANDRE JACKSON JR.,RAP,25,6-6,209,Connecticut,USA,2023,2,36,2,6.0,3.0,2.0,48.2,0.0%,11.1%,14.3%,60.0%,8.0%
+JADEN BRADLEY,RAP,23,6-3,200,Arizona,USA,2026,2,50,4,53.0,25.0,18.0,-0.6,3.3%,16.7%,20.1%,57.8%,20.5%
+JAMARION SHARP,RAP,25,7-5,235,Mississippi,USA,Undrafted,Undrafted,Undrafted,12,96.0,85.0,9.0,1.0,13.0%,14.1%,12.2%,72.2%,4.4%
+JASMAN SANGHA,RAP,27,6-8,228,Canisius,Canada,Undrafted,Undrafted,Undrafted,1,0.0,1.0,0.0,13.4,11.1%,0.0%,10.0%,0.0%,0.0%
+KEVIN MCCULLAR JR.,RAP,25,6-6,210,Kansas,USA,2024,2,56,9,94.0,48.0,38.0,-2.1,4.2%,14.0%,20.0%,48.0%,19.3%
+MALACHI SMITH,RAP,27,6-4,205,Gonzaga,USA,Undrafted,Undrafted,Undrafted,8,157.0,55.0,34.0,1.4,7.7%,13.1%,23.4%,61.2%,20.1%
+MARKELLE FULTZ,RAP,28,6-4,209,Washington,USA,2017,1,1,4,57.0,10.0,24.0,11.4,3.1%,5.6%,23.2%,58.6%,34.8%
+NATE BITTLE,RAP,23,7-0,215,Oregon,USA,Undrafted,Undrafted,Undrafted,4,57.0,30.0,3.0,-0.7,8.2%,22.0%,21.9%,68.6%,4.1%
+NIMARI BURNETT,RAP,24,6-5,195,Michigan,USA,Undrafted,Undrafted,Undrafted,12,154.0,64.0,28.0,5.8,3.4%,12.7%,18.3%,55.6%,10.9%
+OLUMIDE ADELODUN,RAP,23,6-5,215,Niagara,Canada,Undrafted,Undrafted,Undrafted,7,30.0,14.0,2.0,-21.2,3.3%,13.4%,15.8%,51.2%,4.0%
+TREY JEMISON III,RAP,27,6-10,270,Alabama-Birmingham,USA,Undrafted,Undrafted,Undrafted,1,6.0,4.0,4.0,31.3,0.0%,23.5%,13.9%,77.3%,25.0%
+TYREKE KEY,RAP,28,6-1,207,Tennessee,USA,Undrafted,Undrafted,Undrafted,10,278.0,47.0,34.0,6.4,3.6%,8.4%,23.0%,73.4%,14.3%
+TYSON DEGENHART,RAP,24,6-8,235,Boise State,USA,Undrafted,Undrafted,Undrafted,12,197.0,57.0,23.0,0.1,4.4%,10.3%,18.3%,67.5%,9.5%
+ACE BALDWIN,OSC,25,6-1,190,Penn State,USA,Undrafted,Undrafted,Undrafted,3,15.0,4.0,10.0,9.4,1.4%,4.6%,13.3%,41.9%,19.2%
+ALEX MORALES,OSC,29,6-6,195,Wagner,USA,Undrafted,Undrafted,Undrafted,2,32.0,21.0,8.0,11.1,13.8%,17.6%,22.8%,50.4%,15.4%
+AU'DIESE TONEY,OSC,27,6-6,205,Arkansas,USA,Undrafted,Undrafted,Undrafted,10,91.0,43.0,9.0,4.8,5.0%,9.2%,15.0%,53.6%,4.6%
+CAM CARTER,OSC,23,6-3,190,Louisiana State,USA,Undrafted,Undrafted,Undrafted,6,68.0,23.0,16.0,18.3,6.4%,8.8%,18.5%,61.4%,15.8%
+COLIN CASTLETON,OSC,26,6-11,250,Florida,USA,Undrafted,Undrafted,Undrafted,6,92.0,64.0,14.0,4.3,9.9%,21.2%,20.7%,62.7%,10.9%
+"EMMITT MATTHEWS, JR.",OSC,27,6-7,215,West Virginia,USA,Undrafted,Undrafted,Undrafted,4,23.0,4.0,0.0,-7.4,5.6%,2.3%,18.7%,51.5%,0.0%
+JD DAVISON,OSC,24,6-1,195,Alabama,USA,2022,2,53,11,239.0,47.0,69.0,6.3,3.7%,8.1%,25.8%,61.7%,30.8%
+JARRON CUMBERLAND,OSC,29,6-5,205,Cincinnati,USA,Undrafted,Undrafted,Undrafted,10,66.0,47.0,17.0,1.3,5.9%,13.8%,12.9%,54.6%,12.0%
+JOHNELL DAVIS,OSC,25,6-4,203,Florida Atlantic,USA,Undrafted,Undrafted,Undrafted,11,73.0,39.0,27.0,-8.7,3.8%,12.4%,20.2%,47.0%,22.3%
+JORDAN MINOR,OSC,26,6-8,240,Virginia,USA,Undrafted,Undrafted,Undrafted,8,16.0,27.0,1.0,9.7,10.2%,15.8%,11.5%,38.5%,1.7%
+KASEAN PRYOR,OSC,25,6-10,228,Louisville,USA,Undrafted,Undrafted,Undrafted,5,24.0,29.0,3.0,14.1,7.9%,30.7%,15.7%,61.1%,7.7%
+MALAKI BRANHAM,OSC,23,6-5,180,Ohio State,USA,2022,1,20,10,230.0,53.0,23.0,5.4,3.1%,13.4%,27.9%,63.7%,13.3%
+MIKE SHARAVJAMTS,OSC,24,6-8,180,Dayton,Mongolia,Undrafted,Undrafted,Undrafted,7,56.0,16.0,11.0,12.4,3.0%,6.1%,12.0%,64.8%,10.3%
+RICKY COUNCIL IV,OSC,25,6-6,207,Arkansas,USA,Undrafted,Undrafted,Undrafted,11,124.0,46.0,20.0,4.3,4.3%,10.8%,17.8%,55.2%,11.0%
+ANDREW HOLIFIELD,OKL,22,6-10,185,Lamar,USA,Undrafted,Undrafted,Undrafted,12,97.0,77.0,13.0,-2.8,9.5%,12.4%,14.2%,52.4%,5.9%
+ANTHONY PRITCHARD,OKL,23,6-2,185,Central Michigan,USA,Undrafted,Undrafted,Undrafted,12,125.0,60.0,53.0,-6.1,2.7%,11.6%,18.8%,50.7%,24.2%
+BROOKS BARNHIZER,OKL,24,6-5,230,Northwestern,USA,2025,2,44,2,41.0,17.0,12.0,0.0,5.1%,19.4%,27.3%,65.7%,34.3%
+BUDDY BOEHEIM,OKL,27,6-5,205,Syracuse,USA,Undrafted,Undrafted,Undrafted,9,58.0,27.0,14.0,-13.2,1.3%,11.1%,14.1%,43.8%,11.5%
+CHRISTOPH TILLY,OKL,23,7-0,239,Ohio State,Germany,Undrafted,Undrafted,Undrafted,11,123.0,83.0,18.0,-10.0,8.0%,20.5%,17.4%,69.4%,12.9%
+DARIQ WHITEHEAD,OKL,22,6-6,220,Duke,USA,2023,1,22,11,98.0,31.0,9.0,-19.3,0.8%,11.7%,22.0%,46.2%,7.0%
+JAEHSHON THOMAS,OKL,23,6-3,185,Drake,USA,Undrafted,Undrafted,Undrafted,10,28.0,13.0,9.0,-15.2,4.5%,11.3%,24.0%,39.8%,18.8%
+JOSH DIX,OKL,22,6-5,210,Creighton,USA,Undrafted,Undrafted,Undrafted,3,48.0,14.0,13.0,32.9,3.4%,9.8%,17.6%,67.7%,18.3%
+KAMERON WARRENS,OKL,26,6-5,205,None,USA,Undrafted,Undrafted,Undrafted,10,74.0,55.0,17.0,-16.9,5.8%,14.6%,16.0%,52.2%,12.5%
+NATE JOHNSON,OKL,23,6-3,215,Kansas State,USA,Undrafted,Undrafted,Undrafted,11,60.0,30.0,11.0,-12.9,3.8%,10.6%,15.9%,48.1%,10.0%
+NIKOLA TOPIĆ,OKL,21,6-6,200,None,Serbia,2024,1,12,2,18.0,2.0,5.0,-25.1,8.0%,0.0%,27.6%,58.7%,31.3%
+NIQUE CLIFFORD,OKL,24,6-5,210,Colorado State,USA,2025,1,24,2,50.0,16.0,3.0,13.8,6.3%,16.7%,27.4%,65.2%,8.1%
+ROBERT MCCRAY V,OKL,24,6-4,188,Florida State,USA,Undrafted,Undrafted,Undrafted,12,150.0,36.0,56.0,-14.3,2.3%,8.3%,26.0%,51.4%,29.5%
+YUSUF MOHAMED,OKL,28,6-10,220,"Westminster, Pa.",USA,Undrafted,Undrafted,Undrafted,3,8.0,3.0,0.0,-38.7,0.0%,25.0%,27.6%,50.8%,0.0%
+ZHAIRE SMITH,OKL,27,6-4,205,Texas Tech,USA,2018,1,16,12,161.0,32.0,24.0,-6.1,4.0%,4.5%,19.0%,61.3%,11.7%
+BRADEN SMITH,NOB,23,5-11,170,Purdue,USA,2026,2,38,1,12.0,4.0,14.0,-24.2,0.0%,13.8%,11.5%,76.1%,40.0%
+CAMERON HILDRETH,NOB,24,6-4,195,Wake Forest,United Kingdo...,Undrafted,Undrafted,Undrafted,13,352.0,61.0,41.0,3.3,2.5%,10.5%,28.2%,65.6%,14.3%
+CONOR ENRIGHT,NOB,24,6-1,180,Indiana,USA,Undrafted,Undrafted,Undrafted,4,11.0,5.0,11.0,7.3,4.3%,2.7%,8.4%,48.1%,16.9%
+JALEN SLAWSON,NOB,27,6-7,215,Furman,USA,2023,2,54,1,21.0,7.0,3.0,33.3,3.6%,17.1%,22.7%,72.7%,15.8%
+JALEN WARLEY,NOB,23,6-7,204,Gonzaga,USA,Undrafted,Undrafted,Undrafted,12,43.0,25.0,29.0,-8.5,4.0%,8.0%,10.9%,48.9%,18.4%
+JOHNNY FURPHY,NOB,22,6-8,200,Kansas,Australia,2024,2,35,2,21.0,8.0,4.0,38.5,0.0%,16.0%,13.8%,84.4%,12.9%
+KEBA KEITA,NOB,23,6-8,235,Brigham Young,Mali,Undrafted,Undrafted,Undrafted,12,154.0,144.0,10.0,0.1,15.8%,22.4%,16.0%,63.8%,3.7%
+KOBE BROWN,NOB,26,6-7,250,Missouri,USA,2023,1,30,5,80.0,32.0,17.0,7.2,4.1%,15.1%,21.4%,54.5%,14.7%
+KOWACIE REEVES JR.,NOB,23,6-7,204,Georgia Tech,USA,Undrafted,Undrafted,Undrafted,13,195.0,31.0,15.0,-4.6,2.0%,5.5%,17.6%,59.6%,5.0%
+M.J. IRALDI,NOB,25,6-6,190,Nova Southeastern,USA,Undrafted,Undrafted,Undrafted,13,174.0,68.0,44.0,0.2,3.9%,15.7%,21.3%,61.5%,19.0%
+MALEECK HARDEN-HAYES,NOB,25,6-7,200,North Carolina-Wilmington,USA,Undrafted,Undrafted,Undrafted,8,31.0,32.0,7.0,-15.8,7.9%,13.4%,11.4%,44.9%,7.2%
+RJ FELTON,NOB,24,6-3,200,East Carolina,USA,Undrafted,Undrafted,Undrafted,13,107.0,51.0,9.0,13.1,5.2%,12.5%,16.1%,55.9%,4.5%
+RIENK MAST,NOB,25,6-9,248,Nebraska,Netherlands,Undrafted,Undrafted,Undrafted,13,192.0,122.0,32.0,7.4,8.0%,18.4%,18.1%,54.9%,9.2%
+WADE TAYLOR IV,NOB,23,6-0,180,Texas A&M,USA,Undrafted,Undrafted,Undrafted,13,274.0,48.0,95.0,6.7,1.1%,9.8%,23.9%,63.7%,29.2%
+AGAPY DE MELO SANTOS,MXC,23,6-9,209,None,Brazil,Undrafted,Undrafted,Undrafted,12,80.0,80.0,7.0,7.3,14.9%,14.3%,13.9%,58.9%,4.7%
+CHAD BAKER-MAZARA,MXC,26,6-7,180,USC,Dominican Rep...,Undrafted,Undrafted,Undrafted,6,91.0,23.0,8.0,1.4,1.5%,14.0%,25.5%,62.4%,10.7%
+DANIEL RIVERA,MXC,24,6-7,215,Alabama-Birmingham,USA,Undrafted,Undrafted,Undrafted,10,78.0,51.0,11.0,-13.5,7.9%,14.8%,17.3%,54.1%,8.2%
+DAVID SLOAN,MXC,27,6-0,180,East Tennessee State,USA,Undrafted,Undrafted,Undrafted,12,145.0,37.0,51.0,-7.9,3.3%,8.3%,22.0%,54.4%,26.3%
+ESTEBAN EZEQUIEL ROACHO AMADOR,MXC,24,6-5,193,None,Mexico,Undrafted,Undrafted,Undrafted,4,7.0,2.0,0.0,3.6,5.3%,9.1%,17.1%,64.3%,0.0%
+JAMES BOUKNIGHT,MXC,26,6-4,190,Connecticut,USA,2021,1,11,5,42.0,14.0,8.0,-3.5,2.7%,9.6%,20.0%,51.4%,12.7%
+JUAN REYNA,MXC,24,6-3,200,Santa Clara,,Undrafted,Undrafted,Undrafted,5,41.0,12.0,7.0,-19.7,2.8%,7.6%,13.5%,64.3%,11.9%
+LUKE MARTINEZ,MXC,36,6-4,190,Wyoming,USA,Undrafted,Undrafted,Undrafted,12,82.0,42.0,21.0,-2.9,3.6%,16.3%,16.9%,53.2%,15.4%
+MANNY CAMPER,MXC,27,6-7,205,Siena,USA,Undrafted,Undrafted,Undrafted,2,2.0,10.0,2.0,-27.0,2.5%,30.0%,14.0%,10.7%,10.0%
+QUINN DENKER,MXC,24,6-3,189,Northern Colorado,USA,Undrafted,Undrafted,Undrafted,12,70.0,43.0,30.0,-11.8,3.8%,10.5%,16.9%,41.9%,19.1%
+RUBEN NEMBHARD JR.,MXC,27,6-4,200,TCU,USA,Undrafted,Undrafted,Undrafted,2,36.0,6.0,1.0,-29.6,1.8%,10.2%,29.5%,60.7%,4.5%
+TAE DOZIER,MXC,23,6-5,169,Northern Kentucky,USA,Undrafted,Undrafted,Undrafted,9,4.0,8.0,6.0,-27.9,5.1%,3.8%,12.2%,11.1%,15.0%
+"TERRI MILLER, JR.",MXC,24,6-8,248,Portland State,USA,Undrafted,Undrafted,Undrafted,11,67.0,37.0,14.0,-7.3,4.7%,16.8%,19.4%,52.3%,14.4%
+TOMAS CHAPERO,MXC,25,6-11,-,None,Argentina,Undrafted,Undrafted,Undrafted,12,60.0,49.0,11.0,-18.2,5.7%,10.2%,10.5%,54.9%,5.9%
+ZEKE MAYO,MXC,23,6-4,185,Kansas,USA,Undrafted,Undrafted,Undrafted,12,256.0,52.0,24.0,-16.4,1.9%,11.4%,27.2%,59.9%,13.2%
+AMARI WILLIAMS,MNE,24,6-11,269,Kentucky,United Kingdo...,2025,2,46,8,126.0,82.0,37.0,4.7,8.5%,23.3%,18.3%,70.8%,21.6%
+CALEB GRILL,MNE,26,6-3,205,Missouri,USA,Undrafted,Undrafted,Undrafted,12,128.0,35.0,19.0,14.6,3.2%,9.3%,16.8%,57.0%,9.1%
+CHRIS CENAC JR.,MNE,19,6-11,240,Houston,USA,2026,1,27,4,55.0,39.0,8.0,22.9,12.0%,23.3%,26.1%,49.0%,9.9%
+D'ANDRE DAVIS,MNE,25,6-6,215,Mississippi,USA,Undrafted,Undrafted,Undrafted,5,20.0,10.0,2.0,9.7,4.8%,9.8%,15.5%,43.1%,3.7%
+DEVIN CARTER,MNE,24,6-2,199,Providence,USA,2024,1,13,8,134.0,32.0,40.0,6.5,2.5%,11.4%,28.4%,53.8%,28.8%
+DILLON MITCHELL,MNE,23,6-6,200,St. John's,USA,2026,2,40,11,151.0,59.0,27.0,1.5,3.7%,14.1%,20.6%,59.5%,12.8%
+GABE MCGLOTHAN,MNE,27,6-6,235,Grand Canyon,USA,Undrafted,Undrafted,Undrafted,12,180.0,87.0,14.0,4.9,9.9%,16.2%,21.6%,59.3%,6.9%
+HANK MORGAN,MNE,24,6-5,200,Hamilton,USA,Undrafted,Undrafted,Undrafted,11,61.0,31.0,9.0,-3.3,7.2%,11.3%,12.0%,65.1%,7.9%
+HAYDEN GRAY,MNE,23,6-4,190,California-San Diego,USA,Undrafted,Undrafted,Undrafted,12,125.0,35.0,47.0,2.1,2.8%,7.7%,17.8%,53.3%,19.3%
+JOSH ROBERTS,MNE,27,6-9,220,Manhattan,USA,Undrafted,Undrafted,Undrafted,2,0.0,3.0,1.0,10.0,23.1%,0.0%,12.0%,0.0%,12.5%
+LOGAN JOHNSON,MNE,27,6-2,180,St. Mary's,USA,Undrafted,Undrafted,Undrafted,8,16.0,15.0,29.0,13.0,7.4%,6.8%,16.3%,25.9%,34.5%
+MILOS UZAN,MNE,23,6-3,175,Houston,USA,Undrafted,Undrafted,Undrafted,8,121.0,25.0,39.0,7.7,1.8%,9.2%,21.5%,66.8%,25.5%
+STEVEN JAMERSON,MNE,22,6-10,223,UCLA,USA,Undrafted,Undrafted,Undrafted,9,53.0,43.0,10.0,4.6,12.7%,18.8%,13.5%,72.6%,10.8%
+TUCKER DEVRIES,MNE,24,6-7,215,Indiana,USA,Undrafted,Undrafted,Undrafted,12,182.0,56.0,25.0,4.2,3.8%,11.3%,18.6%,60.6%,10.5%
+BRENDAN HAUSEN,MHU,22,6-4,220,Iowa,USA,Undrafted,Undrafted,Undrafted,12,170.0,27.0,31.0,-0.7,0.9%,7.0%,17.4%,64.2%,13.5%
+CAMERON PARKER,MHU,27,6-3,180,Portland State,USA,Undrafted,Undrafted,Undrafted,7,29.0,10.0,22.0,-16.5,2.5%,9.6%,16.3%,65.7%,33.8%
+ERIC DIXON,MHU,25,6-7,260,Villanova,USA,Undrafted,Undrafted,Undrafted,12,253.0,62.0,30.0,-13.0,5.2%,12.9%,29.2%,65.9%,15.6%
+JADEN BROWNELL,MHU,24,6-9,228,USC,USA,Undrafted,Undrafted,Undrafted,2,0.0,0.0,0.0,1.3,0.0%,0.0%,17.6%,0.0%,0.0%
+JAHMAI MASHACK,MHU,24,6-4,203,Tennessee,USA,2025,2,59,3,51.0,11.0,6.0,-2.8,3.4%,9.9%,24.4%,63.1%,13.0%
+JORDAN BOWDEN,MHU,29,6-5,193,Tennessee,USA,Undrafted,Undrafted,Undrafted,11,86.0,36.0,23.0,-9.4,2.8%,12.6%,14.4%,53.7%,12.8%
+KARIM LÓPEZ,MHU,19,6-8,210,None,Mexico,2026,1,21,8,133.0,70.0,25.0,0.8,8.2%,19.0%,25.0%,59.1%,16.7%
+KHAMARI MCGRIFF,MHU,23,6-9,228,Kansas State,USA,Undrafted,Undrafted,Undrafted,11,69.0,35.0,3.0,-11.3,7.9%,9.0%,12.4%,64.2%,2.4%
+KIRA LEWIS JR.,MHU,25,6-1,170,Alabama,USA,2020,1,13,8,56.0,19.0,17.0,-8.8,4.9%,9.0%,19.2%,49.7%,19.1%
+LANCE TERRY,MHU,25,6-2,180,Georgia Tech,USA,Undrafted,Undrafted,Undrafted,7,44.0,10.0,4.0,-14.2,2.7%,6.9%,15.5%,66.0%,6.3%
+LAWSON LOVERING,MHU,23,7-0,235,Utah,USA,Undrafted,Undrafted,Undrafted,6,40.0,26.0,9.0,-21.7,5.6%,13.6%,13.7%,65.0%,12.5%
+MALIK WHITAKER,MHU,26,6-6,195,Fort Lewis,USA,Undrafted,Undrafted,Undrafted,7,55.0,18.0,4.0,-7.0,6.0%,14.1%,22.2%,67.3%,6.7%
+WARITH ALATISHE,MHU,26,6-7,200,Oregon State,USA,Undrafted,Undrafted,Undrafted,12,84.0,64.0,7.0,13.7,14.5%,18.4%,15.0%,66.2%,5.0%
+YURI COLLINS,MHU,25,6-0,190,St. Louis,USA,Undrafted,Undrafted,Undrafted,9,87.0,34.0,74.0,-2.3,2.4%,11.2%,20.1%,49.8%,44.8%
+ZACH CLEVELAND,MHU,22,6-7,220,Liberty,USA,Undrafted,Undrafted,Undrafted,12,122.0,66.0,53.0,-5.1,4.4%,14.4%,16.6%,59.5%,23.5%
+BASHEER JIHAD,MCC,22,6-9,220,Arizona State,USA,Undrafted,Undrafted,Undrafted,7,92.0,30.0,9.0,-6.5,6.7%,17.6%,29.7%,70.3%,14.8%
+BRANDON MUNTU,MCC,25,6-4,206,Tennessee Tech,Canada,Undrafted,Undrafted,Undrafted,4,9.0,5.0,2.0,0.1,6.2%,1.9%,15.2%,24.6%,4.3%
+BRANDON NOEL,MCC,24,6-8,240,Ohio State,USA,Undrafted,Undrafted,Undrafted,1,7.0,3.0,0.0,-24.3,6.7%,20.0%,17.9%,50.0%,0.0%
+BRICE WILLIAMS,MCC,25,6-5,214,Nebraska,USA,Undrafted,Undrafted,Undrafted,6,107.0,16.0,12.0,-8.5,2.5%,5.7%,23.1%,61.6%,11.1%
+BRYSON WARREN,MCC,22,6-3,191,None,USA,Undrafted,Undrafted,Undrafted,10,115.0,26.0,51.0,-8.8,1.6%,7.3%,17.7%,52.0%,26.4%
+CALEB STONE-CARRAWELL,MCC,26,6-7,220,Loyola-Marymount,USA,Undrafted,Undrafted,Undrafted,11,65.0,17.0,9.0,-1.6,0.0%,7.6%,14.1%,54.4%,6.2%
+CARTER WHITT,MCC,24,6-3,190,Belmont,USA,Undrafted,Undrafted,Undrafted,4,17.0,13.0,16.0,22.6,0.0%,19.1%,17.6%,45.0%,28.1%
+CHAZ LANIER,MCC,24,6-4,206,Tennessee,USA,2025,2,37,3,55.0,8.0,7.0,1.3,2.0%,5.6%,20.3%,60.3%,12.3%
+DAWSON GARCIA,MCC,25,6-9,235,Marquette,USA,Undrafted,Undrafted,Undrafted,10,162.0,83.0,21.0,-7.9,4.9%,19.4%,21.0%,57.6%,10.4%
+DRAKE ALLEN,MCC,25,6-5,204,Utah State,USA,Undrafted,Undrafted,Undrafted,10,154.0,41.0,71.0,-6.1,3.4%,8.0%,20.9%,58.9%,34.6%
+EBUKA OKORIE,MCC,19,6-2,185,Stanford,Nigeria,2026,1,17,1,0.0,0.0,0.0,-45.8,0.0%,0.0%,16.7%,0.0%,0.0%
+ISAAC JONES,MCC,26,6-8,245,Washington State,USA,Undrafted,Undrafted,Undrafted,2,42.0,26.0,8.0,17.1,8.8%,24.4%,24.1%,57.0%,14.5%
+JORDAN RILEY,MCC,23,6-4,200,East Carolina,USA,Undrafted,Undrafted,Undrafted,3,34.0,23.0,7.0,16.5,11.3%,18.2%,26.3%,43.1%,14.6%
+KEENAN FITZMORRIS,MCC,27,7-0,248,Northwestern,USA,Undrafted,Undrafted,Undrafted,7,28.0,16.0,2.0,-4.5,8.4%,6.5%,9.4%,71.7%,2.7%
+PIERRE BROOKS II,MCC,23,6-6,225,Butler,USA,Undrafted,Undrafted,Undrafted,9,63.0,23.0,10.0,-10.3,4.5%,6.3%,17.4%,47.0%,9.0%
+ROMEO WEEMS,MCC,25,6-7,215,DePaul,USA,Undrafted,Undrafted,Undrafted,11,100.0,63.0,12.0,2.4,4.9%,13.9%,12.9%,61.2%,5.4%
+UGONNA ONYENSO,MCC,22,6-11,225,Virginia,Nigeria,2026,2,53,8,79.0,53.0,6.0,-11.8,10.0%,16.6%,15.9%,60.6%,5.7%
+AJ JOHNSON,LTN,22,6-6,175,None,USA,2024,1,23,7,92.0,22.0,30.0,-3.7,0.4%,9.9%,21.3%,53.9%,23.4%
+AZIZ BANDAOGO,LTN,25,7-0,235,Cincinnati,Senegal,Undrafted,Undrafted,Undrafted,8,47.0,53.0,3.0,-1.3,11.7%,22.4%,11.5%,76.7%,3.3%
+CHRIS BELL,LTN,23,6-7,195,California,USA,Undrafted,Undrafted,Undrafted,8,20.0,2.0,2.0,-41.1,0.0%,2.4%,11.3%,50.3%,3.9%
+CHRISTIAN SHUMATE,LTN,24,6-6,213,McNeese State,USA,Undrafted,Undrafted,Undrafted,12,74.0,53.0,11.0,-10.5,7.0%,12.5%,12.9%,59.1%,6.3%
+"DOMINIQUE DANIELS, JR.",LTN,24,5-10,180,California Baptist,USA,Undrafted,Undrafted,Undrafted,11,101.0,10.0,37.0,-2.1,2.2%,1.4%,18.5%,50.4%,19.6%
+ETHAN TAYLOR,LTN,24,6-5,205,Air Force,USA,Undrafted,Undrafted,Undrafted,9,31.0,6.0,6.0,-5.3,1.0%,4.0%,13.4%,53.7%,7.2%
+HUNTER DICKINSON,LTN,26,7-1,255,Kansas,USA,Undrafted,Undrafted,Undrafted,6,85.0,45.0,18.0,2.6,5.8%,19.7%,17.5%,76.4%,17.0%
+JALON MOORE,LTN,23,6-8,211,Oklahoma,USA,Undrafted,Undrafted,Undrafted,1,10.0,6.0,1.0,18.3,12.0%,13.6%,23.1%,43.7%,10.0%
+JARON PIERRE JR.,LTN,24,6-6,206,Southern Methodist,USA,2026,2,58,8,145.0,23.0,32.0,-3.8,1.0%,6.6%,24.8%,53.6%,18.7%
+JOHNNY O'NEIL,LTN,24,6-10,220,Santa Clara,USA,Undrafted,Undrafted,Undrafted,12,188.0,69.0,24.0,-1.3,5.9%,11.9%,18.6%,66.3%,9.4%
+JULIAN REESE,LTN,23,6-11,230,Maryland,USA,Undrafted,Undrafted,Undrafted,5,71.0,54.0,4.0,4.9,19.4%,19.1%,19.9%,65.0%,4.8%
+KEVION NOLAN,LTN,27,6-2,180,Jacksonville,USA,Undrafted,Undrafted,Undrafted,1,0.0,1.0,3.0,-34.1,0.0%,6.7%,15.4%,0.0%,37.5%
+MALIK DIA,LTN,22,6-9,256,Mississippi,USA,Undrafted,Undrafted,Undrafted,11,234.0,98.0,17.0,-5.3,6.6%,19.5%,28.5%,57.3%,8.2%
+MARKQUIS NOWELL,LTN,26,5-7,160,Kansas State,USA,Undrafted,Undrafted,Undrafted,5,66.0,12.0,47.0,9.7,0.7%,6.5%,19.7%,61.0%,36.2%
+"SHAWN JONES, JR.",LTN,23,6-0,169,Allen,USA,Undrafted,Undrafted,Undrafted,2,2.0,1.0,0.0,-23.1,0.0%,7.7%,17.2%,50.0%,0.0%
+SOLOMON WASHINGTON,LTN,23,6-7,225,Maryland,USA,Undrafted,Undrafted,Undrafted,7,24.0,29.0,7.0,-20.8,5.7%,17.4%,10.7%,45.0%,9.6%
+AARON SCOTT,LIN,23,6-7,200,St. John's,USA,Undrafted,Undrafted,Undrafted,8,25.0,20.0,6.0,-2.3,7.7%,8.6%,13.7%,37.0%,6.7%
+BEN HUMRICHOUS,LIN,24,6-9,224,Illinois,USA,Undrafted,Undrafted,Undrafted,10,67.0,28.0,10.0,12.9,3.8%,11.4%,14.0%,65.3%,7.8%
+BEN SARAF,LIN,20,6-5,212,None,Israel,2025,1,26,10,153.0,35.0,83.0,4.4,1.2%,10.2%,23.6%,54.5%,41.3%
+CHANEY JOHNSON,LIN,24,6-7,235,Auburn,USA,Undrafted,Undrafted,Undrafted,3,55.0,16.0,8.0,-9.2,3.3%,17.6%,26.9%,63.2%,20.0%
+DJ RODMAN,LIN,25,6-6,216,Southern California,USA,Undrafted,Undrafted,Undrafted,6,39.0,26.0,2.0,27.6,10.3%,15.0%,15.5%,69.1%,2.7%
+DAIN DAINJA,LIN,24,6-9,255,Memphis,USA,Undrafted,Undrafted,Undrafted,12,193.0,83.0,12.0,4.7,10.1%,18.9%,25.4%,71.8%,7.1%
+DION BROWN,LIN,23,6-3,180,St. Louis,USA,Undrafted,Undrafted,Undrafted,11,138.0,38.0,21.0,8.5,4.0%,9.0%,20.5%,60.7%,12.4%
+DRAKE POWELL,LIN,21,6-6,212,North Carolina,USA,2025,1,22,9,106.0,30.0,30.0,-10.6,1.9%,9.1%,15.8%,64.8%,18.0%
+"DWIGHT MURRAY, JR.",LIN,26,6-0,180,Rider,USA,Undrafted,Undrafted,Undrafted,12,75.0,25.0,44.0,2.5,3.3%,6.7%,16.3%,51.6%,26.2%
+GRANT NELSON,LIN,24,6-10,240,Alabama,USA,Undrafted,Undrafted,Undrafted,4,67.0,47.0,10.0,11.9,16.7%,27.3%,24.7%,65.0%,14.5%
+ISAIAH WONG,LIN,25,6-3,185,Miami,USA,2023,2,55,10,107.0,29.0,34.0,0.9,2.5%,8.4%,18.0%,56.3%,18.5%
+JONATHAN PIERRE,LIN,23,6-9,210,Belmont,USA,Undrafted,Undrafted,Undrafted,5,19.0,12.0,7.0,18.1,2.7%,15.9%,20.5%,33.4%,14.0%
+JORDAN DINGLE,LIN,26,6-3,190,St. John's,USA,Undrafted,Undrafted,Undrafted,1,7.0,3.0,3.0,20.0,4.5%,18.2%,23.1%,38.9%,30.0%
+JOSHUA JEFFERSON,LIN,23,6-8,250,Iowa State,USA,2026,1,28,11,151.0,70.0,38.0,-3.4,4.8%,16.1%,20.3%,57.9%,18.4%
+NICK PRINGLE,LIN,25,6-10,228,Arkansas,USA,Undrafted,Undrafted,Undrafted,6,34.0,28.0,2.0,-9.6,5.5%,19.3%,13.2%,70.2%,2.9%
+TYLER BILODEAU,LIN,22,6-8,230,UCLA,USA,2026,2,43,9,113.0,56.0,15.0,0.4,6.5%,16.1%,18.8%,59.9%,9.3%
+ALEJANDRO RAMA,IWA,26,6-1,180,South Dakota School of Mines and Technology,USA,Undrafted,Undrafted,Undrafted,7,14.0,13.0,9.0,-4.0,5.0%,9.4%,13.3%,29.2%,14.3%
+CAMERON MARTIN,IWA,28,6-9,230,Boise State,USA,Undrafted,Undrafted,Undrafted,9,63.0,42.0,16.0,-10.9,8.6%,16.6%,14.0%,65.4%,15.0%
+ENRIQUE FREEMAN,IWA,26,6-7,220,Akron,USA,2024,2,50,9,111.0,69.0,28.0,3.1,7.0%,15.3%,14.3%,61.4%,12.6%
+ISAIAH EVANS,IWA,21,6-6,175,Duke,USA,2026,2,33,3,38.0,17.0,5.0,-15.5,3.0%,17.1%,23.4%,44.9%,8.8%
+JALEN CRUTCHER,IWA,27,6-1,175,Dayton,USA,Undrafted,Undrafted,Undrafted,9,132.0,18.0,63.0,-10.8,1.2%,5.0%,18.0%,61.8%,28.5%
+JOHNI BROOME,IWA,24,6-9,244,Auburn,USA,2025,2,35,3,56.0,32.0,10.0,20.9,20.5%,21.3%,27.7%,64.0%,14.9%
+JORDAN DERKACK,IWA,23,6-5,220,University of Dayton,USA,Undrafted,Undrafted,Undrafted,4,15.0,14.0,3.0,-8.7,10.9%,20.5%,20.0%,46.6%,11.1%
+JORDAN JOHNSON,IWA,31,5-11,175,UNLV,USA,Undrafted,Undrafted,Undrafted,11,86.0,26.0,75.0,-6.2,1.6%,7.4%,14.9%,52.1%,34.4%
+JULES BERNARD,IWA,26,6-6,210,UCLA,USA,Undrafted,Undrafted,Undrafted,11,181.0,49.0,45.0,-5.1,2.5%,13.7%,25.4%,58.4%,21.6%
+KJ MARTIN,IWA,25,6-6,215,None,USA,2020,2,52,10,191.0,59.0,20.0,-11.8,5.4%,13.8%,20.2%,70.0%,10.0%
+NATE SANTOS,IWA,25,6-7,215,Dayton,Puerto Rico,Undrafted,Undrafted,Undrafted,11,159.0,44.0,18.0,-11.1,3.6%,11.2%,22.4%,57.6%,9.4%
+PAYTON SANDFORT,IWA,24,6-7,215,Iowa,USA,Undrafted,Undrafted,Undrafted,11,177.0,46.0,24.0,-6.2,5.0%,10.9%,19.4%,68.1%,11.0%
+RILEY MINIX,IWA,26,6-7,230,Morehead State,USA,Undrafted,Undrafted,Undrafted,3,47.0,16.0,5.0,-4.1,8.1%,14.5%,22.2%,71.0%,9.3%
+ROCCO ZIKARSKY,IWA,20,7-3,227,None,Australia,2025,2,45,4,45.0,26.0,8.0,0.0,6.1%,15.6%,20.9%,53.8%,12.9%
+STEPHEN THOMPSON,IWA,29,6-4,185,Oregon State,Puerto Rico,Undrafted,Undrafted,Undrafted,3,37.0,2.0,4.0,-19.5,0.0%,4.9%,26.2%,66.6%,11.8%
+TOBY HARRIS,IWA,23,6-8,224,Iona,USA,Undrafted,Undrafted,Undrafted,6,14.0,10.0,2.0,-29.3,7.3%,16.7%,19.8%,38.9%,9.1%
+BOOPIE MILLER,GRG,23,6-1,173,Southern Methodist,USA,Undrafted,Undrafted,Undrafted,12,168.0,30.0,62.0,-3.2,1.4%,6.8%,21.1%,56.4%,27.7%
+BRYCE HOPKINS,GRG,24,6-7,225,St. John's,USA,2026,2,49,6,165.0,54.0,18.0,13.2,5.6%,17.6%,28.1%,66.9%,12.6%
+CAM WHITMORE,GRG,22,6-6,230,Villanova,USA,2023,1,20,9,216.0,57.0,28.0,7.5,1.8%,14.5%,28.4%,58.0%,13.3%
+COLEMAN HAWKINS,GRG,25,6-10,225,Kansas State,USA,Undrafted,Undrafted,Undrafted,12,82.0,91.0,76.0,6.3,7.2%,17.0%,13.1%,52.1%,26.8%
+DARON HOLMES II,GRG,24,6-9,225,Dayton,USA,2024,1,22,10,145.0,92.0,22.0,1.4,9.9%,15.5%,16.9%,60.2%,9.2%
+DANE GOODWIN,GRG,26,6-6,214,Notre Dame,USA,Undrafted,Undrafted,Undrafted,11,161.0,49.0,18.0,8.0,2.0%,10.9%,17.9%,62.3%,7.5%
+EMANUEL MILLER,GRG,26,6-5,215,TCU,Canada,Undrafted,Undrafted,Undrafted,8,129.0,60.0,13.0,1.2,2.9%,18.6%,17.8%,70.1%,7.4%
+KEONTE JONES,GRG,24,6-6,191,Dayton,USA,Undrafted,Undrafted,Undrafted,12,62.0,34.0,9.0,4.9,8.2%,6.7%,10.8%,69.6%,6.4%
+MYRON AMEY,GRG,24,6-2,205,Loyola Marymount,USA,Undrafted,Undrafted,Undrafted,5,20.0,10.0,1.0,15.5,7.0%,8.2%,18.6%,40.2%,2.1%
+PEDRO BRADSHAW,GRG,28,6-7,180,Bellarmine,USA,Undrafted,Undrafted,Undrafted,7,50.0,27.0,3.0,-5.5,8.4%,13.8%,15.7%,67.6%,4.6%
+REESE DIXON-WATERS,GRG,24,6-5,215,San Diego State,USA,Undrafted,Undrafted,Undrafted,10,65.0,7.0,1.0,-2.1,1.7%,4.5%,21.7%,61.6%,1.5%
+RYAN NEMBHARD,GRG,23,5-11,180,Gonzaga,Canada,Undrafted,Undrafted,Undrafted,4,86.0,20.0,42.0,16.8,0.8%,11.2%,26.7%,59.5%,45.2%
+STEVEN CROWL,GRG,25,6-10,247,Wisconsin,USA,Undrafted,Undrafted,Undrafted,8,24.0,23.0,6.0,1.1,12.7%,10.4%,13.5%,55.5%,9.4%
+TONY CARR,GRG,29,6-5,200,Penn State,USA,2018,2,51,5,28.0,9.0,5.0,-16.4,5.6%,8.3%,21.7%,46.2%,15.6%
+TREY EDMONDS,GRG,23,6-10,250,Minnesota,USA,Undrafted,Undrafted,Undrafted,2,2.0,3.0,0.0,5.3,14.3%,18.2%,11.1%,50.0%,0.0%
+AHMET JONOVIC,GBO,23,7-1,255,Bradley,Serbia,Undrafted,Undrafted,Undrafted,1,4.0,3.0,0.0,-17.9,16.7%,33.3%,38.9%,100%,0.0%
+DJ ARMSTRONG,GBO,24,6-4,190,Maryland-Baltimore County,USA,Undrafted,Undrafted,Undrafted,7,24.0,10.0,3.0,-6.0,6.4%,6.8%,14.1%,52.2%,6.1%
+DAJUAN GORDON,GBO,25,6-4,190,Texas-Arlington,USA,Undrafted,Undrafted,Undrafted,12,107.0,47.0,26.0,8.6,2.8%,11.7%,15.6%,56.9%,12.7%
+HANNES STEINBACH,GBO,20,6-10,248,Washington,Germany,2026,1,14,7,183.0,105.0,7.0,13.7,17.6%,22.6%,23.3%,80.1%,5.2%
+JARKEL JOINER,GBO,27,6-1,181,North Carolina State,USA,Undrafted,Undrafted,Undrafted,12,125.0,22.0,46.0,11.6,1.0%,4.9%,17.6%,53.6%,21.0%
+JOSIAH ALLICK,GBO,25,6-8,240,Nebraska,USA,Undrafted,Undrafted,Undrafted,6,57.0,48.0,5.0,4.1,14.9%,24.4%,18.8%,69.4%,7.6%
+KOBE STEWART,GBO,24,6-6,180,Presbyterian,USA,Undrafted,Undrafted,Undrafted,8,92.0,22.0,14.0,14.4,3.8%,7.1%,16.3%,75.2%,10.7%
+KYLAN BOSWELL,GBO,21,6-1,226,Illinois,USA,Undrafted,Undrafted,Undrafted,11,117.0,32.0,70.0,8.3,1.5%,8.9%,18.6%,61.6%,31.8%
+KYLE MANGAS,GBO,27,6-4,200,None,USA,Undrafted,Undrafted,Undrafted,12,150.0,41.0,31.0,8.4,3.7%,7.1%,17.4%,65.8%,12.4%
+LATRELL WRIGHTSELL,GBO,24,6-3,189,Alabama,USA,Undrafted,Undrafted,Undrafted,1,3.0,1.0,0.0,0.0,10.0%,0.0%,14.3%,50.0%,0.0%
+LIAM MCNEELEY,GBO,21,6-8,224,Connecticut,USA,2025,1,29,2,32.0,19.0,9.0,13.5,4.1%,21.8%,28.3%,54.0%,18.8%
+MICHAEL AJAYI,GBO,23,6-7,245,Butler,USA,Undrafted,Undrafted,Undrafted,11,165.0,98.0,31.0,15.0,8.4%,19.3%,22.6%,58.2%,13.0%
+PJ HALL,GBO,24,6-9,245,Clemson,USA,Undrafted,Undrafted,Undrafted,7,111.0,49.0,16.0,5.1,9.3%,15.5%,24.6%,67.6%,13.9%
+TRE CARROLL,GBO,23,6-8,235,Xavier,USA,Undrafted,Undrafted,Undrafted,12,129.0,65.0,16.0,4.1,5.7%,17.3%,23.4%,53.7%,9.5%
+TREY TOWNSEND,GBO,24,6-6,212,Arizona,USA,Undrafted,Undrafted,Undrafted,8,16.0,19.0,5.0,-2.4,5.6%,8.8%,7.9%,39.1%,5.4%
+WYATT FRICKS,GBO,24,6-9,204,Marshall,USA,Undrafted,Undrafted,Undrafted,5,13.0,8.0,0.0,-9.0,6.1%,12.2%,8.9%,81.3%,0.0%
+ABOU OUSMANE,DEL,25,6-9,255,Oklahoma State,USA,Undrafted,Undrafted,Undrafted,9,37.0,37.0,12.0,-1.2,8.5%,14.8%,13.6%,44.4%,11.5%
+CALEB LOVE,DEL,25,6-3,212,Arizona,USA,Undrafted,Undrafted,Undrafted,3,91.0,7.0,4.0,-1.9,2.0%,5.7%,28.1%,71.3%,5.8%
+CRIS CARROLL,DEL,23,6-6,228,Youngstown State,USA,Undrafted,Undrafted,Undrafted,10,77.0,23.0,8.0,2.8,5.6%,5.7%,16.6%,54.8%,6.1%
+DAMARI MONSANTO,DEL,26,6-6,225,Texas-San Antonio (TX),USA,Undrafted,Undrafted,Undrafted,13,120.0,31.0,14.0,-1.5,1.5%,9.9%,17.7%,52.4%,6.5%
+DAVID MUOKA,DEL,25,6-10,235,UNLV,Hong Kong,Undrafted,Undrafted,Undrafted,8,18.0,14.0,1.0,-25.5,11.3%,15.4%,14.3%,69.2%,3.3%
+DILLON JONES,DEL,25,6-5,235,Weber State,USA,2024,1,26,8,165.0,64.0,59.0,-2.1,3.6%,18.5%,23.1%,65.4%,30.6%
+DUKE MILES,DEL,24,6-2,175,Vanderbilt,USA,Undrafted,Undrafted,Undrafted,6,52.0,17.0,17.0,7.6,2.3%,8.6%,17.9%,48.6%,15.3%
+GUY RAGLAND JR.,DEL,24,6-8,253,Cornell,USA,Undrafted,Undrafted,Undrafted,11,66.0,33.0,11.0,-1.4,6.5%,8.3%,12.6%,55.1%,6.8%
+JAMEER NELSON JR.,DEL,25,6-1,190,TCU,USA,Undrafted,Undrafted,Undrafted,13,331.0,52.0,61.0,1.5,3.6%,8.2%,26.7%,68.4%,22.4%
+JUSTIN EDWARDS,DEL,22,6-7,217,Kentucky,USA,Undrafted,Undrafted,Undrafted,4,54.0,11.0,7.0,-4.3,0.9%,10.5%,21.1%,50.6%,9.2%
+LABARON PHILON JR.,DEL,21,6-3,177,Alabama,USA,2026,1,22,1,20.0,9.0,10.0,-7.8,0.0%,24.3%,22.1%,53.0%,38.5%
+MARCUS BAGLEY,DEL,25,6-6,217,Arizona State,USA,Undrafted,Undrafted,Undrafted,11,119.0,88.0,26.0,8.9,10.9%,19.5%,14.3%,63.4%,11.4%
+RAYAN RUPERT,DEL,22,6-7,205,None,France,2023,2,43,2,32.0,8.0,6.0,-5.7,3.1%,8.7%,18.5%,65.5%,12.5%
+SAINT THOMAS,DEL,23,6-4,235,Southern California,USA,Undrafted,Undrafted,Undrafted,13,314.0,102.0,50.0,-2.2,6.6%,14.3%,25.7%,59.0%,16.5%
+TAYE FIELDS,DEL,23,6-4,211,North Alabama,USA,Undrafted,Undrafted,Undrafted,11,28.0,43.0,16.0,5.3,10.5%,8.3%,4.9%,57.6%,8.2%
+TRE DINKINS,DEL,25,6-2,190,George Washington,USA,Undrafted,Undrafted,Undrafted,2,0.0,1.0,1.0,-8.4,0.0%,20.0%,0.0%,0.0%,14.3%
+TYLER COCHRAN,DEL,26,6-4,222,Rhode Island,USA,Undrafted,Undrafted,Undrafted,6,35.0,12.0,4.0,-9.2,5.8%,13.1%,18.6%,61.8%,8.5%
+AK OKEREKE,CVL,23,6-7,244,Vanderbilt,USA,Undrafted,Undrafted,Undrafted,12,129.0,39.0,17.0,3.5,2.8%,11.2%,15.9%,69.5%,8.3%
+ANIWANIWA TAIT-JONES,CVL,25,6-6,200,California-San Diego,New Zealand,Undrafted,Undrafted,Undrafted,10,71.0,25.0,10.0,9.8,7.8%,10.1%,19.6%,68.6%,10.6%
+ANTON WATSON,CVL,26,6-8,225,Gonzaga,USA,2024,2,54,5,61.0,31.0,17.0,19.6,8.5%,14.3%,16.1%,71.4%,16.8%
+ARTHUR KALUMA,CVL,24,6-7,225,Texas,Uganda,Undrafted,Undrafted,Undrafted,12,215.0,62.0,28.0,4.3,4.2%,11.9%,22.1%,65.9%,10.9%
+BRONNY JAMES,CVL,22,6-2,210,Southern California,USA,2024,2,55,3,52.0,10.0,20.0,-12.7,3.3%,7.5%,34.3%,43.7%,34.5%
+CAMERON CARR,CVL,22,6-5,175,Baylor,USA,2026,1,24,4,67.0,12.0,4.0,-5.9,1.9%,8.5%,28.5%,57.2%,7.8%
+CARSON COOPER,CVL,22,6-10,245,None,USA,Undrafted,Undrafted,Undrafted,2,8.0,5.0,6.0,-14.7,0.0%,17.2%,20.3%,28.8%,23.1%
+CHASE ROSS,CVL,23,6-5,205,Marquette,USA,Undrafted,Undrafted,Undrafted,7,8.0,6.0,7.0,-4.6,5.4%,3.9%,8.9%,36.4%,13.0%
+CHRIS MAÑON,CVL,25,6-4,209,Vanderbilt,USA,Undrafted,Undrafted,Undrafted,11,186.0,84.0,49.0,4.9,4.7%,18.0%,21.0%,64.7%,19.9%
+COLE SWIDER,CVL,27,6-8,220,Syracuse,USA,Undrafted,Undrafted,Undrafted,9,177.0,55.0,19.0,3.7,4.3%,11.7%,19.0%,65.5%,8.2%
+JACE CARTER,CVL,23,6-6,225,Texas A&M,USA,Undrafted,Undrafted,Undrafted,8,58.0,32.0,8.0,14.1,6.6%,16.8%,15.0%,69.1%,7.7%
+JAHMIR YOUNG,CVL,26,6-0,185,Maryland,USA,Undrafted,Undrafted,Undrafted,6,104.0,22.0,27.0,5.5,2.8%,9.9%,23.8%,61.6%,23.3%
+MEECHIE JOHNSON,CVL,24,6-2,180,South Carolina,USA,Undrafted,Undrafted,Undrafted,11,153.0,24.0,49.0,6.7,1.8%,6.2%,21.1%,59.5%,23.1%
+RAYSEAN SEAMSTER,CVL,22,6-7,200,Texas-Arlington,USA,Undrafted,Undrafted,Undrafted,5,31.0,14.0,3.0,13.6,8.3%,13.1%,14.7%,81.2%,6.8%
+WILLIAM KYLE,CVL,22,6-9,228,Syracuse,USA,Undrafted,Undrafted,Undrafted,12,123.0,78.0,22.0,3.0,9.7%,14.8%,13.5%,73.3%,9.9%
+CAMERON CORHEN,CPS,22,6-9,235,Pittsburgh,USA,Undrafted,Undrafted,Undrafted,14,153.0,108.0,27.0,-0.7,12.0%,14.7%,14.9%,65.8%,10.6%
+DAVEON THOMAS,CPS,24,6-0,189,Cincinnati,USA,Undrafted,Undrafted,Undrafted,9,69.0,30.0,28.0,-5.5,4.1%,9.6%,19.5%,48.2%,20.6%
+DEVON HIGGS,CPS,26,6-5,198,Georgia Southwestern State,USA,Undrafted,Undrafted,Undrafted,12,165.0,54.0,37.0,4.7,3.5%,10.7%,17.5%,71.8%,15.1%
+GIORGI BEZHANISHVILI,CPS,28,6-9,245,Illinois,Georgia,Undrafted,Undrafted,Undrafted,13,31.0,28.0,6.0,6.0,5.2%,8.8%,10.6%,42.3%,4.4%
+ISAAC MCKNEELY,CPS,23,6-4,193,Louisville,USA,Undrafted,Undrafted,Undrafted,14,100.0,19.0,17.0,0.7,1.1%,4.7%,13.6%,60.5%,8.0%
+JALEN WILSON,CPS,26,6-6,220,Kansas,USA,2023,2,51,9,186.0,46.0,28.0,-4.2,2.8%,9.9%,21.4%,63.1%,12.7%
+JESTIN PORTER,CPS,24,6-1,180,Clemson,USA,Undrafted,Undrafted,Undrafted,6,13.0,5.0,8.0,-30.5,3.6%,5.0%,18.5%,34.2%,19.5%
+KEON JOHNSON,CPS,24,6-5,185,Tennessee,USA,2021,1,21,13,292.0,71.0,66.0,4.9,2.9%,12.0%,25.8%,65.5%,24.1%
+KEYSHAWN BRYANT,CPS,27,6-6,190,South Florida,USA,Undrafted,Undrafted,Undrafted,11,71.0,23.0,2.0,-4.5,6.0%,8.0%,22.4%,50.7%,2.1%
+KOBE JOHNSON,CPS,23,6-6,200,UCLA,USA,Undrafted,Undrafted,Undrafted,14,244.0,102.0,52.0,2.6,6.6%,13.5%,20.9%,57.4%,15.2%
+RAFAEL CASTRO,CPS,23,6-11,220,George Washington,USA,Undrafted,Undrafted,Undrafted,13,196.0,133.0,19.0,-1.5,12.9%,23.4%,18.6%,73.3%,8.8%
+RAYJ DENNIS,CPS,25,6-1,180,Baylor,USA,Undrafted,Undrafted,Undrafted,4,94.0,19.0,34.0,1.4,0.6%,11.1%,25.1%,54.9%,32.7%
+WILLIAM BAKER,CPS,25,6-11,240,Louisiana State,USA,Undrafted,Undrafted,Undrafted,8,52.0,29.0,4.0,-10.1,7.4%,15.1%,19.2%,73.4%,5.2%
+CURTIS JONES,CLC,25,6-3,195,Iowa State,USA,Undrafted,Undrafted,Undrafted,12,262.0,62.0,65.0,-9.9,4.1%,10.6%,23.1%,69.6%,26.2%
+ERNEST UDEH JR.,CLC,22,6-9,266,Miami,USA,Undrafted,Undrafted,Undrafted,6,39.0,32.0,5.0,-12.0,10.0%,13.5%,14.9%,57.0%,6.3%
+IAN MARTINEZ,CLC,25,6-3,184,Utah State,Costa Rica,Undrafted,Undrafted,Undrafted,8,25.0,9.0,6.0,-16.7,1.9%,6.9%,12.2%,51.9%,8.5%
+JAXSON ROBINSON,CLC,24,6-7,190,Kentucky,USA,Undrafted,Undrafted,Undrafted,11,190.0,38.0,23.0,-12.0,2.6%,7.3%,23.0%,54.4%,9.5%
+JOHN POULAKIDAS,CLC,23,6-6,205,Yale,USA,Undrafted,Undrafted,Undrafted,11,63.0,22.0,11.0,-20.5,2.4%,7.5%,12.1%,49.2%,6.2%
+KADARY RICHMOND,CLC,25,6-6,205,St. John's,USA,Undrafted,Undrafted,Undrafted,9,90.0,25.0,43.0,-16.6,3.2%,10.1%,22.8%,57.6%,31.4%
+KHALIFA DIOP,CLC,24,6-10,231,None,Senegal,2022,2,39,5,43.0,25.0,1.0,-7.7,12.6%,12.4%,17.8%,66.8%,1.6%
+NOAM YAACOV,CLC,22,6-1,185,None,Israel,Undrafted,Undrafted,Undrafted,11,90.0,40.0,74.0,-7.3,2.3%,11.0%,19.1%,44.6%,34.1%
+NORCHAD OMIER,CLC,25,6-5,248,Miami,Nicaragua,Undrafted,Undrafted,Undrafted,1,27.0,9.0,5.0,4.4,0.0%,23.7%,22.2%,92.2%,31.3%
+RASHAUN AGEE,CLC,26,6-8,231,Texas A&M,USA,Undrafted,Undrafted,Undrafted,12,196.0,113.0,33.0,-5.5,10.8%,17.2%,21.8%,58.0%,13.2%
+SEAN MCNEIL,CLC,28,6-4,205,Ohio State,USA,Undrafted,Undrafted,Undrafted,5,51.0,13.0,8.0,-27.9,2.4%,8.7%,16.5%,72.2%,11.9%
+SHAMMAH SCOTT,CLC,24,6-2,200,Akron,USA,Undrafted,Undrafted,Undrafted,6,23.0,7.0,11.0,-17.8,4.8%,5.7%,17.5%,53.6%,25.0%
+SY CHATMAN,CLC,26,6-7,220,Buffalo,USA,Undrafted,Undrafted,Undrafted,1,16.0,6.0,1.0,-14.4,12.5%,6.3%,21.6%,67.3%,5.0%
+TRE'VON SPILLERS,CLC,24,6-7,215,Wake Forest,USA,Undrafted,Undrafted,Undrafted,11,62.0,58.0,17.0,-17.2,5.7%,13.6%,11.1%,42.9%,7.9%
+WILL TSCHETTER,CLC,23,6-8,230,Michigan,USA,Undrafted,Undrafted,Undrafted,9,81.0,30.0,15.0,-14.5,3.4%,10.5%,13.8%,68.7%,10.0%
+ZACK AUSTIN,CLC,25,6-5,216,Pittsburgh,USA,Undrafted,Undrafted,Undrafted,7,157.0,37.0,11.0,-0.5,4.0%,9.6%,21.7%,67.3%,6.3%
+ALONDES WILLIAMS,CCG,27,6-4,210,Wake Forest,USA,Undrafted,Undrafted,Undrafted,13,279.0,50.0,58.0,-5.4,1.7%,9.8%,25.8%,65.1%,20.5%
+BARRY EVANS,CCG,24,6-8,215,Virginia Commonwealth,USA,Undrafted,Undrafted,Undrafted,13,93.0,90.0,30.0,-11.0,8.3%,16.3%,11.5%,57.8%,12.0%
+BENNY WILLIAMS,CCG,24,6-10,215,Central Florida,USA,Undrafted,Undrafted,Undrafted,9,8.0,15.0,5.0,-8.6,11.3%,10.9%,10.2%,37.2%,10.2%
+FELIX OKPARA,CCG,22,6-11,235,Tennessee,Nigeria,2026,2,46,6,69.0,51.0,7.0,-3.5,8.1%,19.9%,17.5%,57.7%,6.6%
+JABRI ABDUR-RAHIM,CCG,24,6-8,220,Providence,USA,Undrafted,Undrafted,Undrafted,11,118.0,31.0,11.0,-15.8,2.6%,9.4%,18.3%,61.0%,6.4%
+JAZIAN GORTMAN,CCG,23,6-2,184,None,USA,Undrafted,Undrafted,Undrafted,13,184.0,64.0,52.0,-19.9,3.9%,13.7%,22.7%,58.9%,25.4%
+JOHN UKOMADU,CCG,25,6-7,195,Eastern Kentucky,USA,Undrafted,Undrafted,Undrafted,10,182.0,70.0,19.0,-12.8,6.4%,13.5%,21.9%,60.6%,8.8%
+MARKHI STRICKLAND,CCG,25,6-6,220,North Dakota State,USA,Undrafted,Undrafted,Undrafted,4,20.0,8.0,2.0,-14.0,5.6%,9.1%,9.5%,91.9%,3.4%
+NOLAN HICKMAN,CCG,23,6-2,190,Gonzaga,USA,Undrafted,Undrafted,Undrafted,7,80.0,18.0,19.0,-20.7,2.0%,7.4%,18.4%,55.8%,16.0%
+REECE BEEKMAN,CCG,25,6-1,190,Virginia,USA,Undrafted,Undrafted,Undrafted,4,38.0,18.0,28.0,-2.3,4.1%,13.9%,18.9%,55.2%,36.4%
+SKAL LABISSIERE,CCG,30,6-10,235,Kentucky,Haiti,2016,1,28,7,96.0,26.0,6.0,-4.3,4.9%,13.0%,23.1%,69.4%,6.4%
+STEVE SETTLE III,CCG,25,6-10,190,Temple,USA,Undrafted,Undrafted,Undrafted,13,175.0,71.0,27.0,-11.6,5.4%,11.6%,16.8%,65.5%,9.8%
+THEMUS FULKS,CCG,25,6-2,184,Central Florida,USA,Undrafted,Undrafted,Undrafted,3,4.0,3.0,2.0,-1.3,2.3%,4.5%,11.6%,40.0%,7.4%
+TREVOR KEELS,CCG,23,6-3,215,Duke,USA,2022,2,42,11,221.0,48.0,31.0,-11.8,2.8%,9.4%,22.6%,58.8%,12.7%
+CAMERON SMITH,AUS,26,6-7,206,Cal St.-Bakersfield,USA,Undrafted,Undrafted,Undrafted,1,6.0,0.0,0.0,83.3,0.0%,0.0%,33.3%,150.0%,0.0%
+DAIMION COLLINS,AUS,24,6-10,210,South Florida,USA,Undrafted,Undrafted,Undrafted,10,33.0,22.0,2.0,12.5,8.5%,10.9%,13.4%,67.6%,3.1%
+DAVID JONES GARCIA,AUS,25,6-4,210,Memphis,Dominican Rep...,Undrafted,Undrafted,Undrafted,1,0.0,0.0,0.0,0.0,0.0%,0.0%,0.0%,0.0%,0.0%
+JA'KOBI GILLESPIE,AUS,22,6-0,186,Tennessee,USA,2026,2,42,7,167.0,36.0,44.0,26.1,1.9%,14.0%,26.5%,74.1%,28.6%
+JAYDEN NUNN,AUS,23,6-4,190,Baylor,USA,Undrafted,Undrafted,Undrafted,12,141.0,47.0,35.0,20.7,3.3%,10.8%,19.7%,59.2%,17.9%
+JON ELMORE,AUS,30,6-3,190,Marshall,USA,Undrafted,Undrafted,Undrafted,12,149.0,33.0,37.0,17.1,1.9%,6.5%,17.8%,57.3%,14.6%
+KENDALL BROWN,AUS,23,6-6,205,Baylor,USA,2022,2,48,3,23.0,10.0,1.0,-6.7,10.0%,6.1%,17.4%,62.4%,2.9%
+MALIK WILLIAMS,AUS,28,6-11,250,Louisville,USA,Undrafted,Undrafted,Undrafted,12,91.0,89.0,9.0,25.2,5.0%,27.2%,18.3%,50.0%,5.5%
+MALIQ BROWN,AUS,23,6-8,225,Duke,USA,2026,2,44,10,74.0,85.0,34.0,26.5,12.0%,19.2%,12.5%,58.5%,15.5%
+MILES BARNSTABLE,AUS,22,6-2,180,Tulane,USA,Undrafted,Undrafted,Undrafted,9,14.0,9.0,1.0,12.8,3.5%,9.7%,11.1%,54.9%,2.6%
+OCHAI AGBAJI,AUS,26,6-5,215,Kansas,USA,2022,1,14,12,263.0,55.0,33.0,23.2,3.4%,9.9%,25.1%,66.3%,13.9%
+R.J. DAVIS,AUS,25,6-0,180,North Carolina,USA,Undrafted,Undrafted,Undrafted,12,243.0,34.0,54.0,22.2,1.4%,7.3%,24.9%,67.7%,22.7%
+TARRIS REED JR.,AUS,23,6-10,265,Connecticut,USA,2026,1,26,1,10.0,9.0,0.0,-7.7,19.0%,23.8%,20.0%,79.1%,0.0%
+TERRY TAYLOR,AUS,27,6-4,230,Austin Peay,USA,Undrafted,Undrafted,Undrafted,12,146.0,74.0,29.0,24.0,6.3%,11.0%,13.2%,65.7%,9.7%
