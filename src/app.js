@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.31ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.32ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2533,7 +2533,8 @@
     const me = teamById(season.myTeam);
     const st = Market.tradeStatusOf(league, me.id);
     if (!shop.ids) shop.ids = st.block.slice();
-    shop.ids = shop.ids.filter((id) => { const p = playerById(id); return p && p.teamId === me.id && !st.untouch.includes(id); });
+    // 2.32: 체크(역제안에 넣기)와 블록·불가 설정은 동시에 켜지지 않음 → 블록·불가 선수는 체크 목록에서 뺀다
+    shop.ids = shop.ids.filter((id) => { const p = playerById(id); return p && p.teamId === me.id && !st.untouch.includes(id) && !st.block.includes(id); });
     if (shop.results && shop.key !== shopKey()) shop.results = null; // 선수·패키지·날짜가 바뀌면 다시 받기
     const open = Market.tradeOpen(season);
     const ps = sortPlayers(me.players, 'trade');
@@ -2541,9 +2542,9 @@
     const row = (p) => {
       const s0 = statusOf(p.id), on = shop.ids.includes(p.id);
       const seg = [['none', '보통'], ['block', '블록'], ['untouch', '불가']]
-        .map(([k, lb]) => `<button type="button" data-tstat="${p.id}:${k}" aria-pressed="${s0 === k}">${lb}</button>`).join('');
+        .map(([k, lb]) => `<button type="button" data-tstat="${p.id}:${k}" aria-pressed="${s0 === k}" ${on ? 'disabled' : ''}>${lb}</button>`).join('');
       return `<div class="tbrow${on ? ' on' : ''}${s0 === 'untouch' ? ' locked' : ''}">
-        <label class="bpick"><input type="checkbox" data-shop-pick="${p.id}" ${on ? 'checked' : ''} ${s0 === 'untouch' ? 'disabled' : ''} aria-label="${esc(p.name)} 역제안에 넣기"></label>
+        <label class="bpick"><input type="checkbox" data-shop-pick="${p.id}" ${on ? 'checked' : ''} ${s0 !== 'none' ? 'disabled' : ''} aria-label="${esc(p.name)} 역제안에 넣기"></label>
         <button class="nm" type="button" data-player="${p.id}"><b>${esc(p.name)}</b><small>${p.pos} · ${p.age}세 · ${money(p.contract.salary)} ${p.contract.years}년</small></button>
         <span class="ab">${caStars(p)}</span>
         <span class="seg tstat" role="group" aria-label="${esc(p.name)} 트레이드 설정">${seg}</span></div>`;
@@ -2569,7 +2570,7 @@
       : `<div class="empty" style="margin-bottom:14px">${open.reason}<br>트레이드 블록·불가 설정은 지금 해 두면 트레이드가 열릴 때 적용돼요.</div>`;
     return `${flash}${ask}${res}
       <div class="alist block-list"><h3>내 선수 트레이드 설정 <span>블록 ${st.block.length}명 · 불가 ${st.untouch.length}명</span></h3>
-        <p class="note block-note"><b>블록</b>: 다른 구단에 매물로 알려 제안이 더 자주 와요. <b>불가</b>: 다른 구단이 요구하지 않아요(직접 트레이드할 때는 보낼 수 있어요).</p>
+        <p class="note block-note"><b>블록</b>: 다른 구단에 매물로 알려 제안이 더 자주 와요. <b>불가</b>: 다른 구단이 요구하지 않아요(직접 트레이드할 때는 보낼 수 있어요). 체크와 블록·불가는 함께 켤 수 없어요 — 체크를 풀거나 '보통'으로 바꾸면 다른 쪽을 고를 수 있어요.</p>
         ${sortBarMini('trade')}${ps.map(row).join('')}</div>`;
   }
 
@@ -2596,8 +2597,7 @@
     if (kind === 'stat') {
       const [id, st] = arg.split(':');
       Market.setTradeStatus(league, me, id, st === 'none' ? null : st);
-      if (st === 'block' && shop.ids && !shop.ids.includes(id)) shop.ids.push(id);
-      if (st === 'untouch' && shop.ids) shop.ids = shop.ids.filter((x) => x !== id);
+      if (st !== 'none' && shop.ids) shop.ids = shop.ids.filter((x) => x !== id); // 체크와 동시에 켜지지 않게
       saveGame();
     } else if (kind === 'kind') {
       shop.kind = arg;
