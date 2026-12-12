@@ -190,6 +190,23 @@ button { font: inherit; color: inherit; }
 .toprow .who small { color: var(--muted); font-size: 12px; }
 
 /* ---------- 로스터 화면 ---------- */
+/* 2.41 선수 검색 */
+.psearch { margin-bottom: 10px; }
+.psearch input {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px 12px 10px 36px;
+  border-radius: 8px; border: 1px solid var(--line); color: var(--ink);
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center;
+}
+.psearch input:focus { outline: 2px solid var(--accent, #c8102e); outline-offset: 1px; }
+.psr:empty { display: none; }
+.psr { margin-top: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.psr .prow:first-child { border-top: 0; }
+.psr .prow { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding-inline: 12px; color: var(--ink); font: inherit; }
+.psr .prow .who { min-width: 0; }
+.psr .prow .who b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.psr .prow .who small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.psr .tg { font-family: var(--font-display); font-weight: 700; font-size: 11px; color: var(--muted); text-align: center; }
+.psr .psr-note { padding: 10px 12px; color: var(--muted); font-size: 13px; }
 .picker { display: flex; gap: 8px; align-items: center; }
 .picker select {
   flex: 1; min-width: 0; font: inherit; font-size: 15px; font-weight: 600;
@@ -1555,7 +1572,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.40ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.41ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
@@ -1591,6 +1608,10 @@ main { margin-top: 6px; }
     <section id="view-standings" role="tabpanel" aria-labelledby="tab-standings" hidden></section>
 
     <section id="view-roster" role="tabpanel" aria-labelledby="tab-roster" hidden>
+      <div class="psearch">
+        <input type="search" id="pSearch" placeholder="선수 이름 검색 (리그 전체 · FA · G리그)" aria-label="선수 이름 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <div class="psr" id="pSearchRes" aria-live="polite"></div>
+      </div>
       <div class="picker">
         <button class="iconbtn" id="prevTeam" type="button" aria-label="이전 팀">‹</button>
         <select id="teamSelect" aria-label="구단 선택"></select>

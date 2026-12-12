@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.40ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.41ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1751,6 +1751,30 @@
     }
     // 로테이션·시즌 기록 보기는 자기 순서라 머리 버튼은 누르면 전체 목록으로 바뀐다
     $('roster').innerHTML = head + out;
+  }
+
+  /* ---------- 2.41 선수 검색 (리그 전체) ---------- */
+  function searchWhere(p) {
+    const t = p.teamId === 'FA' || p.teamId === 'DRAFT' ? null : teamById(p.teamId);
+    if (t) {
+      const k = L.kindOf(p);
+      return { tag: patch(t, true), txt: `${t.name}${k === 'tw' ? ' · 투웨이' : k === 'e10' ? ' · Exhibit 10' : p.gl ? ' · G리그 파견' : ''}` };
+    }
+    if (p.teamId === 'DRAFT') return { tag: '<span class="tg">DR</span>', txt: '드래프트 대상' };
+    if (p.glTeam && teamById(p.glTeam)) return { tag: '<span class="tg">FA</span>', txt: `FA · G리그 ${L.glTeam(p.glTeam).full}` };
+    return { tag: '<span class="tg">FA</span>', txt: '자유계약(FA)' };
+  }
+  function renderSearch() {
+    const box = $('pSearchRes'); if (!box) return;
+    const q = $('pSearch').value;
+    if (!q.trim()) { box.innerHTML = ''; return; }
+    const LIMIT = 20;
+    const res = L.searchPlayers(league, q, LIMIT + 1);
+    if (!res.length) { box.innerHTML = '<div class="psr-note">찾는 선수가 없어요. 영어 이름으로 검색해 보세요.</div>'; return; }
+    box.innerHTML = res.slice(0, LIMIT).map((p) => {
+      const w = searchWhere(p);
+      return `<button class="prow" type="button" data-player="${p.id}">${w.tag}<span class="who"><b>${esc(p.name)}</b><small>${esc(w.txt)} · ${p.pos} · ${p.age}세</small></span><span class="ab">${caStars(p)}</span></button>`;
+    }).join('') + (res.length > LIMIT ? '<div class="psr-note">더 많은 선수가 있어요. 이름을 더 입력해 주세요.</div>' : '');
   }
 
   function renderRosterView() {
@@ -4079,12 +4103,20 @@
     });
     document.addEventListener('input', (e) => {
       if (e.target.closest && e.target.closest('#renameDialog')) { renameMarks(); return; }
+      if (e.target.id === 'pSearch') { renderSearch(); return; }
       if (e.target.id === 'faSalary') {
         faState.salary = parseFloat(e.target.value) || 0;
         faState.resp = null;
         const p = playerById(faState.id);
         if (p && $('faPath')) $('faPath').innerHTML = faPathHTML(teamById(season.myTeam), p);
       }
+    });
+
+    $('pSearch').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const only = $('pSearchRes').querySelectorAll('[data-player]');
+      if (only.length === 1) openPlayer(only[0].dataset.player); else e.target.blur();
     });
 
     ['playerDialog', 'gameDialog', 'faDialog', 'renameDialog'].forEach((id) => {

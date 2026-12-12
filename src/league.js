@@ -328,6 +328,24 @@
     return null;
   }
   // 2.35: 예전 세이브의 한글 생성 이름(선수·감독·코치·후보)을 영어로. 바꾼 이름 표 Map(옛 → 새)을 돌려준다
+  // 2.41: 선수 검색 — 대소문자·악센트·점·하이픈 무시
+  function normName(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.'’\-]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function searchPlayers(league, q, limit = 20) {
+    const n = normName(q);
+    if (!n) return [];
+    const hits = [];
+    for (const p of league.players || []) {
+      const nm = normName(p.name);
+      const i = nm.indexOf(n);
+      if (i < 0) continue;
+      const rank = i === 0 ? 0 : nm[i - 1] === ' ' ? 1 : 2; // 이름 앞 > 성 앞 > 중간
+      hits.push({ p, rank });
+    }
+    hits.sort((a, b) => a.rank - b.rank || (b.p.ca || 0) - (a.p.ca || 0));
+    return hits.slice(0, limit).map((h) => h.p);
+  }
   function englishNames(league) {
     const map = new Map();
     const people = (league.players || []).slice();
@@ -1064,7 +1082,7 @@
     generateLeague, makeRng, refreshLeague, makeFreeAgents, teamRating,
     computeCA, caOf, developPlayer, makeDraftClass, makeGProspects, makePlayer, makeTend,
     generateRealLeague, unpackReal, hasRealData, prevSeasonStats,
-    englishNames, englishName,
+    englishNames, englishName, normName, searchPlayers,
     STAFF, STAFF_BASE, coachEdge, fitDrain, staffOf, HC_KEYS, DC_KEYS, staffOvrOf, ensureRt, rtFromLv, offEdge, defEdge, gameEdge, fitOf, adaptOf, defaultStaff, kindOf, TWO_WAY, E10, GL_TEAMS, glTeam,
     COACH_STYLES, DEV_STYLES, staffValue, makeStaffer, askFor, signStaffer, fillPool, ensureStaff, staffUsedNames,
   };
