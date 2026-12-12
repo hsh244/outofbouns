@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.44ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.45ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -3035,8 +3035,8 @@
     const full = me.players.length >= Market.ROSTER_MAX ? '<div class="warnbox" style="margin-bottom:12px">정식 로스터가 15명이라 정식 계약은 할 수 없어요. 투웨이·Exhibit 10 계약은 따로 자리가 있어요.</div>' : '';
     const total = Market.freeAgents(league).length;
     const tools = `<div class="tbl-tools"><span class="cnt">자유계약 선수 <b>${total}</b>명</span>
-      <input type="search" id="faSearch" class="tsearch" placeholder="선수 이름 검색" aria-label="자유계약 선수 이름 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(faQuery)}"></div>`;
-    return `${cap}${full}${tools}<div class="roster" id="faTable">${faRowsHTML()}</div>
+      <input type="search" data-fa-search class="tsearch" placeholder="선수 이름 검색" aria-label="자유계약 선수 이름 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(faQuery)}"></div>`;
+    return `${cap}${full}${tools}<div class="roster" data-fa-table>${faRowsHTML()}</div>
       <p class="note" style="margin-top:8px">시즌이 지날수록 요구액이 내려가요. 연봉 총액이 캡을 넘으면 MLE(중간급 예외)나 최소 연봉으로만 계약할 수 있어요.</p>`;
   }
   // 2.42: 자유계약 표 — 검색어(faQuery)로 이름 거르기
@@ -4128,7 +4128,14 @@
     document.addEventListener('input', (e) => {
       if (e.target.closest && e.target.closest('#renameDialog')) { renameMarks(); return; }
       if (e.target.id === 'pSearch') { renderSearch(); return; }
-      if (e.target.id === 'faSearch') { faQuery = e.target.value; const tb = $('faTable'); if (tb) tb.innerHTML = faRowsHTML(); return; }
+      // 2.45: 자유계약 표는 오프시즌에 단장실(FA 시장)과 이적시장 두 곳에 그려진다 → id 대신 표시로 찾아 모두 갱신
+      if (e.target.matches && e.target.matches('[data-fa-search]')) {
+        faQuery = e.target.value;
+        const html = faRowsHTML();
+        document.querySelectorAll('[data-fa-table]').forEach((tb) => { tb.innerHTML = html; });
+        document.querySelectorAll('[data-fa-search]').forEach((x) => { if (x !== e.target) x.value = faQuery; });
+        return;
+      }
       if (e.target.id === 'faSalary') {
         faState.salary = parseFloat(e.target.value) || 0;
         faState.resp = null;

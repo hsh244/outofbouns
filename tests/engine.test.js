@@ -29,7 +29,8 @@ test('내구성 1 선수도 체력·출전 시간이 정상 (연장 포함)', ()
   const b = structuredClone(a); b.id = 'CLONE'; b.players.forEach((p) => { p.id += '_c'; p.teamId = 'CLONE'; }); b.active = b.players;
   for (const t of [a, b]) for (const p of t.players) p.persona.dur = 1;
   let ots = 0;
-  for (let i = 0; i < 120; i++) {
+  // 2.45: 연장 비율이 3% 안팎이라 120경기로는 운에 따라 0번일 수 있다 → 연장이 한 번 나올 때까지 최대 500경기
+  for (let i = 0; i < 500 && !(i >= 120 && ots >= 1); i++) {
     const r = Sim.simulateGame(a, b, { seed: 100 + i, quiet: true });
     ots += r.ot > 0 ? 1 : 0;
     for (const b of [r.box.home, r.box.away]) for (const row of b.rows) {
@@ -37,7 +38,7 @@ test('내구성 1 선수도 체력·출전 시간이 정상 (연장 포함)', ()
       for (const k of ['pts', 'fga', 'ast']) assert.ok(Number.isFinite(row[k]));
     }
   }
-  assert.ok(ots >= 1, 'no OT games in 50');
+  assert.ok(ots >= 1, 'no OT games in 500');
 });
 
 test('3점을 안 쏘는 성향의 팀은 3점을 거의 안 쏜다', () => {
