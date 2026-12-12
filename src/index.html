@@ -3,7 +3,9 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
 <script>
 /* 2.14: 저장된 화면 모드를 그리기 전에 바로 적용 (깜빡임 방지) */
 try { var t = JSON.parse(localStorage.getItem('westgm.prefs') || '{}').theme; if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
@@ -28,8 +30,8 @@ try { var t = JSON.parse(localStorage.getItem('westgm.prefs') || '{}').theme; if
   --z2: #F4E2C3;
   --z3: #F1CBB4;
   --z4: #E9AFA6;
-  --font-display: "Barlow Condensed", "IBM Plex Sans KR", "Arial Narrow", sans-serif;
-  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Pretendard Variable", Pretendard, "Arial Narrow", sans-serif;
+  --font-body: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --radius: 10px;
 }
 @media (prefers-color-scheme: dark) {
@@ -1535,7 +1537,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.35ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.36ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
