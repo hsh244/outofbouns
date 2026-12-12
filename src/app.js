@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.33ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.34ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -4179,6 +4179,57 @@
     }
   }
   let fileNote = '';
+
+  /* =========================================================
+     2.34: 업데이트 안내 — 웹사이트(Vercel)에서만. 열 때·화면으로 돌아올 때·5분마다 version.json을 보고
+     지금보다 새 버전이면 바뀐 점과 '새로고침' 버튼을 보여 준다. '나중에'를 누르면 30분 뒤에 다시.
+     ========================================================= */
+  const verNum = (v) => { const m = /(\d+)\.(\d+)/.exec(v || ''); return m ? +m[1] * 1000 + +m[2] : 0; };
+  let updShown = '', updLater = {};
+  async function checkUpdate() {
+    if (!/^https?:$/.test(location.protocol) || /claude|anthropic/.test(location.hostname)) return;
+    let info;
+    try {
+      const r = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      info = await r.json();
+    } catch (e) { return; }
+    if (!info || verNum(info.version) <= verNum(APP_VERSION)) return;
+    if (updShown === info.version && $('updDialog').open) return;
+    if (updLater[info.version] && Date.now() - updLater[info.version] < 30 * 60 * 1000) return;
+    if (document.querySelector('dialog[open]:not(#updDialog)')) return; // 다른 창(경기 중계 등)이 열려 있으면 다음 확인 때
+    showUpdate(info);
+  }
+  function showUpdate(info) {
+    updShown = info.version;
+    const newer = (info.recent || []).filter((x) => verNum(x.version) > verNum(APP_VERSION));
+    const list = (newer.length ? newer : [info]).flatMap((x) => x.notes || []);
+    const dlg = $('updDialog');
+    dlg.innerHTML = `<div class="sheet"><h2 id="updTitle">새 버전이 나왔어요</h2>
+      <p class="upd-ver"><span>지금 <b>${esc(APP_VERSION)}</b></span><span>→</span><span>새 버전 <b class="new">${esc(info.version)}</b></span></p>
+      ${list.length ? `<ul>${list.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+      <p class="note">새로고침하면 지금까지의 진행 상황을 저장한 뒤 새 버전으로 바뀌어요. 하던 게임은 그대로 이어져요.</p>
+      <div class="actions"><button class="btn primary" type="button" data-upd-reload>새로고침</button><button class="btn" type="button" data-upd-later>나중에</button></div></div>`;
+    openDialog(dlg);
+  }
+  async function doUpdateReload() {
+    const b = document.querySelector('[data-upd-reload]');
+    if (b) { b.disabled = true; b.textContent = '저장하는 중…'; }
+    try { if (season) await Promise.race([saveGame(), new Promise((r) => setTimeout(r, 4000))]); } catch (e) { /* 저장 실패해도 새로고침 */ }
+    // 한 번 새로고침했는데도 예전 버전이면(휴대폰 캐시) 주소에 버전을 붙여 새로 받는다
+    let tried = '';
+    try { tried = sessionStorage.getItem('oob.updTried') || ''; sessionStorage.setItem('oob.updTried', updShown); } catch (e) { /* 저장 불가 */ }
+    if (tried === updShown) location.replace(`${location.pathname}?v=${encodeURIComponent(updShown)}`);
+    else location.reload();
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-upd-reload]')) { doUpdateReload(); return; }
+    if (e.target.closest('[data-upd-later]')) { updLater[updShown] = Date.now(); closeDialog($('updDialog')); }
+  });
+  setTimeout(checkUpdate, 4000);
+  setInterval(checkUpdate, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+  window.__oobCheckUpdate = checkUpdate; // 시험용
 
   const hot = window.claude && window.claude.hot;
   if (hot && hot.snapshot) hot.snapshot(() => ({ tab: prefs.tab }));

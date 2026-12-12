@@ -23,3 +23,10 @@ const head = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta n
 fs.mkdirSync('public', { recursive: true });
 fs.writeFileSync('public/index.html', head + out + '</body></html>');
 console.log('built public/index.html', fs.statSync('public/index.html').size, 'bytes');
+// 2.34: 업데이트 안내 — 열려 있는 게임이 public/version.json을 읽어 새 버전이면 안내 창을 띄운다
+const appVer = (/const APP_VERSION = '([^']+)'/.exec(fs.readFileSync('src/app.js', 'utf8')) || [])[1];
+const log = JSON.parse(fs.readFileSync('changelog.json', 'utf8'));
+const entry = log.find((x) => x.version === appVer);
+if (!entry) throw new Error(`changelog.json에 ${appVer} 항목이 없어요 — 바뀐 점을 적어 주세요`);
+fs.writeFileSync('public/version.json', JSON.stringify({ version: appVer, date: entry.date, notes: entry.notes, recent: log.slice(0, 5) }));
+console.log('built public/version.json', appVer);

@@ -945,6 +945,16 @@ details.farpicks[open] > summary { background: var(--surface-2); }
 .sd .sd-row em { font-style: normal; color: #C25A1B; font-size: 12px; margin-top: 2px; }
 .posgroup small { color: var(--muted); font-weight: 500; margin-left: 6px; }
 #staffDialog .sheet-head { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+/* 2.34: 업데이트 안내 */
+#updDialog { max-width: 440px; }
+#updDialog .sheet { gap: 6px; }
+#updDialog h2 { margin: 0; font-size: 21px; }
+#updDialog .upd-ver { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+#updDialog .upd-ver b { color: var(--ink); font-size: 15px; }
+#updDialog .upd-ver .new { color: var(--accent); }
+#updDialog ul { margin: 10px 0 6px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; }
+#updDialog .actions { display: flex; gap: 8px; margin-top: 16px; }
+#updDialog .actions .btn.primary { flex: 1; }
 .sa-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
 .sa-top { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .sa-top b { font-size: 15.5px; }
@@ -1525,7 +1535,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.33ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.34ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
@@ -1619,6 +1629,7 @@ main { margin-top: 6px; }
 <dialog id="faDialog" aria-labelledby="faName"></dialog>
 <dialog id="renameDialog" aria-labelledby="rnTitle"></dialog>
 <dialog id="staffDialog" aria-labelledby="saTitle"></dialog>
+<dialog id="updDialog" aria-labelledby="updTitle"></dialog>
 
 <script>
 /*__REALDATA_JS__*/
