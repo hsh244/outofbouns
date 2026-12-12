@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.47ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.48ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -3628,13 +3628,15 @@
   // 2.05: 아래(왼쪽) 메뉴는 성격이 비슷한 화면끼리 묶은 5개. 묶음 안에서는 하위 탭 줄로 고른다
   // 2.47: 메뉴 아이콘을 사용자 제작 그림으로 (그림이 없으면 index.html의 선 아이콘 그대로)
   function applyMenuIcons() {
-    const M = window.MenuIcon || {};
+    const M = window.MenuIcon || {}, D = window.MenuIconDark || {};
+    const mk = (src, cls) => { const img = document.createElement('img'); img.className = cls; img.src = src; img.alt = ''; img.width = 30; img.height = 30; img.setAttribute('aria-hidden', 'true'); return img; };
     for (const k of Object.keys(M)) {
       const btn = $(`grp-${k}`); if (!btn) continue;
       const svg = btn.querySelector('svg'); if (!svg) continue;
-      const img = document.createElement('img');
-      img.className = 'ico'; img.src = M[k]; img.alt = ''; img.width = 30; img.height = 30; img.setAttribute('aria-hidden', 'true');
-      svg.replaceWith(img);
+      // 2.48: 어두운 모드용 그림이 있으면 둘 다 넣고 CSS로 하나만 보인다
+      const imgs = [mk(M[k], D[k] ? 'ico lt' : 'ico')];
+      if (D[k]) imgs.push(mk(D[k], 'ico dk'));
+      svg.replaceWith(...imgs);
     }
   }
   const NAV_GROUPS = [

@@ -5,3 +5,5 @@ node_modules/
 art/out/
 .DS_Store
 data/out/
+art/icons/*.png
+!art/icons/menu-sheet*.png
