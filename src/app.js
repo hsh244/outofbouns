@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.45ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.46ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -597,7 +597,7 @@
       <div class="myteam-top">
         ${patch(me)}
         <div style="min-width:0"><h2>${esc(me.city)} ${esc(me.name)}</h2><p>${divName} 디비전 · 단장 ${season.year}-${String((season.year + 1) % 100).padStart(2, '0')}</p></div>
-        <div class="record">${r.w}-${r.l}<small>승-패</small></div>
+        <div class="record near">${r.w}-${r.l}<small>승-패</small></div>
       </div>
       <div class="chips">
         <span class="pill ${r.pos <= 6 ? 's-win' : ''}">${rankWord(me)}${r.pos}위</span>
@@ -2478,6 +2478,7 @@
       cur: null,
     };
     if (!LIVE_SPEEDS.includes(prefs.liveSpeed)) prefs.liveSpeed = 2;
+    document.body.classList.add('live-on'); // 2.46: 중계 중에는 뒤 화면(이미 결과가 반영된 단장실)을 가린다
     const A = res.box.away.team, H = res.box.home.team;
     const dlg = $('liveDialog');
     dlg.innerHTML = `<div class="gsheet live">
@@ -2583,11 +2584,13 @@
     const evs = live.res.events;
     while (live.i < evs.length) liveApply(evs[live.i++]);
     live.done = true;
+    document.body.classList.remove('live-on');
     liveCtrl();
     liveBox();
   }
 
   function stopLive() {
+    document.body.classList.remove('live-on');
     if (live) clearTimeout(live.timer);
     live = null;
   }

@@ -471,6 +471,10 @@ button.link { border: 0; background: none; padding: 0; cursor: pointer; text-dec
 .myteam-top h2 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.2; }
 .myteam-top p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
 .record { margin-left: auto; text-align: right; font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 2.46: 승패를 팀 이름 바로 옆에 (오른쪽 끝에 두면 넓은 화면에서 경기 중계 창 옆으로 보였다) */
+.record.near { margin-left: 18px; padding-left: 18px; border-left: 1px solid var(--line); text-align: left; }
+/* 2.46: 경기 중계 중에는 뒤 화면을 가려 결과가 미리 보이지 않게 */
+body.live-on main, body.live-on header.top { visibility: hidden; }
 .record small { display: block; font-family: var(--font-body); font-size: 11.5px; color: var(--muted); font-weight: 500; margin-top: 4px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .next { display: grid; gap: 14px; }
@@ -1593,7 +1597,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.45ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.46ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
