@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.34ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.35ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -339,6 +339,16 @@
       fixBargainContracts(); // 예전 버전의 '최소 연봉 스타' 계약 바로잡기
       // 2.31: 그 뒤에 나온 실제 트레이드를 진행 중인 세이브에도 (내 팀이 끼면 건너뜀)
       realMoveNotes = Market.applyRealMoves(league, season, season.myTeam);
+      // 2.35: 생성 인물 이름은 영어로 — 예전 세이브의 한글 이름을 바꾸고 소식·기록 문장도 같이
+      const renamed = L.englishNames(league);
+      if (renamed.size) {
+        const olds = [...renamed.keys()].sort((a, b) => b.length - a.length);
+        const re = new RegExp(olds.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+        const fix = (t) => (typeof t === 'string' ? t.replace(re, (m) => renamed.get(m)) : t);
+        const deep = (o) => { if (Array.isArray(o)) return o.map(deep); if (o && typeof o === 'object') { for (const k of Object.keys(o)) o[k] = deep(o[k]); return o; } return fix(o); };
+        for (const k of ['news', 'moves', 'off', 'playoffs']) if (season[k]) season[k] = deep(season[k]);
+        if (league.history) league.history = deep(league.history);
+      }
       resetTrade();
       lastMine = null;
       Object.assign(saveState, { where, at: data.meta.updatedAt });

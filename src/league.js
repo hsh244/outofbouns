@@ -259,34 +259,100 @@
   const HEIGHT = { PG: [183, 196], SG: [190, 201], SF: [198, 206], PF: [203, 211], C: [208, 221] };
 
   /* ---------- 이름 (모두 가상, 실제 선수 이름은 제외) ---------- */
-  const US_FIRST = ['마커스', '자말', '타일러', '브랜든', '저스틴', '드숀', '트레본', '말릭', '대리어스', '카일', '조던', '에런', '크리스', '테렌스', '대니', '라숀', '제일런', '아이재아', '코리', '데릭', '브라이스', '캠런', '오스틴', '네이선', '케일럽', '이선', '라이언', '데빈', '앤드레', '퀜틴', '트래비스', '로건', '콜린', '대런', '키스', '그랜트', '헌터', '재러드', '숀', '레지', '디앤드레', '케이든', '브로디', '마일스', '엘리야', '재커리', '라마', '저메인', '트리스턴', '퀸시', '웨슬리', '말콤', '오마르', '제롬', '브록', '개빈', '체이스', '리랜드', '샤킬', '테런스', '키언', '이매뉴얼', '도리안', '세드릭', '루션', '모리스'];
-  const US_LAST = ['존슨', '윌리엄스', '브라운', '밀러', '윌슨', '무어', '테일러', '앤더슨', '토머스', '잭슨', '화이트', '해리스', '마틴', '톰슨', '로빈슨', '클라크', '루이스', '워커', '홀', '앨런', '영', '킹', '라이트', '스콧', '그린', '베이커', '애덤스', '넬슨', '카터', '미첼', '로버츠', '터너', '필립스', '캠벨', '파커', '에번스', '에드워즈', '콜린스', '스튜어트', '리드', '쿡', '벨', '머피', '베일리', '쿠퍼', '리처드슨', '콕스', '하워드', '워드', '브룩스', '그레이', '왓슨', '헤이스', '프라이스', '포스터', '샌더스', '헨더슨', '콜먼', '젠킨스', '페리', '파월', '롱', '패터슨', '휴스', '플라워스', '워싱턴', '퍼킨스', '홀더', '크로퍼드', '매슈스', '레이놀즈', '하딘', '웰스', '맥클레인', '버넷', '그레이브스', '오콘', '랭퍼드', '윈스턴', '디그스'];
+  // 2.35: 생성 인물 이름은 실제 선수처럼 영어로 (예전 한글 이름과 같은 순서 — 예전 세이브 변환에 씀)
+  const US_FIRST = ['Marcus', 'Jamal', 'Tyler', 'Brandon', 'Justin', 'DeShawn', 'Trevon', 'Malik', 'Darius', 'Kyle', 'Jordan', 'Aaron', 'Chris', 'Terrence', 'Danny', 'Rashawn', 'Jalen', 'Isaiah', 'Corey', 'Derrick', 'Bryce', 'Camren', 'Austin', 'Nathan', 'Caleb', 'Ethan', 'Ryan', 'Devin', 'Andre', 'Quentin', 'Travis', 'Logan', 'Colin', 'Darren', 'Keith', 'Grant', 'Hunter', 'Jared', 'Sean', 'Reggie', 'DeAndre', 'Kayden', 'Brody', 'Miles', 'Elijah', 'Zachary', 'Lamar', 'Jermaine', 'Tristan', 'Quincy', 'Wesley', 'Malcolm', 'Omar', 'Jerome', 'Brock', 'Gavin', 'Chase', 'Leland', 'Shaquille', 'Terance', 'Keon', 'Emmanuel', 'Dorian', 'Cedric', 'Lucian', 'Maurice'];
+  const US_LAST = ['Johnson', 'Williams', 'Brown', 'Miller', 'Wilson', 'Moore', 'Taylor', 'Anderson', 'Thomas', 'Jackson', 'White', 'Harris', 'Martin', 'Thompson', 'Robinson', 'Clark', 'Lewis', 'Walker', 'Hall', 'Allen', 'Young', 'King', 'Wright', 'Scott', 'Green', 'Baker', 'Adams', 'Nelson', 'Carter', 'Mitchell', 'Roberts', 'Turner', 'Phillips', 'Campbell', 'Parker', 'Evans', 'Edwards', 'Collins', 'Stewart', 'Reed', 'Cook', 'Bell', 'Murphy', 'Bailey', 'Cooper', 'Richardson', 'Cox', 'Howard', 'Ward', 'Brooks', 'Gray', 'Watson', 'Hayes', 'Price', 'Foster', 'Sanders', 'Henderson', 'Coleman', 'Jenkins', 'Perry', 'Powell', 'Long', 'Patterson', 'Hughes', 'Flowers', 'Washington', 'Perkins', 'Holder', 'Crawford', 'Matthews', 'Reynolds', 'Hardin', 'Wells', 'McClain', 'Burnett', 'Graves', 'Okon', 'Langford', 'Winston', 'Diggs'];
 
   const NATIONS = [
     { id: 'USA', name: '미국', w: 70, first: US_FIRST, last: US_LAST },
-    { id: 'CAN', name: '캐나다', w: 6, first: US_FIRST.concat(['마티외', '올리비에', '에티엔']), last: US_LAST.concat(['트랑블레', '고티에', '맥킨지']) },
-    { id: 'FRA', name: '프랑스', w: 4, first: ['테오', '바티스트', '마티스', '위고', '앙투안', '클레망', '얀', '상드로', '말로', '노앙'], last: ['마르탱', '베르나르', '뒤부아', '르루아', '모로', '가르니에', '루셀', '포르티에', '블랑', '샤를', '르페브르'] },
-    { id: 'AUS', name: '호주', w: 3, first: ['잭', '리엄', '조시', '벤', '쿠퍼', '해리슨', '맥스', '오스카'], last: ['오코너', '맥도널드', '켈리', '라이언', '그레이엄', '플레처', '배럿', '호킨스'] },
-    { id: 'SRB', name: '세르비아', w: 2, first: ['스테판', '밀로시', '마르코', '우로시', '보리스', '라자르', '페타르', '두샨'], last: ['페트로비치', '요바노비치', '니콜리치', '스타니치', '라도비치', '파블로비치', '일리치', '토도로비치'] },
-    { id: 'GER', name: '독일', w: 2, first: ['요나스', '펠릭스', '막시밀리안', '레온', '니클라스', '팀', '야니크'], last: ['뮐러', '슈미트', '슈나이더', '피셔', '베버', '바그너', '호프만', '크라우제'] },
-    { id: 'ESP', name: '스페인', w: 2, first: ['알바로', '하비에르', '세르히오', '파블로', '이반', '호르헤', '아드리안'], last: ['가르시아', '로페스', '마르티네스', '산체스', '페레스', '모레노', '나바로', '로메로'] },
-    { id: 'NGA', name: '나이지리아', w: 2, first: ['치디', '에메카', '오비', '투은데', '이페아니', '케레치', '은남디', '추쿠마'], last: ['오콘쿼', '은와추쿠', '오누오하', '에제', '오바시', '아데예미', '오지', '오비에제'] },
-    { id: 'LTU', name: '리투아니아', w: 1.5, first: ['마타스', '도마스', '만타스', '루카스', '아이바라스'], last: ['카즈라우스카스', '페트라우스카스', '얀쿠나스', '바이트쿠스', '세메스카'] },
-    { id: 'GRE', name: '그리스', w: 1, first: ['니코스', '디미트리스', '코스타스', '요르고스'], last: ['파파도풀로스', '카라마니스', '니콜라이디스', '게오르기우', '바실리우'] },
-    { id: 'SLO', name: '슬로베니아', w: 1, first: ['미하', '클레멘', '블라즈', '쥬가'], last: ['노박', '호르바트', '크란예츠', '젤레즈니크', '코바치치'] },
-    { id: 'BRA', name: '브라질', w: 1, first: ['가브리에우', '하파에우', '마테우스', '펠리피'], last: ['실바', '산투스', '올리베이라', '소자', '코스타'] },
-    { id: 'JPN', name: '일본', w: 1, familyFirst: true, first: ['하루토', '소타', '렌', '유키', '다이키', '겐타'], last: ['다나카', '사토', '스즈키', '다카하시', '나카무라', '고바야시'] },
-    { id: 'KOR', name: '대한민국', w: 1.5, familyFirst: true, noSpace: true, first: ['민준', '도윤', '준호', '현우', '지훈', '태윤', '시우', '건우'], last: ['김', '이', '박', '최', '정', '강', '윤', '한'] },
+    { id: 'CAN', name: '캐나다', w: 6, first: US_FIRST.concat(['Mathieu', 'Olivier', 'Etienne']), last: US_LAST.concat(['Tremblay', 'Gauthier', 'MacKenzie']) },
+    { id: 'FRA', name: '프랑스', w: 4, first: ['Theo', 'Baptiste', 'Mathis', 'Hugo', 'Antoine', 'Clement', 'Yann', 'Sandro', 'Malo', 'Noam'], last: ['Martin', 'Bernard', 'Dubois', 'Leroy', 'Moreau', 'Garnier', 'Roussel', 'Pottier', 'Blanc', 'Charles', 'Lefebvre'] },
+    { id: 'AUS', name: '호주', w: 3, first: ['Jack', 'Liam', 'Josh', 'Ben', 'Cooper', 'Harrison', 'Max', 'Oscar'], last: ["O'Connor", 'McDonald', 'Kelly', 'Ryan', 'Graham', 'Fletcher', 'Barrett', 'Hawkins'] },
+    { id: 'SRB', name: '세르비아', w: 2, first: ['Stefan', 'Milos', 'Marko', 'Uros', 'Boris', 'Lazar', 'Petar', 'Dusan'], last: ['Petrovic', 'Jovanovic', 'Nikolic', 'Stanic', 'Radovic', 'Pavlovic', 'Ilic', 'Todorovic'] },
+    { id: 'GER', name: '독일', w: 2, first: ['Jonas', 'Felix', 'Maximilian', 'Leon', 'Niklas', 'Tim', 'Yannick'], last: ['Muller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Wagner', 'Hoffmann', 'Krause'] },
+    { id: 'ESP', name: '스페인', w: 2, first: ['Alvaro', 'Javier', 'Sergio', 'Pablo', 'Ivan', 'Jorge', 'Adrian'], last: ['Garcia', 'Lopez', 'Martinez', 'Sanchez', 'Perez', 'Moreno', 'Navarro', 'Romero'] },
+    { id: 'NGA', name: '나이지리아', w: 2, first: ['Chidi', 'Emeka', 'Obi', 'Tunde', 'Ifeanyi', 'Kelechi', 'Nnamdi', 'Chukwuma'], last: ['Okonkwo', 'Nwachukwu', 'Onuoha', 'Eze', 'Obasi', 'Adeyemi', 'Oji', 'Obiezze'] },
+    { id: 'LTU', name: '리투아니아', w: 1.5, first: ['Matas', 'Domas', 'Mantas', 'Lukas', 'Aivaras'], last: ['Kazlauskas', 'Petrauskas', 'Jankunas', 'Vaitkus', 'Semeska'] },
+    { id: 'GRE', name: '그리스', w: 1, first: ['Nikos', 'Dimitris', 'Kostas', 'Giorgos'], last: ['Papadopoulos', 'Karamanis', 'Nikolaidis', 'Georgiou', 'Vasiliou'] },
+    { id: 'SLO', name: '슬로베니아', w: 1, first: ['Miha', 'Klemen', 'Blaz', 'Ziga'], last: ['Novak', 'Horvat', 'Kranjec', 'Zeleznik', 'Kovacic'] },
+    { id: 'BRA', name: '브라질', w: 1, first: ['Gabriel', 'Rafael', 'Matheus', 'Felipe'], last: ['Silva', 'Santos', 'Oliveira', 'Souza', 'Costa'] },
+    { id: 'JPN', name: '일본', w: 1, first: ['Haruto', 'Sota', 'Ren', 'Yuki', 'Daiki', 'Kenta'], last: ['Tanaka', 'Sato', 'Suzuki', 'Takahashi', 'Nakamura', 'Kobayashi'] },
+    { id: 'KOR', name: '대한민국', w: 1.5, first: ['Minjun', 'Doyun', 'Junho', 'Hyunwoo', 'Jihoon', 'Taeyun', 'Siwoo', 'Gunwoo'], last: ['Kim', 'Lee', 'Park', 'Choi', 'Jung', 'Kang', 'Yoon', 'Han'] },
   ];
-  // 실제 NBA 선수와 겹칠 수 있는 조합은 제외
-  const BLOCKED_NAMES = new Set([
-    '제일런 브라운', '제일런 윌리엄스', '제일런 그린', '제일런 존슨', '브랜든 밀러', '브랜든 클라크', '데릭 화이트',
-    '데릭 존스', '아이재아 토머스', '아이재아 잭슨', '아이재아 스튜어트', '그랜트 윌리엄스', '카일 앤더슨',
-    '타일러 존슨', '마커스 모리스', '저스틴 잭슨', '저스틴 앤더슨', '대니 그린', '테렌스 로스', '데빈 해리스',
-    '레지 잭슨', '재러드 버틀러', '케일럽 마틴', '앤드레 잭슨', '말릭 몽크', '마일스 브리지스', '키언 존슨',
-    '에런 홀리데이', '조던 클라크', '코리 조지프', '라마 스티븐스', '트래비스 와그너', '숀 그린',
-    '크리스 미들턴', '이선 톰슨', '콜린 그레이', '디앤드레 에이턴', '말콤 브록던', '케이든 웰스',
-  ]);
+  // 예전(2.34 이하) 한글 이름 → 영어 (같은 순서). 예전 세이브의 생성 인물 이름을 바꿀 때 쓴다.
+  const KO_NAMES = {
+    US_FIRST: ['마커스', '자말', '타일러', '브랜든', '저스틴', '드숀', '트레본', '말릭', '대리어스', '카일', '조던', '에런', '크리스', '테렌스', '대니', '라숀', '제일런', '아이재아', '코리', '데릭', '브라이스', '캠런', '오스틴', '네이선', '케일럽', '이선', '라이언', '데빈', '앤드레', '퀜틴', '트래비스', '로건', '콜린', '대런', '키스', '그랜트', '헌터', '재러드', '숀', '레지', '디앤드레', '케이든', '브로디', '마일스', '엘리야', '재커리', '라마', '저메인', '트리스턴', '퀸시', '웨슬리', '말콤', '오마르', '제롬', '브록', '개빈', '체이스', '리랜드', '샤킬', '테런스', '키언', '이매뉴얼', '도리안', '세드릭', '루션', '모리스'],
+    US_LAST: ['존슨', '윌리엄스', '브라운', '밀러', '윌슨', '무어', '테일러', '앤더슨', '토머스', '잭슨', '화이트', '해리스', '마틴', '톰슨', '로빈슨', '클라크', '루이스', '워커', '홀', '앨런', '영', '킹', '라이트', '스콧', '그린', '베이커', '애덤스', '넬슨', '카터', '미첼', '로버츠', '터너', '필립스', '캠벨', '파커', '에번스', '에드워즈', '콜린스', '스튜어트', '리드', '쿡', '벨', '머피', '베일리', '쿠퍼', '리처드슨', '콕스', '하워드', '워드', '브룩스', '그레이', '왓슨', '헤이스', '프라이스', '포스터', '샌더스', '헨더슨', '콜먼', '젠킨스', '페리', '파월', '롱', '패터슨', '휴스', '플라워스', '워싱턴', '퍼킨스', '홀더', '크로퍼드', '매슈스', '레이놀즈', '하딘', '웰스', '맥클레인', '버넷', '그레이브스', '오콘', '랭퍼드', '윈스턴', '디그스'],
+    CAN: [['마티외', '올리비에', '에티엔'], ['트랑블레', '고티에', '맥킨지']],
+    FRA: [['테오', '바티스트', '마티스', '위고', '앙투안', '클레망', '얀', '상드로', '말로', '노앙'], ['마르탱', '베르나르', '뒤부아', '르루아', '모로', '가르니에', '루셀', '포르티에', '블랑', '샤를', '르페브르']],
+    AUS: [['잭', '리엄', '조시', '벤', '쿠퍼', '해리슨', '맥스', '오스카'], ['오코너', '맥도널드', '켈리', '라이언', '그레이엄', '플레처', '배럿', '호킨스']],
+    SRB: [['스테판', '밀로시', '마르코', '우로시', '보리스', '라자르', '페타르', '두샨'], ['페트로비치', '요바노비치', '니콜리치', '스타니치', '라도비치', '파블로비치', '일리치', '토도로비치']],
+    GER: [['요나스', '펠릭스', '막시밀리안', '레온', '니클라스', '팀', '야니크'], ['뮐러', '슈미트', '슈나이더', '피셔', '베버', '바그너', '호프만', '크라우제']],
+    ESP: [['알바로', '하비에르', '세르히오', '파블로', '이반', '호르헤', '아드리안'], ['가르시아', '로페스', '마르티네스', '산체스', '페레스', '모레노', '나바로', '로메로']],
+    NGA: [['치디', '에메카', '오비', '투은데', '이페아니', '케레치', '은남디', '추쿠마'], ['오콘쿼', '은와추쿠', '오누오하', '에제', '오바시', '아데예미', '오지', '오비에제']],
+    LTU: [['마타스', '도마스', '만타스', '루카스', '아이바라스'], ['카즈라우스카스', '페트라우스카스', '얀쿠나스', '바이트쿠스', '세메스카']],
+    GRE: [['니코스', '디미트리스', '코스타스', '요르고스'], ['파파도풀로스', '카라마니스', '니콜라이디스', '게오르기우', '바실리우']],
+    SLO: [['미하', '클레멘', '블라즈', '쥬가'], ['노박', '호르바트', '크란예츠', '젤레즈니크', '코바치치']],
+    BRA: [['가브리에우', '하파에우', '마테우스', '펠리피'], ['실바', '산투스', '올리베이라', '소자', '코스타']],
+    JPN: [['하루토', '소타', '렌', '유키', '다이키', '겐타'], ['다나카', '사토', '스즈키', '다카하시', '나카무라', '고바야시']],
+    KOR: [['민준', '도윤', '준호', '현우', '지훈', '태윤', '시우', '건우'], ['김', '이', '박', '최', '정', '강', '윤', '한']],
+  };
+  let KO2EN = null; // { first: Map, last: Map, kor: {first, last} }
+  function ko2en() {
+    if (KO2EN) return KO2EN;
+    const first = new Map(), last = new Map();
+    const add = (ko, en, m) => ko.forEach((k, i) => { if (en[i] && !m.has(k)) m.set(k, en[i]); });
+    add(KO_NAMES.US_FIRST, US_FIRST, first); add(KO_NAMES.US_LAST, US_LAST, last);
+    for (const n of NATIONS) {
+      const k = KO_NAMES[n.id];
+      if (!k) continue;
+      const base = n.id === 'CAN' ? [n.first.slice(US_FIRST.length), n.last.slice(US_LAST.length)] : [n.first, n.last];
+      add(k[0], base[0], first); add(k[1], base[1], last);
+    }
+    const kn = NATIONS.find((n) => n.id === 'KOR');
+    KO2EN = { first, last, kor: { first: new Map(KO_NAMES.KOR[0].map((k, i) => [k, kn.first[i]])), last: new Map(KO_NAMES.KOR[1].map((k, i) => [k, kn.last[i]])) } };
+    return KO2EN;
+  }
+  // 한글 이름이면 영어로 (모르는 이름이면 null)
+  function englishName(name) {
+    if (!name || !/[가-힣]/.test(name)) return null;
+    const M = ko2en();
+    if (!name.includes(' ')) { // 한국식 '김민준'
+      const ln = M.kor.last.get(name[0]), fn = M.kor.first.get(name.slice(1));
+      return ln && fn ? `${fn} ${ln}` : null;
+    }
+    const [a, ...rest] = name.split(' ');
+    const b = rest.join(' ');
+    if (M.first.has(a) && M.last.has(b)) return `${M.first.get(a)} ${M.last.get(b)}`;
+    if (M.last.has(a) && M.first.has(b)) return `${M.first.get(b)} ${M.last.get(a)}`; // 일본식 '다나카 하루토'
+    return null;
+  }
+  // 2.35: 예전 세이브의 한글 생성 이름(선수·감독·코치·후보)을 영어로. 바꾼 이름 표 Map(옛 → 새)을 돌려준다
+  function englishNames(league) {
+    const map = new Map();
+    const people = (league.players || []).slice();
+    for (const ts of Object.values(league.teamState || {})) { if (ts.hc) people.push(ts.hc); if (ts.dc) people.push(ts.dc); }
+    for (const x of league.coachPool || []) people.push(x);
+    const used = new Set(people.map((x) => x.name).filter((n) => n && !/[가-힣]/.test(n)));
+    const rng = makeRng(((league.seed || 1) * 7919 + 35) >>> 0);
+    for (const x of people) {
+      if (!x.name || !/[가-힣]/.test(x.name)) continue;
+      let en = englishName(x.name);
+      if (!en || used.has(en) || BLOCKED_NAMES.has(en)) en = makeName(rng, used).name;
+      used.add(en);
+      map.set(x.name, en);
+      x.name = en;
+    }
+    return map;
+  }
+  // 실제 NBA 선수·감독과 같은 이름은 만들지 않는다
+  const BLOCKED_NAMES = new Set();
+  (function blockReal() {
+    const RD = root.RealData || (typeof require === 'function' ? (() => { try { return require('./realdata.js'); } catch (e) { return null; } })() : null);
+    if (!RD) return;
+    for (const p of RD.players || []) BLOCKED_NAMES.add(p[0]);
+    for (const c of Object.values(RD.coaches || {})) { if (c.hc) BLOCKED_NAMES.add(c.hc.name); if (c.dc) BLOCKED_NAMES.add(c.dc.name); }
+  })();
 
   /* ---------- 연봉 시세 (현재 능력 → 연봉) ---------- */
   const SALARY_CURVE = [
@@ -348,7 +414,7 @@
       const nation = rng.weighted(NATIONS);
       const first = rng.pick(nation.first);
       const last = rng.pick(nation.last);
-      const name = nation.familyFirst ? (nation.noSpace ? last + first : `${last} ${first}`) : `${first} ${last}`;
+      const name = `${first} ${last}`;
       if (used.has(name) || BLOCKED_NAMES.has(name)) continue;
       used.add(name);
       return { name, nation: nation.name };
@@ -975,6 +1041,7 @@
     generateLeague, makeRng, refreshLeague, makeFreeAgents, teamRating,
     computeCA, caOf, developPlayer, makeDraftClass, makeGProspects, makePlayer, makeTend,
     generateRealLeague, unpackReal, hasRealData,
+    englishNames, englishName,
     STAFF, STAFF_BASE, coachEdge, fitDrain, staffOf, HC_KEYS, DC_KEYS, staffOvrOf, ensureRt, rtFromLv, offEdge, defEdge, gameEdge, fitOf, adaptOf, defaultStaff, kindOf, TWO_WAY, E10, GL_TEAMS, glTeam,
     COACH_STYLES, DEV_STYLES, staffValue, makeStaffer, askFor, signStaffer, fillPool, ensureStaff, staffUsedNames,
   };
