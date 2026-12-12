@@ -156,7 +156,7 @@ function loadRosters() {
     for (const r of readCSV('roster/' + f).slice(1)) {
       const how = r[9] || '';
       out.push({
-        name: r[0].trim(), teamId: team, number: r[1] ? +r[1].replace('#', '') : null, rpos: r[2], height: heightCm(r[3]), weight: Math.round(num(r[4]) * 0.4536),
+        name: r[0].trim(), teamId: team, number: /\d/.test(r[1] || '') ? +r[1].replace('#', '') : null, rpos: r[2], height: heightCm(r[3]), weight: Math.round(num(r[4]) * 0.4536),
         birth: r[5], rosterAge: num(r[6]), yearsPro: r[7] === 'R' ? 0 : num(r[7]), college: r[8], how,
       });
     }
@@ -570,7 +570,7 @@ function invMarket(sal) {
   return (lo + hi) / 2;
 }
 
-module.exports = { build, norm, parseCSV, loadStats, TEAM_ID, gameTeam };
+module.exports = { build, norm, parseCSV, loadStats, TEAM_ID, gameTeam, loadRosters };
 
 if (require.main === module) {
   const out = build();

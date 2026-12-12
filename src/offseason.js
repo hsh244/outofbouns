@@ -386,12 +386,11 @@
     const firstRound = winners.concat(non.map((r) => r.id).filter((id) => !winners.includes(id))).concat(po.map((r) => r.id));
     const secondRound = worstFirst.map((r) => r.id);
     off.lottery = non.map((r, i) => ({ id: r.id, odds: ODDS[i] || 0.5, pre: i + 1, got: firstRound.indexOf(r.id) + 1 }));
-    const ownerOf = (round, orig) => {
-      const k = league.picks.find((x) => x.year === draftYear && x.round === round && x.orig === orig);
-      return k ? k.owner : orig;
-    };
-    off.order = firstRound.map((orig, i) => ({ no: i + 1, round: 1, orig, owner: ownerOf(1, orig), pid: null }))
-      .concat(secondRound.map((orig, i) => ({ no: firstRound.length + i + 1, round: 2, orig, owner: ownerOf(2, orig), pid: null })));
+    // 2.28: 보호 지명권(순번 안이면 원래 팀)·여러 팀 중 가장 늦은 순번 지명권까지 반영
+    const own1 = Market.resolveOwners(league, draftYear, 1, firstRound);
+    const own2 = Market.resolveOwners(league, draftYear, 2, secondRound);
+    const row = (o, i, round, base) => Object.assign({ no: base + i + 1, round, orig: o.orig, owner: o.owner, pid: null }, o.pool ? { pool: o.pool } : {}, o.prot ? { prot: o.prot } : {});
+    off.order = own1.map((o, i) => row(o, i, 1, 0)).concat(own2.map((o, i) => row(o, i, 2, firstRound.length)));
     league.picks = league.picks.filter((k) => k.year !== draftYear);
     const newYear = Math.max(...league.picks.map((k) => k.year), draftYear) + 1;
     for (const round of [1, 2]) for (const t of league.teams) league.picks.push({ id: `${newYear}-${round}-${t.id}`, year: newYear, round, orig: t.id, owner: t.id });

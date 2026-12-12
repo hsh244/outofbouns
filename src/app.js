@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.27ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.28ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2676,7 +2676,7 @@
     const note = T.note ? `<p class="note">${esc(T.note)}</p>` : '';
     const buttons = `<div class="actions"><button class="btn primary" type="button" data-t3="propose">제안하기</button><button class="btn" type="button" data-t3="clear">비우기</button></div>`;
     if (!ev) return `<div class="card tsum" id="tradeSummary"><h3>삼각 트레이드 요약</h3><p class="note">아직 고른 선수나 지명권이 없어요.</p>${note}${buttons}</div>`;
-    const nm = (m) => (m.kind === 'p' ? esc(playerById(m.id).name) : (() => { const k = league.picks.find((x) => x.id === m.id); return `${k.year} ${k.round}라운드 (${esc(teamById(k.orig).name)})`; })());
+    const nm = (m) => (m.kind === 'p' ? esc(playerById(m.id).name) : (() => { const k = league.picks.find((x) => x.id === m.id); return esc(Market.pickShort(league, k)); })());
     const cols = ev.per.map((x, i) => `<div class="t3sum"><span class="eyebrow">${patch(x.team, true)}${esc(x.team.name)}${i === 0 ? ' (나)' : ''}</span>
         <span class="t3lab">받음</span>${x.inM.length ? `<ul>${x.inM.map((m) => `<li>${nm(m)} <small>← ${esc(teamById(m.from).name)}</small></li>`).join('')}</ul>` : '<span class="note">없음</span>'}
         <span class="t3lab">보냄</span>${x.outM.length ? `<ul>${x.outM.map((m) => `<li>${nm(m)} <small>→ ${esc(teamById(m.to).name)}</small></li>`).join('')}</ul>` : '<span class="note">없음</span>'}
@@ -2790,7 +2790,7 @@
         <p class="note">양쪽 목록에서 선수나 지명권을 고르세요. 받고 싶은 선수만 고른 뒤 "상대가 원하는 조건 묻기"를 누르면 상대 단장이 조합을 제안해요.</p>${note}${buttons}</div>`;
     }
     const names = (sel) => sel.players.map((id) => esc(playerById(id).name))
-      .concat(sel.picks.map((id) => { const k = league.picks.find((x) => x.id === id); return `${k.year} ${k.round}라운드 (${teamById(k.orig).name})`; }));
+      .concat(sel.picks.map((id) => { const k = league.picks.find((x) => x.id === id); return esc(Market.pickShort(league, k)); }));
     const list = (arr) => (arr.length ? `<ul>${arr.map((x) => `<li>${x}</li>`).join('')}</ul>` : '<span class="note">없음</span>');
     const checks = [];
     const chk = (ok, text) => checks.push(`<li class="${ok ? 'ok' : 'bad'}">${text}</li>`);
@@ -3266,7 +3266,7 @@
     const lot = off.lottery.map((x) => `<tr class="${x.id === me ? 'me' : ''}"><td>${x.pre}</td><td>${esc(teamName(x.id))}</td><td>${x.odds}%</td><td class="${x.got < x.pre ? 'jump' : ''}">${x.got}순위</td></tr>`).join('');
     const order = off.order.map((x, i) => {
       const t = teamById(x.owner);
-      const via = x.orig !== x.owner ? ` (${esc(teamName(x.orig))} 지명권)` : '';
+      const via = x.orig !== x.owner ? ` (${esc(teamName(x.orig))} 지명권${x.pool ? ' · 가장 늦은 순번' : ''})` : x.prot ? ` (${x.prot}순위 보호로 남음)` : '';
       return `<div class="${i === off.pickIdx ? 'cur' : ''} ${x.owner === me ? 'me' : ''}"><b>${x.no}</b>${esc(t.name)}<span>${x.pid ? esc(playerById(x.pid).name) : x.round === 1 ? '1라운드' + via : '2라운드' + via}</span></div>`;
     }).join('');
     const board = Offseason.myBoard(league, me).map(({ p }) => `<div class="prospect">

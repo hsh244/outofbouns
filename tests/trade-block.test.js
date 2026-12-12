@@ -15,7 +15,7 @@ test('지명권: 팀마다 1·2라운드 10년치(2027~2036), 저장했다 불�
   const { league } = setup(3, 'DEN');
   const years = [...new Set(league.picks.map((k) => k.year))].sort();
   assert.deepStrictEqual(years, [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036]);
-  assert.strictEqual(league.picks.length, 30 * 2 * 10);
+  assert.strictEqual(league.picks.filter((k) => !k.pool).length, 30 * 2 * 10);
   // 예전 세이브(2년치)도 불러오면 10년치로 채움, 이미 거래된 지명권 주인은 그대로
   const world = JSON.parse(JSON.stringify(Market.worldOf(league)));
   world.picks = world.picks.filter((k) => k.year <= 2028);
