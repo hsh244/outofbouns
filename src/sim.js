@@ -129,8 +129,8 @@
     else if (zone === 'c3' || zone === 'a3') rating = a.three;
     else rating = a[KIND_ATTR[kind] || 'close'];
     // 2.10: 슈팅은 2K식 눈금(평균 슈터 약 80)에 맞춰 기준점을 옮기고 기울기를 줄였다
-    if (zone === 'c3' || zone === 'a3') pr += (rating - 80) * 0.0024;
-    else if (zone === 'mid') pr += (rating - 78) * 0.0024;
+    if (zone === 'c3' || zone === 'a3') pr += (rating - 80) * 0.0028;
+    else if (zone === 'mid') pr += (rating - 78) * 0.0028;
     else pr += (rating - 70) * 0.003;
     const dunk = kind === 'ddunk' || kind === 'sdunk';
     if (dunk) pr += DUNK_BONUS;
