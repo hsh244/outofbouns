@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.38ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.39ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2009,17 +2009,20 @@
     </svg>`;
   }
 
-  // 2.10: 실제 선수의 2025-26 실제 기록 (능력치 계산의 바탕)
+  // 2.10 실제 2025-26 기록 → 2.39: '지난 시즌' — 첫 시즌(2026-27)은 실제 2025-26, 그 뒤는 게임 속 바로 전 시즌 (Offseason.snapshotLast)
   function realLineHTML(p) {
-    const r = p.real;
-    if (!r || !r.gp) return '';
+    const y = curYear();
+    const prev = L.prevSeasonStats(p, y);
+    if (!prev) return y > L.CAP.startYear ? `<h3 style="margin-top:14px">지난 시즌 기록 <span>${seasonTag(y - 1)} 정규시즌</span></h3><p class="pf-note" style="margin-top:0">${seasonTag(y - 1)} 시즌 출전 기록이 없어요.</p>` : '';
+    const r = prev.s;
     const g = r.gp, per = (k) => r[k] / g, pc = (m, a) => (a ? pct1(m / a) : '-');
     const tm = L.TEAMS.find((x) => x.id === r.team);
     const cells = [['경기', `${g}`, ''], ['출전', fx(r.min / g, 1), '분'], ['득점', fx(per('pts')), ''], ['리바운드', fx((r.oreb + r.dreb) / g), ''], ['어시스트', fx(per('ast')), ''],
       ['스틸', fx(per('stl')), ''], ['블록', fx(per('blk')), ''], ['야투', pc(r.fgm, r.fga), ''], ['3점', pc(r.tpm, r.tpa), `${fx(per('tpa'))}개`], ['자유투', pc(r.ftm, r.fta), '']];
-    return `<h3 style="margin-top:14px">2025-26 실제 기록 <span>${tm ? esc(`${tm.city} ${tm.name}`) : ''} · 정규시즌</span></h3>
+    const title = prev.src === 'real' ? `${seasonTag(prev.year)} 실제 기록` : `지난 시즌 기록`;
+    return `<h3 style="margin-top:14px">${title} <span>${tm ? esc(`${tm.city} ${tm.name} · `) : ''}${prev.src === 'real' ? '' : `${seasonTag(prev.year)} `}정규시즌</span></h3>
       <dl class="pf-stats real">${cells.map(([k, v, sub]) => `<div><dt>${k}</dt><dd>${v}${sub ? `<small>${sub}</small>` : ''}</dd></div>`).join('')}</dl>
-      <p class="pf-note">이 선수의 능력치는 이 기록으로 계산했어요.</p>`;
+      ${prev.src === 'real' ? '<p class="pf-note">이 선수의 능력치는 이 기록으로 계산했어요.</p>' : ''}`;
   }
 
   // 2.38: 실제 G리그 선수의 G리그 기록 (2025-26 레귤러 시즌 · 2026-27 팁오프)
@@ -2037,7 +2040,7 @@
     return `실제 ${r === p.greal.tip ? '26-27 팁오프' : '25-26'} ${g}경기 ${fx(r.pts / g)}점 ${fx((r.oreb + r.dreb) / g)}리바 ${fx(r.ast / g)}어시`;
   }
   function gRealHTML(p) {
-    if (!p.greal) return '';
+    if (!p.greal || curYear() > L.CAP.startYear) return ''; // 실제 G리그 기록은 첫 시즌에만
     const block = (r, title) => {
       if (!r || !r.gp) return '';
       const g = r.gp, per = (k) => r[k] / g, pc = (m, a) => (a ? pct1(m / a) : '-');

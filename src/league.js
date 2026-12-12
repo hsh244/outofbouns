@@ -663,6 +663,11 @@
     return p;
   }
   const hasRealData = () => !!realSource();
+  // 2.39: 기록 탭의 '지난 시즌' — 첫 시즌(2026-27)은 실제 2025-26 기록, 그 뒤는 게임 속 바로 전 시즌
+  function prevSeasonStats(p, year) {
+    if (year <= CAP.startYear) return p.real && p.real.gp ? { year: year - 1, src: 'real', s: p.real } : null;
+    return p.last && p.last.year === year - 1 && p.last.gp ? { year: year - 1, src: 'game', s: p.last } : null;
+  }
   // 실제 30개 팀 로스터·계약·감독으로 리그를 만든다 (같은 자료 → 늘 같은 리그). 자료가 없으면 가상 리그
   function generateRealLeague(seed) {
     const R = realSource();
@@ -1058,7 +1063,7 @@
     toDisplay, ovrOf, ovrScale, OVR_SCALE, toStars, seasonLabel, marketValue,
     generateLeague, makeRng, refreshLeague, makeFreeAgents, teamRating,
     computeCA, caOf, developPlayer, makeDraftClass, makeGProspects, makePlayer, makeTend,
-    generateRealLeague, unpackReal, hasRealData,
+    generateRealLeague, unpackReal, hasRealData, prevSeasonStats,
     englishNames, englishName,
     STAFF, STAFF_BASE, coachEdge, fitDrain, staffOf, HC_KEYS, DC_KEYS, staffOvrOf, ensureRt, rtFromLv, offEdge, defEdge, gameEdge, fitOf, adaptOf, defaultStaff, kindOf, TWO_WAY, E10, GL_TEAMS, glTeam,
     COACH_STYLES, DEV_STYLES, staffValue, makeStaffer, askFor, signStaffer, fillPool, ensureStaff, staffUsedNames,

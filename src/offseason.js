@@ -261,6 +261,7 @@
       lottery: null, order: [], pickIdx: 0,
     };
     season.off = off;
+    off.endTeams = Object.fromEntries(league.players.filter((p) => season.stats && season.stats[p.id]).map((p) => [p.id, p.teamId])); // 2.39: 시즌을 마친 소속
 
     // 1) 시상과 역대 기록
     off.awards = awards(season, league);
@@ -621,7 +622,21 @@
     Market.aiDaily(league, Object.assign({}, season, { day: 999 }), season.myTeam); // 14명 미만이면 최소 연봉으로라도 채운다
   }
 
+  // 2.39: 시즌이 바뀔 때 선수마다 그 시즌 정규시즌 합계(분은 초 → 분)와 시즌을 마친 소속을 남긴다 (기록 탭 '지난 시즌')
+  const LAST_KEYS = ['gp', 'pts', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta'];
+  function snapshotLast(season, league, endTeams) {
+    const K = Season.STAT_KEYS;
+    for (const p of league.players) {
+      const st = season.stats && season.stats[p.id];
+      if (!st || !st[K.indexOf('gp')]) { delete p.last; continue; }
+      const o = { year: season.year, team: (endTeams && endTeams[p.id]) || p.teamId, min: Math.round(st[K.indexOf('sec')] / 6) / 10 };
+      for (const k of LAST_KEYS) o[k] = st[K.indexOf(k)];
+      p.last = o;
+    }
+  }
+
   function nextSeason(season, league) {
+    snapshotLast(season, league, season.off && season.off.endTeams);
     staffBeforeSeason(season, league);
     aiTidy(season, league);
     // 남은 자유계약 선수: 새 시즌 기준으로 다시
@@ -661,7 +676,7 @@
   const Offseason = {
     STEPS, STEP_NAME, FA_DAYS, SCOUT_TEXT, WIDTH,
     estimate, resignAsk, start, toDraft, currentPick, prospects, myBoard, makePick, step, runDraft, finishDraft, rookieSalary,
-    myExpiring, decideOption, openFA, faAdvance, rosterIssues, nextSeason, takeOver, seasonTag,
+    myExpiring, decideOption, openFA, faAdvance, rosterIssues, nextSeason, snapshotLast, takeOver, seasonTag,
     ROLE_NAME, fireStaff, hireStaff, resignStaff, releaseStaff, staffRecord, recordSince,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Offseason;
