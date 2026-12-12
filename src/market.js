@@ -224,6 +224,18 @@
     return 98;
   }
 
+  // 2.42: 이적 기록 거르기 (전체 · 방출 · 트레이드 · 계약). kind가 없는 예전 기록은 문장 앞부분으로
+  const MOVE_KINDS = ['trade', 'waive', 'sign'];
+  function moveKind(m) {
+    if (m && MOVE_KINDS.includes(m.kind)) return m.kind;
+    const t = String((m && m.text) || '');
+    if (/^트레이드/.test(t)) return 'trade';
+    if (/^방출/.test(t)) return 'waive';
+    return 'sign';
+  }
+  function filterMoves(moves, kind) {
+    return !kind || kind === 'all' ? (moves || []).slice() : (moves || []).filter((m) => moveKind(m) === kind);
+  }
   function addMove(season, text, kind) {
     if (!season) return;
     season.moves = season.moves || [];
@@ -1098,6 +1110,7 @@
   }
 
   const Market = {
+    moveKind, filterMoves,
     EXC, DEADLINE_DAY, ROSTER_MAX, ROSTER_MIN, MODE_LABEL,
     initWorld, worldOf, loadWorld,
     modeOf, playerValue, pickValue, pickLabel, projectedSlot,

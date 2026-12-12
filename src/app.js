@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.41ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.42ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -3030,8 +3030,20 @@
       <div><dt>MLE 남은 금액</dt><dd>${money(mleLabel[1])}<small>${mleLabel[0]}</small></dd></div>
       <div><dt>구단주 연봉 한도</dt><dd>${money(Finance.payrollLimit(season, me.id))}</dd></div>
     </dl>`;
+    const full = me.players.length >= Market.ROSTER_MAX ? '<div class="warnbox" style="margin-bottom:12px">정식 로스터가 15명이라 정식 계약은 할 수 없어요. 투웨이·Exhibit 10 계약은 따로 자리가 있어요.</div>' : '';
+    const total = Market.freeAgents(league).length;
+    const tools = `<div class="tbl-tools"><span class="cnt">자유계약 선수 <b>${total}</b>명</span>
+      <input type="search" id="faSearch" class="tsearch" placeholder="선수 이름 검색" aria-label="자유계약 선수 이름 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" value="${esc(faQuery)}"></div>`;
+    return `${cap}${full}${tools}<div class="roster" id="faTable">${faRowsHTML()}</div>
+      <p class="note" style="margin-top:8px">시즌이 지날수록 요구액이 내려가요. 연봉 총액이 캡을 넘으면 MLE(중간급 예외)나 최소 연봉으로만 계약할 수 있어요.</p>`;
+  }
+  // 2.42: 자유계약 표 — 검색어(faQuery)로 이름 거르기
+  let faQuery = '';
+  function faRowsHTML() {
     const asks = new Map(Market.freeAgents(league).map((p) => [p.id, Market.faAsk(p, season, season && season.myTeam)]));
-    const fas = sortPlayers(Market.freeAgents(league), 'fa', (p) => asks.get(p.id).salary);
+    const q = L.normName(faQuery);
+    const pool = Market.freeAgents(league).filter((p) => !q || L.normName(p.name).includes(q));
+    const fas = sortPlayers(pool, 'fa', (p) => asks.get(p.id).salary);
     const rows = fas.map((p) => {
       const ask = asks.get(p.id);
       return `<button class="prow" type="button" data-fa="${p.id}"><span class="no">${p.pos}</span>
@@ -3039,15 +3051,24 @@
         <span class="ab">${caStars(p)}${paStars(p)}</span>
         <span class="sal"><b>${money(ask.salary)}</b><small>요구 ${ask.years}년</small></span></button>`;
     }).join('');
-    const full = me.players.length >= Market.ROSTER_MAX ? '<div class="warnbox" style="margin-bottom:12px">정식 로스터가 15명이라 정식 계약은 할 수 없어요. 투웨이·Exhibit 10 계약은 따로 자리가 있어요.</div>' : '';
-    return `${cap}${full}<div class="roster">${sortHead('fa', '포지션', '요구 연봉')}${rows || '<div class="posgroup">남은 자유계약 선수가 없어요</div>'}</div>
-      <p class="note" style="margin-top:8px">시즌이 지날수록 요구액이 내려가요. 연봉 총액이 캡을 넘으면 MLE(중간급 예외)나 최소 연봉으로만 계약할 수 있어요.</p>`;
+    const none = q ? `<div class="posgroup">'${esc(faQuery.trim())}' 이름의 자유계약 선수가 없어요</div>` : '<div class="posgroup">남은 자유계약 선수가 없어요</div>';
+    return `${sortHead('fa', '포지션', '요구 연봉')}${rows || none}`;
   }
 
+  // 2.42: 이적 기록 세그먼트 (전체 · 방출 · 트레이드 · 계약)
+  const LOG_KINDS = [['all', '전체'], ['waive', '방출'], ['trade', '트레이드'], ['sign', '계약']];
   function movesHTML() {
     const moves = season.moves || [];
     if (!moves.length) return '<div class="empty">아직 이적 기록이 없어요. 리그 전체의 트레이드, 계약, 방출이 여기에 쌓여요.</div>';
-    return `<div class="card"><ul class="movelist">${moves.map((m) => `<li><span class="dt">${shortDate(m.day)}</span><span>${esc(m.text)}</span></li>`).join('')}</ul></div>`;
+    const k = LOG_KINDS.some(([x]) => x === prefs.logKind) ? prefs.logKind : 'all';
+    const seg = `<div class="seg logseg" role="group" aria-label="이적 기록 종류">${LOG_KINDS.map(([x, lb]) => {
+      const n = Market.filterMoves(moves, x).length;
+      return `<button type="button" data-logk="${x}" aria-pressed="${k === x}">${lb} <small>${n}</small></button>`;
+    }).join('')}</div>`;
+    const list = Market.filterMoves(moves, k);
+    const body = list.length ? `<ul class="movelist">${list.map((m) => `<li><span class="dt">${shortDate(m.day)}</span><span>${esc(m.text)}</span></li>`).join('')}</ul>`
+      : `<div class="empty" style="margin:0">아직 ${LOG_KINDS.find(([x]) => x === k)[1]} 기록이 없어요.</div>`;
+    return `${seg}<div class="card">${body}</div>`;
   }
 
   /* ---------- 자유계약 협상 창 ---------- */
@@ -3900,6 +3921,7 @@
         return;
       }
       if ((b = el('[data-scout]'))) { league.teamState[season.myTeam].scout = Number(b.dataset.scout); renderAll(); saveGame(); return; }
+      if ((b = el('[data-logk]'))) { prefs.logKind = b.dataset.logk; savePrefs(); renderMarket(); return; }
       if ((b = el('[data-mk]'))) { prefs.mkMode = b.dataset.mk; savePrefs(); renderMarket(); return; }
       if ((b = el('[data-tstat]'))) { shopAction('stat', b.dataset.tstat); return; }
       if ((b = el('[data-shop-kind]'))) { shopAction('kind', b.dataset.shopKind); return; }
@@ -4104,6 +4126,7 @@
     document.addEventListener('input', (e) => {
       if (e.target.closest && e.target.closest('#renameDialog')) { renameMarks(); return; }
       if (e.target.id === 'pSearch') { renderSearch(); return; }
+      if (e.target.id === 'faSearch') { faQuery = e.target.value; const tb = $('faTable'); if (tb) tb.innerHTML = faRowsHTML(); return; }
       if (e.target.id === 'faSalary') {
         faState.salary = parseFloat(e.target.value) || 0;
         faState.resp = null;
