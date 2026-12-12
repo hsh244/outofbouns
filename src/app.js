@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.30ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.31ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -45,6 +45,7 @@
   // 2.02: 선수 프로필 탭 (다른 선수를 열어도 보던 탭을 유지)
   const PF_TABS = [['sum', '개요'], ['attr', '능력치·성향'], ['pos', '포지션'], ['rec', '기록']]; // 2.03: 성향을 능력치 탭에 합침
   let pfTab = 'sum';
+  let realMoveNotes = []; // 2.31: 불러올 때 반영한 실제 트레이드 안내 (단장실 맨 위, 닫으면 사라짐)
   let lastMine = null;      // 방금 치른 내 경기 { id, res } — 문자중계 포함, 저장하지 않음
   let busy = false;
   let confirmReset = false;
@@ -336,6 +337,8 @@
       if (!(ny && ny.name && ny.name !== '브리지스')) relabelTexts([['뉴욕 브리치스', '뉴욕 브리지스'], ['브리치스', '브리지스']]);
       fixNegativeSalaries(); // 예전 버전의 30팀 드래프트에서 생긴 마이너스 신인 연봉 바로잡기
       fixBargainContracts(); // 예전 버전의 '최소 연봉 스타' 계약 바로잡기
+      // 2.31: 그 뒤에 나온 실제 트레이드를 진행 중인 세이브에도 (내 팀이 끼면 건너뜀)
+      realMoveNotes = Market.applyRealMoves(league, season, season.myTeam);
       resetTrade();
       lastMine = null;
       Object.assign(saveState, { where, at: data.meta.updatedAt });
@@ -553,6 +556,12 @@
      단장실
      ========================================================= */
   function renderHome() {
+    renderHome0();
+    if (!season || !realMoveNotes.length) return;
+    const dash = $('view-home').querySelector('.dash');
+    if (dash) dash.insertAdjacentHTML('afterbegin', `<div class="card realnote"><div class="sf-top"><h3>실제 트레이드 반영</h3><button class="btn ghost small" type="button" data-realnote-close>닫기</button></div>${realMoveNotes.map((t) => `<p class="note">${esc(t)}</p>`).join('')}</div>`);
+  }
+  function renderHome0() {
     const el = $('view-home');
     if (!season) { el.innerHTML = pickerHTML(); return; }
     if (season.off) { el.innerHTML = `<div class="dash">${offHTML()}</div>`; return; }
@@ -3579,6 +3588,7 @@
     document.addEventListener('click', (e) => {
       const el = (sel) => e.target.closest(sel);
       let b;
+      if ((b = el('[data-realnote-close]'))) { realMoveNotes = []; renderHome(); return; }
       if ((b = el('[data-live-close]'))) { stopLive(); closeDialog($('liveDialog')); return; }
       if ((b = el('[data-live-skip]'))) { liveFinish(); return; }
       if ((b = el('[data-live-pause]'))) {

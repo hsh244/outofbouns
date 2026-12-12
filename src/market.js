@@ -120,12 +120,83 @@
         const mem = g.pool.filter((t) => order.includes(t)).sort((a, b) => order.indexOf(a) - order.indexOf(b));
         const rank = mem.indexOf(orig) + 1;
         const k = ks.find((x) => x.pool && x.pool.join('+') === g.pool.join('+') && (x.rank || x.pool.length) === rank);
-        return k ? { orig, owner: k.owner, pick: k } : { orig, owner: orig, pick: null };
+        if (k) return { orig, owner: k.owner, pick: k };
+        // 그 순위의 묶음 지명권이 없으면(예전 세이브에 일부만 넣은 경우) 원래 지명권대로
       }
       const mine = ks.filter((k) => k.orig === orig && !k.pool);
       const k = mine.find((x) => { const r = rangeOf(x); return !r || (slot >= r[0] && slot <= r[1]); });
       return k ? { orig, owner: k.owner, pick: k } : { orig, owner: orig, pick: null };
     });
+  }
+
+  /* 2.31: 실제 트레이드를 진행 중인 세이브에도 반영
+     - 새 게임은 realdata.js·realpicks.js에 이미 들어 있음 → 선수가 이미 옮겨져 있으면 '끝난 것'으로 표시만
+     - 선수 모두가 아직 원래 팀에 있을 때만 옮긴다 (게임 안에서 이미 다른 곳으로 갔으면 건너뜀)
+     - 내 팀이 끼어 있으면 건너뛰고 알려 준다 (내 선수는 내가 정함)
+     - 지명권: 아직 원래 팀 것(넘기지 않은 것)만 바꾼다 */
+  const REAL_MOVES = [
+    {
+      id: '2026-12-11 BKN-NOH', date: '2026-12-11', season: 2026, teams: ['BKN', 'NOH'],
+      players: [['Trey Murphy III', 'NOH', 'BKN'], ['Jordan Poole', 'NOH', 'BKN'], ['Michael Porter Jr.', 'BKN', 'NOH'], ['Terance Mann', 'BKN', 'NOH']],
+      picks: [
+        { year: 2027, round: 1, orig: 'NYB', range: [17, 30], to: 'NOH' },
+        { year: 2029, round: 1, pool: ['DAL', 'HOU', 'PHX'], rank: 3, to: 'NOH' },
+        { year: 2027, round: 2, orig: 'LAO', to: 'NOH' },
+        { year: 2028, round: 2, orig: 'BKN', to: 'NOH' },
+      ],
+    },
+  ];
+  function applyRealMoves(league, season, userTeam, moves = REAL_MOVES) {
+    if (!league.real) return [];
+    league.realMovesDone = league.realMovesDone || [];
+    const notes = [];
+    for (const mv of moves) {
+      if (league.realMovesDone.includes(mv.id)) continue;
+      const ps = mv.players.map(([name, from, to]) => ({ p: league.players.find((x) => x.name === name), from, to }));
+      if (ps.every((x) => x.p && x.p.teamId === x.to)) { league.realMovesDone.push(mv.id); continue; } // 새 게임: 이미 반영됨
+      if (!season || season.year !== mv.season) { league.realMovesDone.push(mv.id); continue; } // 다른 시즌이면 늦었음
+      const teamName = (id) => teamOf(league, id).name;
+      const what = `${mv.teams.map(teamName).join(' ↔ ')} (${mv.date})`;
+      if (mv.teams.includes(userTeam)) { notes.push(`실제 트레이드 ${what}는 내 팀이 포함돼 있어 적용하지 않았어요.`); league.realMovesDone.push(mv.id); continue; }
+      if (!ps.every((x) => x.p && x.p.teamId === x.from)) { notes.push(`실제 트레이드 ${what}는 선수가 이미 다른 팀으로 옮겨서 적용하지 않았어요.`); league.realMovesDone.push(mv.id); continue; }
+      for (const x of ps) { x.p.teamId = x.to; markAcquired(x.p, season); }
+      const gotPicks = [];
+      for (const d of mv.picks) {
+        if (d.pool) {
+          const plain = d.pool.map((t) => league.picks.find((k) => k.id === `${d.year}-${d.round}-${t}`));
+          const id = `${d.year}-${d.round}-${d.pool.join('+')}#${d.rank}`;
+          if (plain.every((k) => k && k.owner === k.orig) && !league.picks.some((k) => k.id === id)) {
+            const k = { id, year: d.year, round: d.round, orig: d.pool[0], pool: d.pool.slice(), rank: d.rank, owner: d.to };
+            league.picks.push(k); gotPicks.push(k);
+          }
+          continue;
+        }
+        const k = league.picks.find((x) => x.id === `${d.year}-${d.round}-${d.orig}`);
+        if (!k || k.owner !== k.orig || k.pool || k.range) continue;
+        if (d.range) {
+          // 한 장을 순번 구간 두 장으로: 나머지 구간은 원래 팀
+          const lo = d.range[0], hi = d.range[1];
+          const keep = lo > 1 ? [1, lo - 1] : [hi + 1, 30];
+          league.picks.splice(league.picks.indexOf(k), 1,
+            { id: `${k.id}@${keep[0]}-${keep[1]}`, year: k.year, round: k.round, orig: k.orig, owner: k.orig, range: keep },
+            { id: `${k.id}@${lo}-${hi}`, year: k.year, round: k.round, orig: k.orig, owner: d.to, range: [lo, hi] });
+          gotPicks.push(league.picks.find((x) => x.id === `${k.id}@${lo}-${hi}`));
+        } else { k.owner = d.to; gotPicks.push(k); }
+      }
+      league.picks.sort((a, b) => a.year - b.year || a.round - b.round);
+      League.refreshLeague(league);
+      for (const x of ps) {
+        const t = teamOf(league, x.p.teamId);
+        if (t.players.some((y) => y !== x.p && y.number === x.p.number)) x.p.number = freeNumber({ players: t.players.filter((y) => y !== x.p) });
+      }
+      const side = (to) => ps.filter((x) => x.to === to).map((x) => x.p.name).concat(gotPicks.filter((k) => k.owner === to).map((k) => pickShort(league, k)));
+      const text = `실제 트레이드 반영 (${mv.date}): ${mv.teams.map((t) => `${teamName(t)} 영입 ${side(t).join(', ') || '없음'}`).join(' / ')}`;
+      addMove(season, text, 'trade');
+      notes.push(text);
+      league.realMovesDone.push(mv.id);
+      aiDaily(league, season, userTeam); // 로스터 인원 맞추기
+    }
+    return notes;
   }
 
   // 트레이드에 쓸 수 있는 지명권 (동결·몰수 제외)
@@ -1033,7 +1104,7 @@
     tradeOpen, salaryCheck, evaluate, suggest, executeTrade, evaluate3, executeTrade3,
     freeAgents, faAsk, faFloor, exceptionsLeft, signingPath, maxOffer, expectedMinutes, faRespond, signFA,
     faDecision, markAcquired, canWaive, waive, aiDaily, freeNumber, teamAppeal, playerOf, teamOf,
-    ensurePicks, PICK_YEARS, buildRealPicks, resolveOwners, tradablePicks, pickSlot, pickShort, tradeStatusOf, setTradeStatus, shopOffers, SHOP_KINDS,
+    ensurePicks, PICK_YEARS, buildRealPicks, applyRealMoves, REAL_MOVES, resolveOwners, tradablePicks, pickSlot, pickShort, tradeStatusOf, setTradeStatus, shopOffers, SHOP_KINDS,
     aiTradeDay, aiTradeAttempt, makeOffer, findDeal, acceptOffer, declineOffer, expireOffers, offerStillValid, gainFor, recent,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Market;
