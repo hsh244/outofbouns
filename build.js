@@ -1,11 +1,11 @@
 // src/index.html 안의 자리표시에 각 스크립트를 넣어 한 파일로 만든다.
 const fs = require('fs');
 const html = fs.readFileSync('src/index.html', 'utf8');
-const parts = { REALDATA: 'realdata.js', LEAGUE: 'league.js', SIM: 'sim.js', SEASON: 'season.js', FINANCE: 'finance.js', MARKET: 'market.js', OFFSEASON: 'offseason.js', GLEAGUE: 'gleague.js', PRESEASON: 'preseason.js', LOGOS: 'logos.js', AVATARS: 'avatars.js', SAVE: 'save.js', APP: 'app.js' };
+const parts = { REALDATA: ['realdata.js', 'realpicks.js'], LEAGUE: 'league.js', SIM: 'sim.js', SEASON: 'season.js', FINANCE: 'finance.js', MARKET: 'market.js', OFFSEASON: 'offseason.js', GLEAGUE: 'gleague.js', PRESEASON: 'preseason.js', LOGOS: 'logos.js', AVATARS: 'avatars.js', SAVE: 'save.js', APP: 'app.js' };
 fs.mkdirSync('dist', { recursive: true });
 let out = html;
 for (const [key, file] of Object.entries(parts)) {
-  const code = fs.readFileSync('src/' + file, 'utf8');
+  const code = [].concat(file).map((f) => fs.readFileSync('src/' + f, 'utf8')).join('\n');
   if (!out.includes(`/*__${key}_JS__*/`)) throw new Error('자리표시 없음: ' + key);
   out = out.replace(`/*__${key}_JS__*/`, () => code);
 }

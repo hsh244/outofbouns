@@ -10,6 +10,7 @@
   const Sim = root.Sim || (typeof require === 'function' ? require('./sim.js') : null);
   const Season = root.Season || (typeof require === 'function' ? require('./season.js') : null);
   const Finance = root.Finance || (typeof require === 'function' ? require('./finance.js') : null);
+  const RealPicks = root.RealPicks || (typeof require === 'function' ? require('./realpicks.js') : null);
   const CAP = League.CAP;
 
   // 2026-27 예외 조항 금액 (NBA 발표)
@@ -30,8 +31,8 @@
     league.confs = league.confs || ['W'];
     const TEAMS = League.teamsFor(league.confs);
     const fresh = !(league.picks && league.picks.length);
+    if (fresh && league.real && RealPicks) league.picks = buildRealPicks(league, RealPicks);
     ensurePicks(league);
-    if (fresh && league.real) applyPickDeals(league);
     if (!league.players.some((p) => p.teamId === 'FA' || p.fa)) {
       league.players.push(...League.makeFreeAgents(league.seed, league.players, Math.round(TEAMS.length / 15)));
     }
@@ -56,54 +57,79 @@
     const years = league.picks.map((k) => k.year);
     const first = years.length ? Math.min(...years) : CAP.startYear + 1;
     const have = new Set(league.picks.map((k) => k.id));
+    // 이미 다른 모양(순번 구간·여러 팀 묶음·몰수)으로 들어 있는 지명권은 다시 만들지 않는다
+    const covered = new Set();
+    for (const k of league.picks) for (const t of k.pool || [k.orig]) covered.add(`${k.year}-${k.round}-${t}`);
     for (let year = first; year < first + PICK_YEARS; year++) for (const round of [1, 2]) for (const t of TEAMS) {
       const id = `${year}-${round}-${t.id}`;
-      if (!have.has(id)) league.picks.push({ id, year, round, orig: t.id, owner: t.id });
+      if (!have.has(id) && !covered.has(id)) league.picks.push({ id, year, round, orig: t.id, owner: t.id });
     }
     league.picks.sort((a, b) => a.year - b.year || a.round - b.round);
     return league;
   }
 
-  // 2.28: 실제로 거래된 지명권 (새 게임에만 — 진행 중인 세이브는 이미 다르게 흘러갔을 수 있어서 안 건드림)
-  //  prot: 그 순번 안에 들면 보호 → 그해는 원래 팀이 씀
-  //  pool: 여러 팀 지명권 중 가장 늦은(가장 불리한) 순번을 가져감
-  const REAL_PICK_DEALS = [
-    // 2026-12-11 브루클린 ↔ 뉴올리언스 (머피 3세·풀 ↔ 포터 주니어·맨)
-    { year: 2027, round: 1, orig: 'NYB', owner: 'NOH', prot: 16 },
-    { year: 2029, round: 1, pool: ['PHX', 'HOU', 'DAL'], owner: 'NOH' },
-    { year: 2027, round: 2, orig: 'LAO', owner: 'NOH' },
-    { year: 2028, round: 2, orig: 'BKN', owner: 'NOH' },
-  ];
-  function applyPickDeals(league, deals = REAL_PICK_DEALS) {
-    for (const d of deals) {
-      if (d.pool) {
-        const id = `${d.year}-${d.round}-${d.pool.join('+')}`;
-        if (!league.picks.some((k) => k.id === id)) league.picks.push({ id, year: d.year, round: d.round, orig: d.pool[0], pool: d.pool.slice(), owner: d.owner });
-        continue;
+  // 2.29: 실제 미래 지명권 현황(src/realpicks.js)으로 새 게임 지명권 만들기
+  //  지명권 모양: { id, year, round, orig, owner }  + 선택
+  //    range: [lo, hi]   — 그 라운드 안 순번(1~30)이 이 구간일 때만 이 주인 (2.28 prot N = [N+1, 30])
+  //    pool: [팀…], rank — 여러 팀 지명권을 순번 순으로 줄 세워 rank번째(1 = 가장 앞)
+  //    owner: null       — 몰수 (그 순번은 건너뜀)
+  //    frozen: true      — 동결 (거래 불가)
+  function buildRealPicks(league, data) {
+    const TEAMS = League.teamsFor(league.confs || ['W']).map((t) => t.id);
+    const out = [];
+    for (const [key, rules] of Object.entries(data.years)) {
+      const [year, round] = key.split('-').map(Number);
+      const off = round === 2 ? 30 : 0;
+      const base = new Map(TEAMS.map((t) => [t, [{ id: `${year}-${round}-${t}`, year, round, orig: t, owner: t }]]));
+      const groups = [];
+      for (const r of rules) {
+        if (r.startsWith('G:')) {
+          const [mem, own] = r.slice(2).split('>').map((x) => x.split(','));
+          mem.forEach((t) => base.delete(t));
+          const gid = `${year}-${round}-${mem.join('+')}`;
+          own.forEach((o, i) => groups.push({ id: `${gid}#${i + 1}`, year, round, orig: mem[0], pool: mem.slice(), rank: i + 1, owner: o }));
+        } else if (r.endsWith('!')) {
+          base.get(r.slice(0, -1))[0].frozen = true;
+        } else if (r.includes(':')) {
+          const [t, spec] = r.split(':');
+          base.set(t, spec.split(',').map((seg) => {
+            const [rg, o] = seg.split('>');
+            const [lo, hi] = rg.split('-').map((x) => +x - off);
+            return { id: `${year}-${round}-${t}@${lo}-${hi}`, year, round, orig: t, owner: o, range: [lo, hi] };
+          }));
+        } else {
+          const [t, o] = r.split('>');
+          base.get(t)[0].owner = o === '-' ? null : o;
+          if (o === '-') base.get(t)[0].forfeit = true;
+        }
       }
-      const k = league.picks.find((x) => x.year === d.year && x.round === d.round && x.orig === d.orig && !x.pool);
-      if (!k) continue;
-      k.owner = d.owner;
-      if (d.prot) k.prot = d.prot;
+      for (const arr of base.values()) out.push(...arr);
+      out.push(...groups);
     }
-    league.picks.sort((a, b) => a.year - b.year || a.round - b.round);
-    return league;
+    return out.sort((a, b) => a.year - b.year || a.round - b.round);
   }
 
-  // 드래프트 때 실제 주인 정하기: 1라운드 순서(orig 배열)를 받아 [{orig, owner}]
+  const rangeOf = (k) => (k.range ? k.range : k.prot ? [k.prot + 1, 99] : null);
+  // 드래프트 때 실제 주인: 라운드 순서(orig 배열)를 받아 [{orig, owner, pick}] (owner null = 몰수)
   function resolveOwners(league, draftYear, round, order) {
-    const own = order.map((orig) => {
-      const k = league.picks.find((x) => x.year === draftYear && x.round === round && x.orig === orig && !x.pool);
-      let owner = k ? k.owner : orig;
-      if (k && k.prot && order.indexOf(orig) + 1 <= k.prot) owner = orig; // 보호 순번 안 → 원래 팀
-      return { orig, owner, prot: k && k.prot && owner === orig && k.owner !== orig ? k.prot : null };
+    const ks = league.picks.filter((x) => x.year === draftYear && x.round === round);
+    return order.map((orig, i) => {
+      const slot = i + 1;
+      const g = ks.find((k) => k.pool && k.pool.includes(orig));
+      if (g) {
+        const mem = g.pool.filter((t) => order.includes(t)).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+        const rank = mem.indexOf(orig) + 1;
+        const k = ks.find((x) => x.pool && x.pool.join('+') === g.pool.join('+') && (x.rank || x.pool.length) === rank);
+        return k ? { orig, owner: k.owner, pick: k } : { orig, owner: orig, pick: null };
+      }
+      const mine = ks.filter((k) => k.orig === orig && !k.pool);
+      const k = mine.find((x) => { const r = rangeOf(x); return !r || (slot >= r[0] && slot <= r[1]); });
+      return k ? { orig, owner: k.owner, pick: k } : { orig, owner: orig, pick: null };
     });
-    for (const k of league.picks.filter((x) => x.year === draftYear && x.round === round && x.pool)) {
-      const idx = Math.max(...k.pool.map((t) => order.indexOf(t)));
-      if (idx >= 0) own[idx].owner = k.owner, own[idx].pool = k.pool;
-    }
-    return own;
   }
+
+  // 트레이드에 쓸 수 있는 지명권 (동결·몰수 제외)
+  const tradablePicks = (league, teamId) => league.picks.filter((k) => k.owner === teamId && !k.frozen);
 
   function worldOf(league) {
     return { real: !!league.real, confs: league.confs || ['W'], players: league.players, picks: league.picks, teamState: league.teamState, teamNames: league.teamNames || {}, history: league.history || [], coachPool: league.coachPool || [], staffSeq: league.staffSeq || 0, bargainFixV: league.bargainFixV || 0, glPoolV: league.glPoolV || 0 };
@@ -179,8 +205,12 @@
 
   // 지명권의 예상 순번(1~15 눈금). 여러 팀 중 가장 늦은 순번이면 그중 가장 큰 값.
   function pickSlot(league, season, pick) {
-    return pick.pool ? Math.max(...pick.pool.map((t) => projectedSlot(league, season, t))) : projectedSlot(league, season, pick.orig);
+    if (!pick.pool) return projectedSlot(league, season, pick.orig);
+    const sl = pick.pool.map((t) => projectedSlot(league, season, t)).sort((a, b) => a - b);
+    return sl[Math.min(sl.length, pick.rank || sl.length) - 1];
   }
+  // 라운드 순번(1~30)을 1~15 눈금으로
+  const toScale = (league, x) => 1 + ((Math.min(x, league.teams.length) - 1) * 14) / Math.max(1, league.teams.length - 1);
   const MODE_PICK = { contend: 0.7, middle: 1.0, rebuild: 1.3 };
   function pickValue(pick, mode, league, season) {
     if (pick.round === 2) return 3 * MODE_PICK[mode];
@@ -193,10 +223,17 @@
       const b = Math.min(0.85, 0.45 + 0.08 * (ahead - 1));
       v = ((1 - b) * v + b * 22) * 0.9 * Math.pow(0.97, ahead - 1);
     }
-    if (pick.prot) {
-      // 보호 순번 안에 들 것 같으면 못 받을 가능성이 커서 싸게, 아니어도 조금 할인
-      const n = league.teams.length, cut = 1 + ((pick.prot - 1) * 14) / Math.max(1, n - 1);
-      v *= ahead === 0 && slot <= cut ? 0.3 : 0.85;
+    const rg = rangeOf(pick);
+    if (rg) {
+      // 순번 구간 지명권: 예상 순번이 구간 안이면 거의 제값, 아니면 받을 가능성만큼. 먼 미래는 구간 넓이 비율 쪽으로.
+      const n = league.teams.length, lo = toScale(league, rg[0]), hi = toScale(league, rg[1]);
+      const inside = slot >= lo - 0.01 && slot <= hi + 0.01;
+      const share = (Math.min(rg[1], n) - rg[0] + 1) / n;
+      const p = ahead === 0 ? (inside ? 0.92 : 0.12) : ahead === 1 ? (inside ? 0.6 : 0.15) + 0.3 * share : share;
+      const at = Math.max(lo, Math.min(hi, slot)); // 구간 안 순번으로 값 매김
+      let w = 6 + (15 - at) * (39 / 14);
+      if (ahead > 0) { const b = Math.min(0.85, 0.45 + 0.08 * (ahead - 1)); w = ((1 - b) * w + b * 22) * 0.9 * Math.pow(0.97, ahead - 1); }
+      v = w * Math.min(1, p);
     }
     return v * MODE_PICK[mode];
   }
@@ -205,19 +242,34 @@
     const slot = pickSlot(league, season, pick);
     const nextDraft = (season ? season.year : CAP.startYear) + 1;
     const band = pick.round === 2 ? '' : pick.year - nextDraft >= 2 ? ' · 먼 미래' : slot <= 5 ? ' · 예상 상위 순번' : slot <= 10 ? ' · 예상 중간 순번' : ' · 예상 하위 순번';
-    const prot = pick.prot ? ` · ${pick.prot}순위까지 보호` : '';
-    return { title: `${pick.year} ${pick.round}라운드 지명권`, sub: `${pickFrom(league, pick)}${prot}${band}`, short: pickShort(league, pick) };
+    return { title: `${pick.year} ${pick.round}라운드 지명권`, sub: `${pickFrom(league, pick)}${condText(league, pick)}${band}`, short: pickShort(league, pick) };
+  }
+  // ' · 16순위까지 보호' / ' · 16순위 이내일 때만' / ' · 동결(거래 불가)'
+  function condText(league, pick) {
+    const rg = rangeOf(pick); const off = pick.round === 2 ? 30 : 0; const n = league.teams.length;
+    let t = '';
+    if (rg) {
+      const lo = rg[0] + off, hi = Math.min(rg[1], n) + off;
+      t = rg[0] === 1 ? ` · ${hi}순위 이내일 때만` : rg[1] >= n ? (pick.owner !== pick.orig ? ` · ${lo - 1}순위까지 보호` : ` · ${lo}순위 이후일 때만`) : ` · ${lo}~${hi}순위일 때만`;
+    }
+    if (pick.frozen) t += ' · 동결(거래 불가)';
+    return t;
+  }
+  function rankWord(pick) {
+    const n = pick.pool.length, r = pick.rank || n;
+    if (n === 2) return r === 1 ? '더 앞 순번' : '더 늦은 순번';
+    return r === 1 ? '가장 앞 순번' : r === n ? '가장 늦은 순번' : `${r}번째 순번`;
   }
   // '뉴욕 닉스 원래 지명권' / '피닉스·휴스턴·댈러스 중 가장 늦은 순번'
   function pickFrom(league, pick) {
-    if (pick.pool) return `${pick.pool.map((id) => teamOf(league, id).city).join('·')} 중 가장 늦은 순번`;
+    if (pick.pool) return `${pick.pool.map((id) => teamOf(league, id).city).join('·')} 중 ${rankWord(pick)}`;
     const t = teamOf(league, pick.orig);
     return `${t.city} ${t.name} 원래 지명권`;
   }
   // 트레이드 요약·기록용 짧은 이름: '2027 1라운드 (닉스, 16순위 보호)'
   function pickShort(league, pick) {
-    const who = pick.pool ? pick.pool.map((id) => teamOf(league, id).name).join('·') + ' 중 최하' : teamOf(league, pick.orig).name;
-    return `${pick.year} ${pick.round}라운드 (${who}${pick.prot ? `, ${pick.prot}순위 보호` : ''})`;
+    const who = pick.pool ? pick.pool.map((id) => teamOf(league, id).name).join('·') + ' 중 ' + rankWord(pick) : teamOf(league, pick.orig).name;
+    return `${pick.year} ${pick.round}라운드 (${who}${condText(league, pick).replace(' · ', ', ')})`;
   }
 
   /* =========================================================
@@ -339,7 +391,7 @@
       if (ev.pct < 100) {
         // 가치가 부족하다 → 상대가 원하는 자산을 더한다. 연봉이 맞춰지는 쪽을 우선
         const pool = me.players.filter((p) => !cur.players.includes(p.id) && usable(p)).map((p) => ({ kind: 'p', id: p.id, p }))
-          .concat(league.picks.filter((k) => k.owner === mineId && !cur.picks.includes(k.id)).map((k) => ({ kind: 'k', id: k.id, k })))
+          .concat(tradablePicks(league, mineId).filter((k) => !cur.picks.includes(k.id)).map((k) => ({ kind: 'k', id: k.id, k })))
           .map((a) => Object.assign(a, { v: assetVal(a) }));
         const gap = ev.need - ev.valueIn;
         const salaryFits = (a) => {
@@ -542,7 +594,7 @@
     for (let i = 0; i < outs.length; i++) for (let j = i + 1; j < outs.length; j++) combos.push([outs[i], outs[j]]);
     // 2.27: 큰 연봉 선수를 원할 때는 세 명 조합까지 (연봉이 꽉 찬 팀끼리도 맞출 수 있게)
     for (let i = 0; i < outs.length; i++) for (let j = i + 1; j < outs.length; j++) for (let k = j + 1; k < outs.length; k++) combos.push([outs[i], outs[j], outs[k]]);
-    const picks = league.picks.filter((k) => k.owner === buyerId)
+    const picks = tradablePicks(league, buyerId)
       .map((k) => ({ k, eff: pickValue(k, sMode, league, season) / Math.max(0.5, pickValue(k, bMode, league, season)) }))
       .sort((a, b) => b.eff - a.eff).map((x) => x.k);
     let best = null;
@@ -636,7 +688,7 @@
         return a;
       };
       const tps = T.players.filter((p) => !core.includes(p.id) && !recent(p, season)).map((p) => asset('p', p));
-      const tks = league.picks.filter((k) => k.owner === T.id).map((k) => asset('k', k));
+      const tks = tradablePicks(league, T.id).map((k) => asset('k', k));
       // 후보 선수 12명: 원하는 종류에 맞는 선수 먼저, 나머지는 상대가 덜 아끼는(가치 대비 연봉 큰) 선수로 연봉 맞추기
       const rank = { now: (a, b) => b.p.ca - a.p.ca, young: (a, b) => (b.p.age <= 24) - (a.p.age <= 24) || b.p.pa - a.p.pa,
         dump: (a, b) => a.p.contract.years - b.p.contract.years || a.sal - b.sal, picks: (a, b) => a.tv / Math.max(1, a.sal) - b.tv / Math.max(1, b.sal),
@@ -981,7 +1033,7 @@
     tradeOpen, salaryCheck, evaluate, suggest, executeTrade, evaluate3, executeTrade3,
     freeAgents, faAsk, faFloor, exceptionsLeft, signingPath, maxOffer, expectedMinutes, faRespond, signFA,
     faDecision, markAcquired, canWaive, waive, aiDaily, freeNumber, teamAppeal, playerOf, teamOf,
-    ensurePicks, PICK_YEARS, applyPickDeals, resolveOwners, REAL_PICK_DEALS, pickSlot, pickShort, tradeStatusOf, setTradeStatus, shopOffers, SHOP_KINDS,
+    ensurePicks, PICK_YEARS, buildRealPicks, resolveOwners, tradablePicks, pickSlot, pickShort, tradeStatusOf, setTradeStatus, shopOffers, SHOP_KINDS,
     aiTradeDay, aiTradeAttempt, makeOffer, findDeal, acceptOffer, declineOffer, expireOffers, offerStillValid, gainFor, recent,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Market;

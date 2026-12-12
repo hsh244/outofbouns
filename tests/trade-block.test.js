@@ -15,13 +15,19 @@ test('지명권: 팀마다 1·2라운드 10년치(2027~2036), 저장했다 불�
   const { league } = setup(3, 'DEN');
   const years = [...new Set(league.picks.map((k) => k.year))].sort();
   assert.deepStrictEqual(years, [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036]);
-  assert.strictEqual(league.picks.filter((k) => !k.pool).length, 30 * 2 * 10);
+  // 실제 현황(2.29)이라 순번 구간·묶음 지명권도 있음 → (해, 라운드, 원래 팀)마다 한 번씩만 덮이는지
+  const cover = new Map();
+  for (const k of league.picks) if (!k.range || k.range[0] === 1) for (const t of k.pool && k.rank === 1 ? k.pool : k.pool ? [] : [k.orig]) { const key = `${k.year}-${k.round}-${t}`; cover.set(key, (cover.get(key) || 0) + 1); }
+  assert.strictEqual(cover.size, 30 * 2 * 10);
+  assert.ok([...cover.values()].every((n) => n === 1));
   // 예전 세이브(2년치)도 불러오면 10년치로 채움, 이미 거래된 지명권 주인은 그대로
   const world = JSON.parse(JSON.stringify(Market.worldOf(league)));
   world.picks = world.picks.filter((k) => k.year <= 2028);
   world.picks.find((k) => k.id === '2028-1-DEN').owner = 'BOS';
+  const kept = world.picks.length;
   const back = Market.loadWorld(3, world);
-  assert.strictEqual(back.picks.length, 600);
+  assert.strictEqual(back.picks.filter((k) => k.year <= 2028).length, kept); // 남아 있던 해는 모양 그대로
+  assert.strictEqual(back.picks.filter((k) => k.year > 2028).length, 8 * 60); // 빈 해는 원래 팀 지명권으로 채움
   assert.strictEqual(back.picks.find((k) => k.id === '2028-1-DEN').owner, 'BOS');
 });
 

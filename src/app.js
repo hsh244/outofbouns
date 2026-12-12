@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.28ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.29ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2660,7 +2660,7 @@
       return `<select class="t3-dest" data-mv="${kind}:${id}:${team.id}" aria-label="보낼 구단"><option value="">보내지 않음</option>${others.map((o) => `<option value="${o.id}" ${o.id === d ? 'selected' : ''}>→ ${esc(o.name)}</option>`).join('')}</select>`;
     };
     const ps = sortPlayers(team.players, 'trade');
-    const picks = league.picks.filter((k) => k.owner === team.id).sort((a, b) => a.year - b.year || a.round - b.round);
+    const picks = Market.tradablePicks(league, team.id).sort((a, b) => a.year - b.year || a.round - b.round);
     const row = (p) => `<div class="asset t3row${dest('p', p.id) ? ' on' : ''}">
         <span class="nm"><b>${esc(p.name)}</b><small>${p.pos} · ${p.age}세 · ${money(p.contract.salary)} ${p.contract.years}년</small></span>
         <span class="ab">${caStars(p)}${paStars(p)}</span>${sel('p', p.id)}</div>`;
@@ -2752,7 +2752,7 @@
   function assetList(side, team) {
     const sel = trade[side];
     const ps = sortPlayers(team.players, 'trade');
-    const picks = league.picks.filter((k) => k.owner === team.id).sort((a, b) => a.year - b.year || a.round - b.round);
+    const picks = Market.tradablePicks(league, team.id).sort((a, b) => a.year - b.year || a.round - b.round);
     const row = (p) => {
       const on = sel.players.includes(p.id);
       return `<label class="asset${on ? ' on' : ''}"><input type="checkbox" data-asset="${side}:p:${p.id}" ${on ? 'checked' : ''}>
@@ -3266,7 +3266,7 @@
     const lot = off.lottery.map((x) => `<tr class="${x.id === me ? 'me' : ''}"><td>${x.pre}</td><td>${esc(teamName(x.id))}</td><td>${x.odds}%</td><td class="${x.got < x.pre ? 'jump' : ''}">${x.got}순위</td></tr>`).join('');
     const order = off.order.map((x, i) => {
       const t = teamById(x.owner);
-      const via = x.orig !== x.owner ? ` (${esc(teamName(x.orig))} 지명권${x.pool ? ' · 가장 늦은 순번' : ''})` : x.prot ? ` (${x.prot}순위 보호로 남음)` : '';
+      const via = x.orig !== x.owner ? ` (${esc(teamName(x.orig))} 지명권)` : '';
       return `<div class="${i === off.pickIdx ? 'cur' : ''} ${x.owner === me ? 'me' : ''}"><b>${x.no}</b>${esc(t.name)}<span>${x.pid ? esc(playerById(x.pid).name) : x.round === 1 ? '1라운드' + via : '2라운드' + via}</span></div>`;
     }).join('');
     const board = Offseason.myBoard(league, me).map(({ p }) => `<div class="prospect">

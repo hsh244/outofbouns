@@ -389,8 +389,10 @@
     // 2.28: 보호 지명권(순번 안이면 원래 팀)·여러 팀 중 가장 늦은 순번 지명권까지 반영
     const own1 = Market.resolveOwners(league, draftYear, 1, firstRound);
     const own2 = Market.resolveOwners(league, draftYear, 2, secondRound);
-    const row = (o, i, round, base) => Object.assign({ no: base + i + 1, round, orig: o.orig, owner: o.owner, pid: null }, o.pool ? { pool: o.pool } : {}, o.prot ? { prot: o.prot } : {});
-    off.order = own1.map((o, i) => row(o, i, 1, 0)).concat(own2.map((o, i) => row(o, i, 2, firstRound.length)));
+    // 몰수된 순번(owner null)은 건너뛰고 번호를 다시 매김
+    off.order = own1.map((o) => ({ round: 1, orig: o.orig, owner: o.owner, pid: null }))
+      .concat(own2.map((o) => ({ round: 2, orig: o.orig, owner: o.owner, pid: null })))
+      .filter((x) => x.owner).map((x, i) => Object.assign({ no: i + 1 }, x));
     league.picks = league.picks.filter((k) => k.year !== draftYear);
     const newYear = Math.max(...league.picks.map((k) => k.year), draftYear) + 1;
     for (const round of [1, 2]) for (const t of league.teams) league.picks.push({ id: `${newYear}-${round}-${t.id}`, year: newYear, round, orig: t.id, owner: t.id });
