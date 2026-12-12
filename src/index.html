@@ -393,10 +393,18 @@ table.box col.c-name { width: 168px; } table.box col.c-n { width: 46px; } table.
 .box thead th { font-size: 11px; color: var(--muted); font-weight: 600; background: var(--surface-2); }
 .box th[scope="row"], .box thead th:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); z-index: 1; min-width: 128px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .box thead th:first-child { background: var(--surface-2); }
-.box tbody tr { border-top: 1px solid var(--line); cursor: pointer; }
+.box tbody tr { cursor: pointer; }
+/* 2.43: 휴대폰 크롬에서 표 칸 테두리 합치기(collapse) + 왼쪽 고정(sticky) 이름 칸이 가끔 안 그려지던 문제 →
+   테두리는 칸마다 따로 그리고, 고정 칸은 자기 층에서 그린다 */
+table.box { border-collapse: separate; border-spacing: 0; }
+.box tbody tr > th, .box tbody tr > td { border-top: 1px solid var(--line); }
+.box tbody tr.hdr > th, .box tbody tr:first-child > th, .box tbody tr:first-child > td { border-top: 0; }
+.box th[scope="row"], .box tr.hdr th:first-child, .box thead th:first-child { transform: translateZ(0); backface-visibility: hidden; }
 .box tbody tr:hover th, .box tbody tr:hover td { background: var(--surface-2); }
 .box .grp th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); background: var(--surface-2); cursor: default; position: sticky; left: 0; }
 .box .grp { cursor: default; }
+.box .grp td { background: var(--surface-2); }
+.box .grp th { z-index: 1; transform: translateZ(0); backface-visibility: hidden; }
 .box .bn { font-weight: 600; }
 .box .bp { color: var(--muted); font-size: 11px; margin-left: 6px; }
 .box .pts { font-weight: 700; }
@@ -1585,7 +1593,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.42ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.43ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>

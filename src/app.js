@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.42ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.43ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2367,9 +2367,9 @@
         ${BOX_COLS}
         <tbody>
           ${BOX_HEAD}
-          <tr class="grp"><th colspan="12">선발</th></tr>
+          <tr class="grp"><th>선발</th><td colspan="11"></td></tr>
           ${starters.map(row).join('')}
-          <tr class="grp"><th colspan="12">벤치</th></tr>
+          <tr class="grp"><th>벤치</th><td colspan="11"></td></tr>
           ${bench.map(row).join('')}
         </tbody>
         <tfoot><tr><th scope="row">합계</th><td>${Math.round(minutes)}</td><td>${t.pts}</td><td>${t.oreb + t.dreb}</td><td>${t.ast}</td><td>${t.stl}</td><td>${t.blk}</td><td>${t.tov}</td><td>${t.fgm}-${t.fga}</td><td>${t.tpm}-${t.tpa}</td><td>${t.ftm}-${t.fta}</td><td></td></tr></tfoot>
@@ -2552,7 +2552,7 @@
       return `<tr class="${on ? 'on' : ''}"><th scope="row">${name}</th><td>${Math.floor(v.sec / 60)}</td><td class="pts">${v.pts}</td>${keys.slice(1).map((k) => `<td>${v[k]}</td>`).join('')}<td>${v.fgm}-${v.fga}</td><td>${v.tpm}-${v.tpa}</td><td>${v.ftm}-${v.fta}</td><td>${pm}</td></tr>`;
     };
     const rows = live.rows[si];
-    const body = `<tr class="grp"><th colspan="12">선발</th></tr>${rows.filter((r) => r.starter).map(row).join('')}<tr class="grp"><th colspan="12">벤치</th></tr>${rows.filter((r) => !r.starter).map(row).join('')}`;
+    const body = `<tr class="grp"><th>선발</th><td colspan="11"></td></tr>${rows.filter((r) => r.starter).map(row).join('')}<tr class="grp"><th>벤치</th><td colspan="11"></td></tr>${rows.filter((r) => !r.starter).map(row).join('')}`;
     $('lvBox').innerHTML = `<table class="box">
       ${BOX_COLS}
       <tbody>${BOX_HEAD}${body}</tbody>
