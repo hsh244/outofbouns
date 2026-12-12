@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.39ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.40ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -4107,8 +4107,32 @@
     }
     bind();
     renderAll();
-    // 항상 시작 화면부터: 시작 화면 → (저장 없음) 구단 선택 → 단장실 / (저장 있음) 단장실
+    // 2.40: 같은 탭에서 새로고침했으면(이미 게임에 들어가 있었으면) 시작 화면 없이 보던 화면 그대로
+    if (inGameSession()) { resumeAfterReload(); return; }
+    // 처음 열 때는 시작 화면부터: 시작 화면 → (저장 없음) 구단 선택 → 단장실 / (저장 있음) 단장실
     showGate();
+  }
+  // 이 탭에서 게임에 들어갔는지 (sessionStorage — 새로고침에는 남고, 새 탭·브라우저를 닫으면 사라진다)
+  const SESSION_KEY = 'oob.inGame';
+  function inGameSession() { try { return sessionStorage.getItem(SESSION_KEY) === '1' && !!prefs.mode; } catch (e) { return false; } }
+  function markInGame() { try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) { /* 저장 불가 */ } }
+  function saveScroll() { try { sessionStorage.setItem('oob.scroll', JSON.stringify({ tab: prefs.tab, y: Math.round(window.scrollY) })); } catch (e) { /* 저장 불가 */ } }
+  window.addEventListener('pagehide', saveScroll);
+  window.addEventListener('beforeunload', saveScroll);
+  function resumeAfterReload() {
+    const mode = prefs.mode;
+    hideGate();
+    setTab(season ? prefs.tab || 'home' : 'home');
+    let sc = null;
+    try { sc = JSON.parse(sessionStorage.getItem('oob.scroll') || 'null'); } catch (e) { sc = null; }
+    if (sc && sc.tab === prefs.tab && sc.y > 0) requestAnimationFrame(() => setTimeout(() => window.scrollTo({ top: sc.y }), 60));
+    if (mode === 'account') {
+      // 계정 저장: 계정을 다시 확인하고 더 최근 저장이 있으면 그걸로 (화면은 그대로)
+      probeAccount().then((ok) => { accountOk = ok; if (ok) syncCloud(); else { setMode('guest'); if (season) saveGame(); } });
+    } else {
+      accountOk = false;
+      setMode('guest');
+    }
   }
 
   /* =========================================================
@@ -4135,6 +4159,7 @@
     return p;
   }
   function showGate() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* 저장 불가 */ } // 시작 화면으로 돌아오면 새로고침해도 시작 화면
     $('gate').hidden = false;
     document.body.classList.add('gated');
     $('gateMsg').textContent = '';
@@ -4167,6 +4192,7 @@
     }
   }
   function enterGame() {
+    markInGame();
     hideGate();
     setTab('home'); // 저장이 있으면 단장실(로비), 없으면 구단 선택
     window.scrollTo({ top: 0 });
