@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.43ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.44ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1927,7 +1927,7 @@
     const done = { up: 'NBA로 콜업했어요.', down: 'G리그로 보냈어요.', convert: '정식 계약으로 바꿨어요.', e10tw: '투웨이로 전환했어요 (보너스 지급).', e10std: '정식 계약(1년 최소 연봉)으로 바꿨어요.', e10gl: '방출하고 G리그 산하팀에 합류시켰어요. 60일을 뛰면 보너스를 줘요.' }[act];
     glNote = r.ok ? `${esc(p.name)}: ${done}` : esc(r.reason || '할 수 없어요.');
     renderAll(); saveGame();
-    if ($('playerDialog').open) openPlayer(id);
+    if ($('playerDialog').open) openPlayer(id, true);
   }
   function renderGLeague() {
     const el = $('view-gleague');
@@ -2177,7 +2177,9 @@
     </svg>`;
   }
 
-  function openPlayer(id) {
+  // 2.44: 새로 열 때는 늘 '개요' 탭. 같은 창을 다시 그릴 때(keepTab)만 보던 탭 유지
+  function openPlayer(id, keepTab) {
+    if (!keepTab) pfTab = 'sum';
     const p = playerById(id);
     if (!p) return;
     const t = teamById(p.teamId);
@@ -3479,7 +3481,7 @@
     const row = (p) => {
       const ask = Market.faAsk(p, season, season && season.myTeam);
       return `<div class="rrow"><span class="who"><b>${esc(p.name)}</b><small>${p.pos} · ${p.age}세 · ${p.archetype} · 요구 ${money(ask.salary)} · ${ask.years}년</small></span>
-        <span class="pactions"><button class="btn primary" type="button" data-fa="${p.id}">협상</button><button class="btn" type="button" data-letgo="${p.id}">보내기</button></span></div>`;
+        <span class="pactions"><button class="btn primary" type="button" data-fa="${p.id}">협상</button><button class="btn" type="button" data-player="${p.id}">상세</button><button class="btn" type="button" data-letgo="${p.id}">보내기</button></span></div>`;
     };
     const optRow = (p) => `<div class="rrow"><span class="who"><b>${esc(p.name)}</b><small>${p.pos} · ${p.age}세 · 팀 옵션 ${money(p.contract.salary)} (1년)</small></span>
       <span class="pactions"><button class="btn primary" type="button" data-opt-yes="${p.id}">옵션 행사</button><button class="btn" type="button" data-opt-no="${p.id}">거절</button></span></div>`;
@@ -3798,8 +3800,8 @@
         window.scrollTo({ top: 0 });
         return;
       }
-      if ((b = el('[data-waive]'))) { waiveConfirm = b.dataset.waive; openPlayer(b.dataset.waive); return; }
-      if ((b = el('[data-waive-no]'))) { const id = waiveConfirm; waiveConfirm = null; openPlayer(id); return; }
+      if ((b = el('[data-waive]'))) { waiveConfirm = b.dataset.waive; openPlayer(b.dataset.waive, true); return; }
+      if ((b = el('[data-waive-no]'))) { const id = waiveConfirm; waiveConfirm = null; openPlayer(id, true); return; }
       if ((b = el('[data-waive-yes]'))) {
         const p = playerById(b.dataset.waiveYes);
         if (Market.canWaive(league, p).ok) {
