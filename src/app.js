@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.32ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.33ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2512,11 +2512,12 @@
       <button type="button" data-mk="trade" aria-pressed="${prefs.mkMode === 'trade'}">트레이드</button>
       <button type="button" data-mk="block" aria-pressed="${prefs.mkMode === 'block'}">트레이드 블록</button>
       <button type="button" data-mk="fa" aria-pressed="${prefs.mkMode === 'fa'}">자유계약</button>
+      <button type="button" data-mk="picks" aria-pressed="${prefs.mkMode === 'picks'}">보유 지명권</button>
       <button type="button" data-mk="offers" aria-pressed="${prefs.mkMode === 'offers'}">받은 제안${openOffers().length ? ` ${openOffers().length}` : ''}</button>
       <button type="button" data-mk="log" aria-pressed="${prefs.mkMode === 'log'}">이적 기록</button></div>`;
     const o = Market.tradeOpen(season);
     const status = o.open ? (o.offseason ? '<span class="mk-status"><b>오프시즌 트레이드 가능</b></span>' : `<span class="mk-status">트레이드 마감 2월 5일 · <b>D-${o.daysLeft}</b></span>`) : '<span class="mk-status">트레이드 닫힘</span>';
-    const body = prefs.mkMode === 'fa' ? faListHTML() : prefs.mkMode === 'log' ? movesHTML() : prefs.mkMode === 'offers' ? offersTabHTML() : prefs.mkMode === 'block' ? blockHTML() : tradeHTML();
+    const body = prefs.mkMode === 'fa' ? faListHTML() : prefs.mkMode === 'log' ? movesHTML() : prefs.mkMode === 'offers' ? offersTabHTML() : prefs.mkMode === 'block' ? blockHTML() : prefs.mkMode === 'picks' ? picksHTML() : tradeHTML();
     el.innerHTML = `<div class="toolbar">${seg}${status}</div>${body}`;
   }
 
@@ -2791,6 +2792,42 @@
   }
 
   // 2.27: 지명권이 10년치라 가까운 3년만 바로 보이고 나머지는 펼쳐서 (고른 지명권이 있으면 펼친 채로)
+  /* 2.33: 보유 지명권 (구단 > 지명권 탭, 이적시장 > 보유 지명권) */
+  function picksHTML() {
+    if (!season) return '';
+    const me = season.myTeam;
+    const all = league.picks.slice().sort((a, b) => a.year - b.year || a.round - b.round);
+    const mine = all.filter((k) => k.owner === me);
+    // 넘긴 것: 원래 우리 지명권(또는 우리가 낀 묶음)인데 주인이 다른 팀
+    const gone = all.filter((k) => k.owner !== me && (k.orig === me && !k.pool || (k.pool && k.pool.includes(me))));
+    const c1 = mine.filter((k) => k.round === 1).length, c2 = mine.filter((k) => k.round === 2).length;
+    const own1 = mine.filter((k) => k.round === 1 && k.orig === me && !k.pool).length;
+    const row = (k, out) => {
+      const lb = Market.pickLabel(k, league, season);
+      const tags = [];
+      if (out) tags.push(k.owner ? `→ ${esc(teamById(k.owner).name)}` : '몰수');
+      else if (k.frozen) tags.push('동결');
+      else if (k.pool && k.pool.includes(me)) tags.push('스왑');
+      else if (k.orig !== me || k.pool) tags.push('얻은 지명권');
+      return `<div class="pk-row${out ? ' out' : ''}"><span class="rd${k.round === 2 ? ' r2' : ''}">${k.round}라운드</span>
+        <span class="tx"><b>${esc(lb.title)}</b><small>${esc(lb.sub)}</small></span>${tags.map((t) => `<span class="tag">${t}</span>`).join('')}</div>`;
+    };
+    const byYear = (list, out) => {
+      const ys = [...new Set(list.map((k) => k.year))];
+      return ys.map((y) => `<div class="pk-year">${y} 드래프트</div>${list.filter((k) => k.year === y).map((k) => row(k, out)).join('')}`).join('');
+    };
+    return `<div class="card"><h3>보유 지명권</h3>
+        <div class="pk-sum"><span><b>${c1}</b>1라운드</span><span><b>${c2}</b>2라운드</span><span><b>${own1}</b>우리 1라운드 지명권</span><span><b>${gone.length}</b>넘긴 지명권</span></div>
+        <p class="note">앞으로 ${Market.PICK_YEARS}년치 드래프트 지명권이에요. 조건이 붙은 지명권은 그해 순번에 따라 주인이 정해져요. 트레이드는 이적시장 > 트레이드에서 해요.</p></div>
+      <div class="alist"><h3>가진 지명권 <span>${mine.length}장</span></h3>${mine.length ? byYear(mine, false) : '<p class="empty">가진 지명권이 없어요.</p>'}</div>
+      ${gone.length ? `<div class="alist"><h3>넘긴 지명권 <span>${gone.length}장</span></h3>${byYear(gone, true)}</div>` : ''}`;
+  }
+  function renderPicks() {
+    const el = $('view-picks');
+    if (!el) return;
+    el.innerHTML = season ? `<div class="dash">${picksHTML()}</div>` : '';
+  }
+
   function pickListHTML(picks, rowFn, sel) {
     const first = Math.min(...picks.map((k) => k.year));
     const near = picks.filter((k) => k.year < first + 3), far = picks.filter((k) => k.year >= first + 3);
@@ -3454,15 +3491,15 @@
   /* =========================================================
      화면 전환 · 전체 그리기
      ========================================================= */
-  const TABS = ['home', 'schedule', 'standings', 'roster', 'market', 'finance', 'staff', 'gleague', 'league', 'coach', 'settings'];
+  const TABS = ['home', 'schedule', 'standings', 'roster', 'market', 'finance', 'picks', 'staff', 'gleague', 'league', 'coach', 'settings'];
   let tabBeforeSettings = 'home'; // 설정을 열기 전에 보던 화면
   // 2.05: 아래(왼쪽) 메뉴는 성격이 비슷한 화면끼리 묶은 5개. 묶음 안에서는 하위 탭 줄로 고른다
   const NAV_GROUPS = [
     { id: 'home', tabs: ['home'] },
     { id: 'season', tabs: ['schedule', 'standings', 'league'] },
-    { id: 'team', tabs: ['roster', 'gleague', 'coach'] },
+    { id: 'team', tabs: ['roster', 'gleague', 'staff', 'coach'] }, // 2.33: 코칭스태프는 선수단으로
     { id: 'market', tabs: ['market'] },
-    { id: 'club', tabs: ['finance', 'staff'] },
+    { id: 'club', tabs: ['finance', 'picks'] }, // 2.33: 보유 지명권 탭
   ];
   const groupOf = (tab) => NAV_GROUPS.find((g) => g.tabs.includes(tab));
   const navLast = {}; // 묶음마다 마지막으로 본 화면
@@ -3518,7 +3555,7 @@
     // 2.05: 묶음 메뉴에도 알림 표시 (이적시장 제안 수, 구단 묶음은 코칭스태프 알림)
     const gm = $('grp-market').querySelector('.badge');
     gm.hidden = !n; gm.textContent = n ? String(n) : '';
-    const gc = $('grp-club').querySelector('.badge');
+    const gc = $('grp-team').querySelector('.badge'); // 2.33: 코칭스태프가 선수단 묶음으로
     gc.hidden = !sa; gc.textContent = sa ? '!' : '';
   }
 
@@ -3536,6 +3573,7 @@
     renderRosterView();
     renderMarket();
     renderFinance();
+    renderPicks();
     renderLeaders();
     renderHistory();
     renderCapSheet();

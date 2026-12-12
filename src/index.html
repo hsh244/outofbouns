@@ -919,6 +919,19 @@ table.tiers { width: 100%; border-collapse: collapse; font-size: 13px; margin-to
 .tbrow .nm small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seg.tstat { padding: 2px; }
 .seg.tstat button { padding: 5px 9px; font-size: 12px; }
+/* 2.33: 보유 지명권 */
+.pk-sum { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 6px 0 2px; font-size: 13px; color: var(--muted); }
+.pk-sum b { color: var(--ink); font-size: 18px; margin-right: 3px; }
+.pk-year { padding: 10px 14px 4px; border-top: 1px solid var(--line); font-weight: 700; font-size: 13px; color: var(--muted); }
+.pk-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 14px; }
+.pk-row .rd { font-size: 12px; font-weight: 700; text-align: center; padding: 3px 0; border-radius: 6px; background: var(--accent-soft); }
+.pk-row .rd.r2 { background: var(--line); }
+.pk-row .tx { min-width: 0; }
+.pk-row .tx b { display: block; font-size: 14px; font-weight: 600; }
+.pk-row .tx small { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.pk-row .tag { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); white-space: nowrap; }
+.pk-row.out { opacity: 0.75; }
+.pk-row.out .tag { background: var(--line); }
 .seg.tstat button:disabled, .tbrow .bpick input:disabled { opacity: 0.35; cursor: not-allowed; }
 .seg.tstat button[data-tstat$=":block"][aria-pressed="true"] { background: #D9692E; color: #fff; }
 .seg.tstat button[data-tstat$=":untouch"][aria-pressed="true"] { background: #B23A30; color: #fff; }
@@ -1512,7 +1525,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.32ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.33ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
@@ -1535,8 +1548,9 @@ main { margin-top: 6px; }
       <button class="tab sub" role="tab" id="tab-roster" aria-controls="view-roster" type="button"><span class="lb">로스터</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-market" aria-controls="view-market" type="button"><span class="lb">이적시장</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-finance" aria-controls="view-finance" type="button"><span class="lb">재정</span><span class="badge" hidden></span></button>
-      <button class="tab sub" role="tab" id="tab-staff" aria-controls="view-staff" type="button"><span class="lb">코칭스태프</span><span class="badge" hidden></span></button>
+      <button class="tab sub" role="tab" id="tab-picks" aria-controls="view-picks" type="button"><span class="lb">지명권</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-gleague" aria-controls="view-gleague" type="button"><span class="lb">G리그</span><span class="badge" hidden></span></button>
+      <button class="tab sub" role="tab" id="tab-staff" aria-controls="view-staff" type="button"><span class="lb">코칭스태프</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-league" aria-controls="view-league" type="button"><span class="lb">리그</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-coach" aria-controls="view-coach" type="button" hidden><span class="lb">감독</span><span class="badge" hidden></span></button>
     </nav>
@@ -1561,6 +1575,7 @@ main { margin-top: 6px; }
     <section id="view-market" role="tabpanel" aria-labelledby="tab-market" hidden></section>
 
     <section id="view-finance" role="tabpanel" aria-labelledby="tab-finance" hidden></section>
+    <section id="view-picks" role="tabpanel" aria-labelledby="tab-picks" hidden></section>
 
     <section id="view-league" role="tabpanel" aria-labelledby="tab-league" hidden>
       <div class="section-head" style="margin-top:0"><h2>시즌 기록 순위</h2><span id="leadersNote">경기당 평균 · 팀 경기의 절반 이상 출전</span></div>
