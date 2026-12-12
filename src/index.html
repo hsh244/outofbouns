@@ -1461,6 +1461,12 @@ body.gated { overflow: hidden; }
   color: var(--muted); font: inherit; margin: 0;
 }
 .rail .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 2.47: 사용자 제작 메뉴 아이콘 그림 (window.MenuIcon) — 그림이 없으면 원래 선 아이콘 */
+.rail .tab img.ico { width: 30px; height: 30px; object-fit: contain; opacity: .72; filter: saturate(.85); transition: opacity .15s, transform .15s; }
+.rail .tab:hover img.ico, .rail .tab[aria-selected="true"] img.ico { opacity: 1; filter: none; }
+.rail .tab[aria-selected="true"] img.ico { transform: scale(1.06); }
+:root[data-theme="dark"] .rail .tab img.ico { background: #F4F6FA; border-radius: 7px; padding: 2px; box-sizing: border-box; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .rail .tab img.ico { background: #F4F6FA; border-radius: 7px; padding: 2px; box-sizing: border-box; } }
 .rail .tab .lb { font-size: 10.5px; font-weight: 600; line-height: 1.15; white-space: nowrap; letter-spacing: -0.02em; }
 .rail .tab:hover { color: var(--ink); background: var(--surface-2); }
 .rail .tab[aria-selected="true"] { color: var(--accent); background: var(--accent-soft); }
@@ -1597,7 +1603,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.46ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.47ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
@@ -1729,6 +1735,9 @@ main { margin-top: 6px; }
 </script>
 <script>
 /*__AVATARS_JS__*/
+</script>
+<script>
+/*__ICONS_JS__*/
 </script>
 <script>
 /*__SAVE_JS__*/

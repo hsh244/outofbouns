@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.46ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.47ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -379,7 +379,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const money = (m) => `$${m.toFixed(1)}M`;
   const FA_TEAM = { id: 'FA', city: '', name: '자유계약', color: '#7A8494', players: [] };
-  const DRAFT_TEAM = { id: 'DRAFT', city: '', name: '드래프트 대상', color: '#8A7A5C', players: [] };
+  const DRAFT_TEAM = { id: 'DRAFT', abbr: 'DR', city: '', name: '드래프트 대상', color: '#8A7A5C', players: [] };
   const teamById = (id) => (id === 'FA' ? FA_TEAM : id === 'DRAFT' ? DRAFT_TEAM : league.teams.find((t) => t.id === id));
   const curYear = () => (season ? season.year : L.CAP.startYear);
   const seasonTag = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
@@ -2162,7 +2162,7 @@
   // 2.22: 팀 소속 선수는 그 팀 유니폼 실루엣 사진(src/avatars.js). 2.23: 자유계약 선수는 'FA' 실루엣. 드래프트 대상은 예전 그림
   function avatarHTML(p, t, noTeam) {
     const A = window.TeamAvatar || {};
-    const src = p.teamId === 'FA' ? A.FA : !noTeam && t && A[t.id];
+    const src = p.teamId === 'FA' ? A.FA : p.teamId === 'DRAFT' ? A.DRAFT : !noTeam && t && A[t.id]; // 2.47 드래프트 유망주 그림
     return src ? `<img class="pf-avatar" src="${src}" alt="" width="96" height="96">` : avatarSVG(p, (t && t.color) || '#5F6B7A', noTeam ? (p.pos || '') : esc((t && (t.abbr || t.id)) || ''));
   }
 
@@ -3626,6 +3626,17 @@
   const TABS = ['home', 'schedule', 'standings', 'roster', 'market', 'finance', 'picks', 'staff', 'gleague', 'league', 'coach', 'settings'];
   let tabBeforeSettings = 'home'; // 설정을 열기 전에 보던 화면
   // 2.05: 아래(왼쪽) 메뉴는 성격이 비슷한 화면끼리 묶은 5개. 묶음 안에서는 하위 탭 줄로 고른다
+  // 2.47: 메뉴 아이콘을 사용자 제작 그림으로 (그림이 없으면 index.html의 선 아이콘 그대로)
+  function applyMenuIcons() {
+    const M = window.MenuIcon || {};
+    for (const k of Object.keys(M)) {
+      const btn = $(`grp-${k}`); if (!btn) continue;
+      const svg = btn.querySelector('svg'); if (!svg) continue;
+      const img = document.createElement('img');
+      img.className = 'ico'; img.src = M[k]; img.alt = ''; img.width = 30; img.height = 30; img.setAttribute('aria-hidden', 'true');
+      svg.replaceWith(img);
+    }
+  }
   const NAV_GROUPS = [
     { id: 'home', tabs: ['home'] },
     { id: 'season', tabs: ['schedule', 'standings', 'league'] },
@@ -4172,6 +4183,7 @@
       if (!prefs.draftSeed) { prefs.draftSeed = randomSeed(); savePrefs(); } // 처음 열 때도 매번 다른 리그
       league = freshLeague(prefs.draftSeed);
     }
+    applyMenuIcons();
     bind();
     renderAll();
     // 2.40: 같은 탭에서 새로고침했으면(이미 게임에 들어가 있었으면) 시작 화면 없이 보던 화면 그대로
