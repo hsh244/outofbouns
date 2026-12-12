@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.36ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.37ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -616,8 +616,17 @@
     if (season.phase === 'done') parts.push(champHTML(st));
     parts.push(myCard);
     if (season.phase !== 'done') parts.push(nextHTML(rec));
-    const lg = lastGameHTML();
-    if (lg) parts.push(lg);
+    const pr = Season.postRecent(season);
+    if (season.phase === 'regular' || !pr) {
+      const lg = lastGameHTML();
+      if (lg) parts.push(lg);
+    } else {
+      // 2.37: 정규시즌이 끝나면 '최근 경기'는 가장 최근 포스트시즌 날의 경기들 + 대진표
+      const myToday = pr.items.some((it) => it.g.h === season.myTeam || it.g.a === season.myTeam);
+      if (myToday) parts.push(lastGameHTML());
+      parts.push(postGamesHTML(pr, myToday));
+      parts.push(bracketHTML(true));
+    }
     parts.push(`<div class="dash-grid">${newsHTML()}${miniStandingsHTML(st)}</div>`);
     el.innerHTML = `<div class="dash">${parts.join('')}</div>`;
   }
@@ -818,6 +827,35 @@
       ${hl}
       <div class="actions" style="margin-top:10px"><button class="btn" type="button" data-game="${g.id}">경기 기록 보기${full ? ' · 문자중계' : ''}</button></div>
     </div>`;
+  }
+
+  // 2.37: 포스트시즌 최근 경기 (리그 전체, 누르면 경기 기록)
+  function seriesLine(s) {
+    const lead = s.w[0] === s.w[1] ? null : s.w[0] > s.w[1] ? s.hi : s.lo;
+    const hi = Math.max(...s.w), lo = Math.min(...s.w);
+    if (s.winner) return `${esc(teamById(s.winner).name)} ${hi}-${lo} 시리즈 승리`;
+    if (!lead) return `시리즈 ${hi}-${lo} 동률`;
+    return `${esc(teamById(lead).name)} ${hi}-${lo} 리드`;
+  }
+
+  function postGamesHTML(pr, skipMine) {
+    const me = season.myTeam;
+    const items = pr.items.filter((it) => !(skipMine && (it.g.h === me || it.g.a === me)));
+    const phase = season.phase === 'playin' || !items.some((it) => it.series) ? '플레이인' : Season.roundName(season, (items.find((it) => it.series) || {}).series.round);
+    const row = ({ g, series }) => {
+      const home = teamById(g.h), away = teamById(g.a);
+      const hw = g.hs > g.as;
+      const tag = series ? `${Season.roundName(season, series.round)} ${series.games.indexOf(g) + 1}차전` : esc(g.label);
+      const sub = series ? seriesLine(series) : `${esc(teamById(Season.winnerOf(g)).name)} 승리`;
+      const tm = (t, sc, win) => `<span class="pg-tm ${win ? 'win' : 'lose'}${t.id === me ? ' me' : ''}">${patch(t, true)}<span class="nm">${esc(t.name)}</span><b class="num">${sc}</b></span>`;
+      const has = season.boxes[g.id] || (lastMine && lastMine.id === g.id); // 2.36 이전에 치른 다른 팀 경기는 기록이 없음
+      const inner = `<span class="pg-top">${tag}${g.ot ? ` · 연장` : ''}</span>${tm(away, g.as, !hw)}${tm(home, g.hs, hw)}<span class="pg-ser">${sub}</span>`;
+      const cls = `pgame${g.h === me || g.a === me ? ' mine' : ''}`;
+      return has ? `<button class="${cls}" type="button" data-game="${g.id}">${inner}</button>` : `<div class="${cls} nobox">${inner}</div>`;
+    };
+    const title = skipMine ? '이날 다른 경기' : '최근 경기';
+    const body = items.length ? `<div class="pgames">${items.map(row).join('')}</div>` : '<p class="note">이날 다른 경기는 없었어요.</p>';
+    return `<div class="card"><h3>${title} <span>${phase} · ${dayLabel(pr.d)}</span></h3>${body}<p class="note" style="margin-top:8px">경기를 누르면 박스스코어를 볼 수 있어요. 위가 원정, 아래가 홈이에요.</p></div>`;
   }
 
   function newsHTML() {
@@ -1469,8 +1507,8 @@
     return `<div class="stwrap"><table class="st"><thead><tr><th class="rk">#</th><th scope="col">팀</th><th>승</th><th>패</th><th>승률</th><th>승차</th><th>홈</th><th>원정</th><th>최근10</th><th>연속</th><th>득실</th></tr></thead><tbody>${body}</tbody></table></div>`;
   }
 
-  function bracketHTML() {
-    if (!season.playin) return '';
+  function bracketHTML(home) {
+    if (!season.playin || season.phase === 'regular') return '';
     const champ = season.champion ? ` <span>우승 ${esc(teamById(season.champion).name)}</span>` : '';
     if (!multiConf()) return `<div class="card bracket-card"><h3>포스트시즌${champ}</h3><div class="bracket">${confBracket('W', false)}</div></div>`;
     const me = season.myTeam;
@@ -1482,8 +1520,11 @@
       : '<div class="ser tbd">미정</div>';
     const myConf = teamById(me).conf;
     const order = [myConf].concat(league.confs.filter((c) => c !== myConf));
-    return `<div class="card bracket-card"><h3>포스트시즌${champ}</h3>
-      ${order.map((c) => `<h4 class="br-conf">${confName(c)} 컨퍼런스</h4><div class="bracket">${confBracket(c, true)}</div>`).join('')}
+    const more = home ? ` <button class="link" type="button" data-tab="standings">순위 탭에서 보기</button>` : '';
+    return `<div class="card bracket-card${home ? ' home-br' : ''}"><h3>${home ? '플레이오프 대진' : '포스트시즌'}${champ}${more}</h3>
+      ${order.map((c, i) => home && i > 0
+        ? `<details class="br-more"><summary>${confName(c)} 컨퍼런스 대진 보기</summary><div class="bracket">${confBracket(c, true)}</div></details>`
+        : `<h4 class="br-conf">${confName(c)} 컨퍼런스</h4><div class="bracket">${confBracket(c, true)}</div>`).join('')}
       <h4 class="br-conf">파이널</h4><div class="bracket"><div class="round">${finCard}</div></div></div>`;
   }
 

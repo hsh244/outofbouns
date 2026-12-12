@@ -314,7 +314,7 @@
     const bucket = kind === 'regular' ? season.stats : season.pstats;
     addStats(bucket, res.box.home.rows);
     addStats(bucket, res.box.away.rows);
-    if (mine) season.boxes[g.id] = compactBox(res, g);
+    if (mine || kind !== 'regular') season.boxes[g.id] = compactBox(res, g); // 2.37: 포스트시즌은 모든 경기 기록을 남긴다
     gameNews(season, league, g, res, kind);
     return { g, res, mine, kind };
   }
@@ -477,6 +477,18 @@
     return out;
   }
 
+  // 2.37: 정규시즌이 끝난 뒤 가장 최근에 열린 포스트시즌 날의 경기들 (단장실 '최근 경기')
+  function postRecent(season) {
+    if (season.phase === 'regular' || !season.playin) return null;
+    const items = [];
+    for (const g of season.playin.games) if (g.hs != null) items.push({ g, series: null });
+    if (season.playoffs) for (const s of season.playoffs.series) for (const g of s.games) if (g.hs != null) items.push({ g, series: s });
+    if (!items.length) return null;
+    const d = Math.max(...items.map((it) => it.g.d));
+    const mine = (it) => isMine(season, it.g) ? 0 : 1;
+    return { d, items: items.filter((it) => it.g.d === d).sort((a, b) => mine(a) - mine(b)) };
+  }
+
   function myGames(season) {
     return allGames(season).filter((g) => isMine(season, g)).sort((a, b) => a.d - b.d);
   }
@@ -549,7 +561,7 @@
   const Season = {
     STAT_KEYS, ROUND_NAME, roundName, migrate, seedIn, confName, FINAL_ROUND,
     newSeason, advanceDay, standings,
-    dateLabel, monthOf, allGames, myGames, nextMyGame, myAlive,
+    dateLabel, monthOf, allGames, postRecent, myGames, nextMyGame, myAlive,
     expandBox, perGame, leaders, winnerOf, hashStr, jo,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Season;
