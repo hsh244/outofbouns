@@ -600,6 +600,9 @@
           salary: 0, years: 0, career: { seasons: 0, w: 0, l: 0, titles: 0 }, tenure: { seasons: 0, w: 0, l: 0 },
         };
         if (src.interim) x.interim = true;
+        if (src.rt) x.rt = Object.assign({}, src.rt); // 2.30: 실제 기록으로 계산한 감독 능력치
+        if (src.rc) { x.realCareer = Object.assign({}, src.rc); x.exp = Math.max(x.exp, src.rc.seasons || 0); }
+        ensureRt(x);
         askFor(x, null);
         signStaffer(ts, x, x.ask.salary, src.interim ? 1 : src.lv >= 4 ? 3 : 2);
       }
@@ -710,6 +713,12 @@
   // 경기 운영 (슛 성공률 보정)과 체력 소모 배율
   const coachEdge = (lv) => (lv - 3) * 0.005;
   const fitDrain = (lv) => 1 - (lv - 3) * 0.05;
+  // 2.30: 능력치 → 경기 효과
+  const offEdge = (r) => (r - 65) * 0.0003; // 공격 전술 95 → 우리 슛 +0.9%p
+  const defEdge = (r) => (r - 65) * 0.0003; // 수비 전술 95 → 상대 슛 −0.9%p
+  const gameEdge = (r) => (r - 65) * 0.0004; // 경기 운영: 접전(4쿼터 2분 이내 5점 차)일 때만
+  const fitOf = (r) => clamp(1 - (r - 65) * 0.004, 0.85, 1.15); // 체력 관리 90 → 체력 소모 0.9배
+  const adaptOf = (r) => clamp(1 - (r - 65) * 0.012, 0.5, 1.4); // 리더십 90 → 이적생 적응 부담 0.7배
 
   // AI 팀 기본값: 큰 시장일수록 많이 쓴다 (팀마다 조금씩 다르게)
   function defaultStaff(team) {
@@ -719,31 +728,86 @@
     return { coach: clamp(base + (h % 3) - 1, 1, 5), dev: clamp(base + ((h >> 3) % 3) - 1, 1, 5) };
   }
 
+  /* ---------- 2.30: 감독·코치 능력치 (25~99, 리그 평균 65) ----------
+     감독 hc: off 공격 전술, def 수비 전술, game 경기 운영, lead 리더십, dev 육성
+     육성 코치 dc: youth 유망주 육성, vet 베테랑 관리, fit 체력 관리
+     실제 감독은 data/coach-ratings.js 가 실제 기록으로 계산한 값, 나머지는 예전 별(lv)·스타일에서 만든다.
+     lv(1~5)는 연봉·AI 경질 판단용으로 남기고 OVR에서 다시 계산한다. */
+  const HC_KEYS = [['off', '공격 전술'], ['def', '수비 전술'], ['game', '경기 운영'], ['lead', '리더십'], ['dev', '육성']];
+  const DC_KEYS = [['youth', '유망주 육성'], ['vet', '베테랑 관리'], ['fit', '체력 관리']];
+  const STAFF_W = { hc: { off: 0.27, def: 0.27, game: 0.18, lead: 0.16, dev: 0.12 }, dc: { youth: 0.4, vet: 0.3, fit: 0.3 } };
+  const staffOvrOf = (role, rt) => Math.round(Object.entries(STAFF_W[role]).reduce((a, [k, w]) => a + rt[k] * w, 0));
+  // 별 5개 ≈ 77 (실제 최고 감독 수준), 3개 = 65 (평균), 1개 ≈ 53
+  const lvFromOvr = (ovr) => Math.round(clamp(3 + (ovr - 65) / 6, 1, 5) * 10) / 10;
+  const STYLE_TILT = {
+    offense: { off: 7, def: -4 }, defense: { def: 7, off: -4 }, tempo: { game: 3, off: 2 }, develop: { dev: 9, game: -3 }, balance: {},
+    youth: { youth: 9, vet: -5 }, veteran: { vet: 9, youth: -5 }, fitness: { fit: 9 },
+  };
+  // 예전 별·스타일에서 능력치 만들기 (이름으로 정해지는 흔들림이라 늘 같은 값)
+  function rtFromLv(x) {
+    let h = 2166136261;
+    for (const ch of String(x.name || x.id || '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const center = 65 + (clamp(x.lv || 3, 1, 5) - 3) * 6;
+    const tilt = STYLE_TILT[x.style] || {};
+    const keys = (x.role === 'dc' ? DC_KEYS : HC_KEYS).map((k) => k[0]);
+    const rt = {};
+    keys.forEach((k, i) => { const j = ((h >>> (i * 5)) % 11) - 5; rt[k] = Math.round(clamp(center + (tilt[k] || 0) + j, 30, 95)); });
+    return rt;
+  }
+  // 인물에 능력치가 없으면 채운다 (실제 감독 이름이면 실제 기록 값). 이미 있으면 그대로.
+  function ensureRt(x, realByName) {
+    if (!x) return x;
+    if (!x.rt) {
+      const real = realByName && realByName.get(x.name);
+      if (real && real.rt && x.role === 'hc') { x.rt = Object.assign({}, real.rt); if (real.style) x.style = real.style; }
+      else x.rt = rtFromLv(x);
+    }
+    x.ovr = staffOvrOf(x.role, x.rt);
+    x.lv = lvFromOvr(x.ovr);
+    if (x.role === 'dc') x.style = dcStyleOf(x.rt);
+    return x;
+  }
+  function dcStyleOf(rt) {
+    const best = [['youth', rt.youth], ['veteran', rt.vet], ['fitness', rt.fit]].sort((a, b) => b[1] - a[1])[0];
+    return best[0];
+  }
+  function realCoachMap() {
+    const RD = root.RealData || (typeof require === 'function' ? (() => { try { return require('./realdata.js'); } catch (e) { return null; } })() : null);
+    const m = new Map();
+    if (RD && RD.coaches) for (const c of Object.values(RD.coaches)) if (c.hc && c.hc.rt) m.set(c.hc.name, c.hc);
+    return m;
+  }
+
   // 팀의 코칭스태프 수준: 감독(hc)·육성 코치(dc) 인물이 있으면 그 능력, 없으면 예전 단계 값
   function staffOf(teamState, id) {
     const ts = teamState && teamState[id];
     const s = ts && ts.staff;
+    const hc = ts && ts.hc, dc = ts && ts.dc;
+    const lvC = (hc && hc.lv) || (s && s.coach) || 3, lvD = (dc && dc.lv) || (s && s.dev) || 3;
+    const hr = (hc && hc.rt) || rtFromLv({ role: 'hc', lv: lvC, style: hc && hc.style, name: 'x' });
+    const dr = (dc && dc.rt) || rtFromLv({ role: 'dc', lv: lvD, style: dc && dc.style, name: 'x' });
     return {
-      coach: (ts && ts.hc && ts.hc.lv) || (s && s.coach) || 3,
-      dev: (ts && ts.dc && ts.dc.lv) || (s && s.dev) || 3,
-      cStyle: (ts && ts.hc && ts.hc.style) || 'balance',
-      dStyle: (ts && ts.dc && ts.dc.style) || 'none',
+      coach: lvC, dev: lvD,
+      cStyle: (hc && hc.style) || 'balance',
+      dStyle: (dc && dc.style) || 'none',
+      off: hr.off, def: hr.def, game: hr.game, lead: hr.lead, devR: hr.dev,
+      youth: dr.youth, vet: dr.vet, fit: dr.fit,
     };
   }
 
   /* ---------- 코칭스태프 인물 (감독 · 육성 코치) ----------
      lv 1.0~5.0 (별 개수), 스타일, 연봉($M/시즌), 남은 계약(years, 이번 시즌 포함), 경력 */
   const COACH_STYLES = {
-    offense: { name: '공격 농구', text: '우리 슛 성공률 +0.3%p, 대신 상대 슛도 +0.1%p' },
-    defense: { name: '수비 농구', text: '상대 슛 성공률 −0.3%p, 대신 우리 슛도 −0.1%p' },
+    offense: { name: '공격 농구', text: '공격 전술이 수비 전술보다 뛰어나요' },
+    defense: { name: '수비 농구', text: '수비 전술이 공격 전술보다 뛰어나요' },
     tempo: { name: '빠른 농구', text: '공격을 빨리 해서 경기당 공격 횟수가 늘어요 (AI 감독일 때만)' },
-    develop: { name: '육성 전문', text: '젊은 선수가 더 성장하고 베테랑도 조금 덜 늙어요' },
+    develop: { name: '육성 전문', text: '육성 능력이 가장 큰 강점이에요' },
     balance: { name: '균형', text: '특별한 색깔 없이 고르게 운영해요' },
   };
   const DEV_STYLES = {
-    youth: { name: '유망주 육성', text: '25세 이하 성장 효과가 크고, 베테랑 관리는 약해요' },
-    veteran: { name: '베테랑 관리', text: '29세 이상이 덜 늙고, 유망주 성장 효과는 약해요' },
-    fitness: { name: '체력 트레이닝', text: '경기 중 체력이 6% 덜 떨어져요' },
+    youth: { name: '유망주 육성', text: '25세 이하 선수 성장에 가장 강해요' },
+    veteran: { name: '베테랑 관리', text: '29세 이상 선수가 덜 늙게 관리하는 데 가장 강해요' },
+    fitness: { name: '체력 트레이닝', text: '경기 중 체력 관리에 가장 강해요' },
   };
   // 능력 → 요구 연봉 (단계 비용표 사이를 이어서)
   function staffValue(role, lv) {
@@ -755,6 +819,7 @@
     league.staffSeq = (league.staffSeq || 0) + 1;
     const { name } = makeName(rng, used);
     const L = Math.round(clamp(lv, 1, 5) * 10) / 10;
+    // 2.30: 능력치는 lv·스타일 주변에서 조금씩 다르게
     const age = role === 'hc' ? rng.int(38, 64) : rng.int(32, 60);
     const styles = Object.keys(role === 'hc' ? COACH_STYLES : DEV_STYLES);
     const x = {
@@ -762,6 +827,9 @@
       exp: Math.max(0, Math.round((age - (role === 'hc' ? 36 : 30)) * rng.uni(0.3, 0.8))), // 그동안의 지도자 경력(년)
       salary: 0, years: 0, career: { seasons: 0, w: 0, l: 0, titles: 0 }, tenure: { seasons: 0, w: 0, l: 0 },
     };
+    x.rt = rtFromLv(x);
+    for (const k of Object.keys(x.rt)) x.rt[k] = Math.round(clamp(x.rt[k] + rng.uni(-4, 4), 30, 95));
+    ensureRt(x);
     askFor(x, rng);
     return x;
   }
@@ -810,6 +878,10 @@
       }
     }
     if (!league.coachPool || !league.coachPool.length) fillPool(league, rng, 10);
+    // 2.30: 예전 세이브의 별점 인물에도 능력치 (실제 감독 이름은 실제 기록 값)
+    const real = league.real ? realCoachMap() : null;
+    for (const ts of Object.values(league.teamState || {})) { ensureRt(ts.hc, real); ensureRt(ts.dc, real); }
+    for (const x of league.coachPool || []) ensureRt(x, real);
   }
 
   // devBonus: 육성 코치진 단계 - 3 (시즌 평균), 어린 선수는 더 자라고 베테랑은 덜 늙는다
@@ -903,7 +975,7 @@
     generateLeague, makeRng, refreshLeague, makeFreeAgents, teamRating,
     computeCA, caOf, developPlayer, makeDraftClass, makeGProspects, makePlayer, makeTend,
     generateRealLeague, unpackReal, hasRealData,
-    STAFF, STAFF_BASE, coachEdge, fitDrain, staffOf, defaultStaff, kindOf, TWO_WAY, E10, GL_TEAMS, glTeam,
+    STAFF, STAFF_BASE, coachEdge, fitDrain, staffOf, HC_KEYS, DC_KEYS, staffOvrOf, ensureRt, rtFromLv, offEdge, defEdge, gameEdge, fitOf, adaptOf, defaultStaff, kindOf, TWO_WAY, E10, GL_TEAMS, glTeam,
     COACH_STYLES, DEV_STYLES, staffValue, makeStaffer, askFor, signStaffer, fillPool, ensureStaff, staffUsedNames,
   };
 

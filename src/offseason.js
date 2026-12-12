@@ -313,10 +313,11 @@
       const f = season.fin && season.fin.teams[id];
       const so = League.staffOf(league.teamState, id);
       let b = (f && f.devN ? f.devLv / f.devN : so.dev) - 3;
-      if (so.cStyle === 'develop') b += 0.6;
+      // 2.30: 감독 '육성', 육성 코치 '유망주 육성'·'베테랑 관리' 능력치 (65가 평균)
       const young = age <= 25, old = age >= 29;
-      if (so.dStyle === 'youth') b += young ? 0.6 : old ? -0.4 : 0;
-      if (so.dStyle === 'veteran') b += old ? 0.8 : young ? -0.4 : 0;
+      b += ((so.devR != null ? so.devR : 65) - 65) * 0.03;
+      if (young) b += ((so.youth != null ? so.youth : 65) - 65) * 0.03;
+      if (old) b += ((so.vet != null ? so.vet : 65) - 65) * 0.035;
       return b;
     };
     // 리더십 (2.00): 팀의 27세 이상 선수 중 가장 높은 리더십 - 10

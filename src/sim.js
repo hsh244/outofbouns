@@ -232,10 +232,14 @@
     const cs = staff.cStyle, ds = staff.dStyle;
     // AI 감독이 '빠른 농구' 스타일이면 템포를 올린다 (내가 감독이면 내 전술대로)
     const tac = { pace: t.pace || (!coachOn(team) && cs === 'tempo' ? 'fast' : 'normal'), focus: t.focus || 'balanced', defense: t.defense || 'normal' };
-    const edge = League.coachEdge(staff.coach) + (cs === 'offense' ? 0.003 : cs === 'defense' ? -0.001 : 0);
-    const dEdge = cs === 'defense' ? 0.003 : cs === 'offense' ? -0.001 : 0; // 수비할 때 상대 슛 성공률에서 뺀다
-    const fit = League.fitDrain(staff.dev) * (ds === 'fitness' ? 0.94 : 1);
-    return { team, isHome, rot, st, tac, edge, dEdge, fit, court: rot.starters.slice(), score: 0, quarters: [] };
+    // 2.30: 감독 능력치 — 공격 전술(우리 슛), 수비 전술(상대 슛), 경기 운영(접전), 리더십(이적생 적응), 육성 코치 체력 관리
+    const num = (v, lv) => (v != null ? v : 65 + ((lv || 3) - 3) * 6);
+    const edge = League.offEdge(num(staff.off, staff.coach));
+    const dEdge = League.defEdge(num(staff.def, staff.coach)); // 수비할 때 상대 슛 성공률에서 뺀다
+    const gm = League.gameEdge(num(staff.game, staff.coach));
+    const adaptK = League.adaptOf(num(staff.lead, staff.coach));
+    const fit = League.fitOf(num(staff.fit, staff.dev));
+    return { team, isHome, rot, st, tac, edge, dEdge, gm, adaptK, fit, court: rot.starters.slice(), score: 0, quarters: [] };
   }
 
   const fat = (side, p) => 0.92 + 0.08 * (side.st.get(p.id).energy / 100);
@@ -458,10 +462,10 @@
           homeEdge: o.isHome ? homeEdge : 0,
           edge: (o.edge || 0) + (d.tac.defense === 'soft' ? 0.002 : 0),
           dEdge: d.dEdge || 0,
-          clutch: g.clutch ? (shooter.clutch - 10) * 0.004 : 0,
+          clutch: g.clutch ? (shooter.clutch - 10) * 0.004 + (o.gm || 0) : 0,
           leadRelax: clamp(lead, -25, 25) * TUNE.leadRelax,
           press: d.tac.defense === 'press',
-          adapt: ad,
+          adapt: ad * (o.adaptK || 1),
         });
 
         const inside = zone === 'rim' || zone === 'paint';

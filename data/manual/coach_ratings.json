@@ -1,0 +1,755 @@
+{
+ "_note": "2.30 실제 기록으로 계산한 감독 능력치 (data/coach-ratings.js). off 공격 전술, def 수비 전술, game 경기 운영, lead 리더십, dev 육성 / ovr, lv(1~5, 연봉·AI용), style",
+ "coaches": {
+  "ATL": {
+   "name": "Quin Snyder",
+   "rt": {
+    "off": 68,
+    "def": 67,
+    "game": 69,
+    "lead": 73,
+    "dev": 64
+   },
+   "ovr": 68,
+   "lv": 3.5,
+   "style": "tempo",
+   "pace": 2.6,
+   "sample": 3.34,
+   "career": {
+    "franchise": 5,
+    "seasons": 13,
+    "g": 926,
+    "w": 518,
+    "l": 408,
+    "pg": 63,
+    "pw": 25,
+    "pl": 38
+   }
+  },
+  "BKN": {
+   "name": "Jordi Fernandez",
+   "rt": {
+    "off": 52,
+    "def": 47,
+    "game": 56,
+    "lead": 55,
+    "dev": 74
+   },
+   "ovr": 54,
+   "lv": 1.2,
+   "style": "develop",
+   "pace": -2.2,
+   "sample": 2.56,
+   "career": {
+    "franchise": 3,
+    "seasons": 3,
+    "g": 187,
+    "w": 54,
+    "l": 133,
+    "pg": 0,
+    "pw": 0,
+    "pl": 0
+   }
+  },
+  "BOS": {
+   "name": "Joe Mazzulla",
+   "rt": {
+    "off": 75,
+    "def": 79,
+    "game": 66,
+    "lead": 73,
+    "dev": 64
+   },
+   "ovr": 73,
+   "lv": 4.3,
+   "style": "balance",
+   "pace": -2.6,
+   "sample": 3.75,
+   "career": {
+    "franchise": 5,
+    "seasons": 5,
+    "g": 352,
+    "w": 254,
+    "l": 98,
+    "pg": 57,
+    "pw": 36,
+    "pl": 21
+   }
+  },
+  "CHA": {
+   "name": "Charles Lee",
+   "rt": {
+    "off": 63,
+    "def": 67,
+    "game": 50,
+    "lead": 57,
+    "dev": 72
+   },
+   "ovr": 62,
+   "lv": 2.5,
+   "style": "balance",
+   "pace": -2.6,
+   "sample": 2.53,
+   "career": {
+    "franchise": 3,
+    "seasons": 3,
+    "g": 186,
+    "w": 68,
+    "l": 118,
+    "pg": 0,
+    "pw": 0,
+    "pl": 0
+   }
+  },
+  "CHI": {
+   "name": "Tiago Splitter",
+   "rt": {
+    "off": 61,
+    "def": 61,
+    "game": 69,
+    "lead": 59,
+    "dev": 64
+   },
+   "ovr": 62,
+   "lv": 2.5,
+   "style": "tempo",
+   "pace": 1.8,
+   "sample": 1.75,
+   "career": {
+    "franchise": 1,
+    "seasons": 2,
+    "g": 104,
+    "w": 51,
+    "l": 53,
+    "pg": 5,
+    "pw": 1,
+    "pl": 4
+   }
+  },
+  "CLE": {
+   "name": "Kenny Atkinson",
+   "rt": {
+    "off": 77,
+    "def": 57,
+    "game": 67,
+    "lead": 64,
+    "dev": 46
+   },
+   "ovr": 64,
+   "lv": 2.8,
+   "style": "offense",
+   "pace": 0.7,
+   "sample": 2.6,
+   "career": {
+    "franchise": 3,
+    "seasons": 7,
+    "g": 496,
+    "w": 244,
+    "l": 252,
+    "pg": 32,
+    "pw": 14,
+    "pl": 18
+   }
+  },
+  "DAL": {
+   "name": "Dusty May",
+   "rt": {
+    "off": 68,
+    "def": 69,
+    "game": 74,
+    "lead": 58,
+    "dev": 64
+   },
+   "ovr": 67,
+   "lv": 3.3,
+   "style": "balance",
+   "pace": 0.8,
+   "sample": 0.77,
+   "career": {
+    "franchise": 1,
+    "seasons": 1,
+    "g": 23,
+    "w": 13,
+    "l": 10,
+    "pg": 0,
+    "pw": 0,
+    "pl": 0
+   }
+  },
+  "DEN": {
+   "name": "David Adelman",
+   "rt": {
+    "off": 65,
+    "def": 69,
+    "game": 79,
+    "lead": 62,
+    "dev": 55
+   },
+   "ovr": 67,
+   "lv": 3.3,
+   "style": "balance",
+   "pace": -0.6,
+   "sample": 1.76,
+   "career": {
+    "franchise": 3,
+    "seasons": 3,
+    "g": 107,
+    "w": 69,
+    "l": 38,
+    "pg": 20,
+    "pw": 9,
+    "pl": 11
+   }
+  },
+  "DET": {
+   "name": "J.B. Bickerstaff",
+   "rt": {
+    "off": 72,
+    "def": 69,
+    "game": 64,
+    "lead": 68,
+    "dev": 65
+   },
+   "ovr": 68,
+   "lv": 3.5,
+   "style": "balance",
+   "pace": -1,
+   "sample": 3.71,
+   "career": {
+    "franchise": 3,
+    "seasons": 11,
+    "g": 732,
+    "w": 374,
+    "l": 358,
+    "pg": 42,
+    "pw": 16,
+    "pl": 26
+   }
+  },
+  "GSS": {
+   "name": "Steve Kerr",
+   "rt": {
+    "off": 58,
+    "def": 61,
+    "game": 71,
+    "lead": 82,
+    "dev": 59
+   },
+   "ovr": 65,
+   "lv": 3,
+   "style": "balance",
+   "pace": 0.5,
+   "sample": 3.71,
+   "career": {
+    "franchise": 13,
+    "seasons": 13,
+    "g": 980,
+    "w": 617,
+    "l": 363,
+    "pg": 152,
+    "pw": 104,
+    "pl": 48
+   }
+  },
+  "HOU": {
+   "name": "Ime Udoka",
+   "rt": {
+    "off": 81,
+    "def": 61,
+    "game": 67,
+    "lead": 67,
+    "dev": 72
+   },
+   "ovr": 70,
+   "lv": 3.8,
+   "style": "offense",
+   "pace": -1.5,
+   "sample": 3.25,
+   "career": {
+    "franchise": 4,
+    "seasons": 5,
+    "g": 352,
+    "w": 215,
+    "l": 137,
+    "pg": 37,
+    "pw": 19,
+    "pl": 18
+   }
+  },
+  "IND": {
+   "name": "Rick Carlisle",
+   "rt": {
+    "off": 58,
+    "def": 61,
+    "game": 59,
+    "lead": 78,
+    "dev": 64
+   },
+   "ovr": 63,
+   "lv": 2.7,
+   "style": "tempo",
+   "pace": 1.8,
+   "sample": 3.75,
+   "career": {
+    "franchise": 10,
+    "seasons": 25,
+    "g": 1959,
+    "w": 1021,
+    "l": 938,
+    "pg": 173,
+    "pw": 86,
+    "pl": 87
+   }
+  },
+  "LAG": {
+   "name": "Tyronn Lue",
+   "rt": {
+    "off": 63,
+    "def": 61,
+    "game": 58,
+    "lead": 75,
+    "dev": 52
+   },
+   "ovr": 62,
+   "lv": 2.5,
+   "style": "balance",
+   "pace": -1.4,
+   "sample": 3.71,
+   "career": {
+    "franchise": 7,
+    "seasons": 11,
+    "g": 716,
+    "w": 409,
+    "l": 307,
+    "pg": 98,
+    "pw": 57,
+    "pl": 41
+   }
+  },
+  "LAO": {
+   "name": "JJ Redick",
+   "rt": {
+    "off": 63,
+    "def": 61,
+    "game": 82,
+    "lead": 62,
+    "dev": 69
+   },
+   "ovr": 66,
+   "lv": 3.2,
+   "style": "balance",
+   "pace": -0.6,
+   "sample": 2.6,
+   "career": {
+    "franchise": 3,
+    "seasons": 3,
+    "g": 188,
+    "w": 121,
+    "l": 67,
+    "pg": 15,
+    "pw": 5,
+    "pl": 10
+   }
+  },
+  "MEM": {
+   "name": "Tuomas Iisalo",
+   "rt": {
+    "off": 72,
+    "def": 67,
+    "game": 55,
+    "lead": 58,
+    "dev": 79
+   },
+   "ovr": 66,
+   "lv": 3.2,
+   "style": "develop",
+   "pace": 0.8,
+   "sample": 1.92,
+   "career": {
+    "franchise": 3,
+    "seasons": 3,
+    "g": 116,
+    "w": 45,
+    "l": 71,
+    "pg": 4,
+    "pw": 0,
+    "pl": 4
+   }
+  },
+  "MIA": {
+   "name": "Erik Spoelstra",
+   "rt": {
+    "off": 70,
+    "def": 69,
+    "game": 70,
+    "lead": 80,
+    "dev": 64
+   },
+   "ovr": 71,
+   "lv": 4,
+   "style": "balance",
+   "pace": 0.3,
+   "sample": 3.71,
+   "career": {
+    "franchise": 19,
+    "seasons": 19,
+    "g": 1464,
+    "w": 845,
+    "l": 619,
+    "pg": 193,
+    "pw": 110,
+    "pl": 83
+   }
+  },
+  "MIL": {
+   "name": "Taylor Jenkins",
+   "rt": {
+    "off": 56,
+    "def": 61,
+    "game": 60,
+    "lead": 64,
+    "dev": 61
+   },
+   "ovr": 60,
+   "lv": 2.2,
+   "style": "tempo",
+   "pace": 1.8,
+   "sample": 2.69,
+   "career": {
+    "franchise": 1,
+    "seasons": 7,
+    "g": 489,
+    "w": 255,
+    "l": 234,
+    "pg": 23,
+    "pw": 9,
+    "pl": 14
+   }
+  },
+  "MIN": {
+   "name": "Chris Finch",
+   "rt": {
+    "off": 68,
+    "def": 79,
+    "game": 65,
+    "lead": 69,
+    "dev": 72
+   },
+   "ovr": 71,
+   "lv": 4,
+   "style": "defense",
+   "pace": 0.3,
+   "sample": 3.78,
+   "career": {
+    "franchise": 7,
+    "seasons": 7,
+    "g": 476,
+    "w": 276,
+    "l": 200,
+    "pg": 54,
+    "pw": 27,
+    "pl": 27
+   }
+  },
+  "NOH": {
+   "name": "Jamahl Mosley",
+   "rt": {
+    "off": 56,
+    "def": 61,
+    "game": 60,
+    "lead": 60,
+    "dev": 61
+   },
+   "ovr": 59,
+   "lv": 2,
+   "style": "balance",
+   "pace": -0.5,
+   "sample": 3.78,
+   "career": {
+    "franchise": 1,
+    "seasons": 6,
+    "g": 435,
+    "w": 196,
+    "l": 239,
+    "pg": 19,
+    "pw": 7,
+    "pl": 12
+   }
+  },
+  "NYB": {
+   "name": "Mike Brown",
+   "rt": {
+    "off": 75,
+    "def": 73,
+    "game": 64,
+    "lead": 79,
+    "dev": 56
+   },
+   "ovr": 71,
+   "lv": 4,
+   "style": "balance",
+   "pace": -1.5,
+   "sample": 3.25,
+   "career": {
+    "franchise": 2,
+    "seasons": 13,
+    "g": 864,
+    "w": 520,
+    "l": 344,
+    "pg": 109,
+    "pw": 66,
+    "pl": 43
+   }
+  },
+  "OKC": {
+   "name": "Mark Daigneault",
+   "rt": {
+    "off": 70,
+    "def": 75,
+    "game": 64,
+    "lead": 69,
+    "dev": 62
+   },
+   "ovr": 69,
+   "lv": 3.7,
+   "style": "balance",
+   "pace": 0.8,
+   "sample": 3.75,
+   "career": {
+    "franchise": 7,
+    "seasons": 7,
+    "g": 506,
+    "w": 287,
+    "l": 219,
+    "pg": 48,
+    "pw": 33,
+    "pl": 15
+   }
+  },
+  "ORL": {
+   "name": "Sean Sweeney",
+   "rt": {
+    "off": 52,
+    "def": 59,
+    "game": 70,
+    "lead": 57,
+    "dev": 64
+   },
+   "ovr": 59,
+   "lv": 2,
+   "style": "defense",
+   "pace": -2.2,
+   "sample": 0.73,
+   "career": {
+    "franchise": 1,
+    "seasons": 1,
+    "g": 22,
+    "w": 11,
+    "l": 11,
+    "pg": 0,
+    "pw": 0,
+    "pl": 0
+   }
+  },
+  "PHI": {
+   "name": "Nick Nurse",
+   "rt": {
+    "off": 63,
+    "def": 59,
+    "game": 79,
+    "lead": 69,
+    "dev": 58
+   },
+   "ovr": 65,
+   "lv": 3,
+   "style": "balance",
+   "pace": -0.7,
+   "sample": 3.78,
+   "career": {
+    "franchise": 4,
+    "seasons": 9,
+    "g": 661,
+    "w": 361,
+    "l": 300,
+    "pg": 58,
+    "pw": 31,
+    "pl": 27
+   }
+  },
+  "PHX": {
+   "name": "Jordan Ott",
+   "rt": {
+    "off": 70,
+    "def": 63,
+    "game": 61,
+    "lead": 59,
+    "dev": 59
+   },
+   "ovr": 63,
+   "lv": 2.7,
+   "style": "offense",
+   "pace": -1.6,
+   "sample": 1.76,
+   "career": {
+    "franchise": 2,
+    "seasons": 2,
+    "g": 105,
+    "w": 55,
+    "l": 50,
+    "pg": 4,
+    "pw": 0,
+    "pl": 4
+   }
+  },
+  "POR": {
+   "name": "Micah Nori",
+   "rt": {
+    "off": 68,
+    "def": 75,
+    "game": 71,
+    "lead": 58,
+    "dev": 72
+   },
+   "ovr": 69,
+   "lv": 3.7,
+   "style": "defense",
+   "pace": 0.9,
+   "sample": 0.8,
+   "career": {
+    "franchise": 1,
+    "seasons": 1,
+    "g": 24,
+    "w": 15,
+    "l": 9,
+    "pg": 0,
+    "pw": 0,
+    "pl": 0
+   }
+  },
+  "SAC": {
+   "name": "Mike Woodson",
+   "rt": {
+    "off": 63,
+    "def": 63,
+    "game": 63,
+    "lead": 64,
+    "dev": 61
+   },
+   "ovr": 63,
+   "lv": 2.7,
+   "style": "balance",
+   "pace": 0,
+   "sample": 0,
+   "career": {
+    "franchise": 0,
+    "seasons": 9,
+    "g": 680,
+    "w": 315,
+    "l": 365,
+    "pg": 46,
+    "pw": 18,
+    "pl": 28
+   }
+  },
+  "SAL": {
+   "name": "Mitch Johnson",
+   "rt": {
+    "off": 77,
+    "def": 83,
+    "game": 70,
+    "lead": 63,
+    "dev": 81
+   },
+   "ovr": 76,
+   "lv": 4.8,
+   "style": "defense",
+   "pace": 0.3,
+   "sample": 2.58,
+   "career": {
+    "franchise": 3,
+    "seasons": 3,
+    "g": 184,
+    "w": 114,
+    "l": 70,
+    "pg": 23,
+    "pw": 13,
+    "pl": 10
+   }
+  },
+  "TOR": {
+   "name": "Darko Rajakovic",
+   "rt": {
+    "off": 56,
+    "def": 59,
+    "game": 51,
+    "lead": 58,
+    "dev": 81
+   },
+   "ovr": 59,
+   "lv": 2,
+   "style": "develop",
+   "pace": -0.3,
+   "sample": 3.21,
+   "career": {
+    "franchise": 4,
+    "seasons": 4,
+    "g": 269,
+    "w": 111,
+    "l": 158,
+    "pg": 7,
+    "pw": 3,
+    "pl": 4
+   }
+  },
+  "UTA": {
+   "name": "Will Hardy",
+   "rt": {
+    "off": 49,
+    "def": 51,
+    "game": 50,
+    "lead": 54,
+    "dev": 64
+   },
+   "ovr": 52,
+   "lv": 1,
+   "style": "tempo",
+   "pace": 1.8,
+   "sample": 3.78,
+   "career": {
+    "franchise": 5,
+    "seasons": 5,
+    "g": 353,
+    "w": 114,
+    "l": 239,
+    "pg": 0,
+    "pw": 0,
+    "pl": 0
+   }
+  },
+  "WAS": {
+   "name": "Adam Caporn",
+   "rt": {
+    "off": 61,
+    "def": 59,
+    "game": 66,
+    "lead": 57,
+    "dev": 72
+   },
+   "ovr": 62,
+   "lv": 2.5,
+   "style": "balance",
+   "pace": -0.3,
+   "sample": 0.13,
+   "career": {
+    "franchise": 1,
+    "seasons": 1,
+    "g": 4,
+    "w": 2,
+    "l": 2,
+    "pg": 0,
+    "pw": 0,
+    "pl": 0
+   }
+  }
+ }
+}

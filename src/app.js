@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.29ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.30ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1079,7 +1079,13 @@
   let staffNote = '';
   const staffRole = (role) => (role === 'hc' ? (coachMode() ? '수석 코치' : '감독') : '육성 코치');
   const staffStyle = (x) => (x.role === 'hc' ? L.COACH_STYLES : L.DEV_STYLES)[x.style] || { name: '균형', text: '' };
-  const staffStars = (lv) => `<span class="stars" role="img" aria-label="능력 별 ${lv.toFixed(1)}개">★★★★★<i style="width:${(lv / 5) * 100}%">★★★★★</i></span>`;
+  // 2.30: 감독·코치는 별점 대신 능력치 OVR (리그 평균 65)
+  const staffTier = (v) => (v <= 57 ? 'lo' : v <= 64 ? 'mid' : v <= 72 ? 'good' : 'top');
+  const staffOvr = (x) => `<span class="ovr t-${staffTier(x.ovr || 65)}" role="img" aria-label="능력 오버롤 ${x.ovr}"><b>${x.ovr}</b></span>`;
+  const staffKeys = (x) => (x.role === 'hc' ? L.HC_KEYS : L.DC_KEYS);
+  const staffAttrs = (x) => `<div class="sf-attrs">${staffKeys(x).map(([k, nm]) => { const v = (x.rt || {})[k] || 0; return `<div><span>${nm}</span><i class="bar"><i class="t-${staffTier(v)}" style="width:${Math.max(4, Math.min(100, (v - 25) / 74 * 100))}%"></i></i><b class="t-${staffTier(v)}">${v}</b></div>`; }).join('')}</div>`;
+  const staffShort = (x) => staffKeys(x).map(([k, nm]) => `${nm.slice(0, 2)} ${(x.rt || {})[k]}`).join(' · ');
+  const realCareerText = (x) => (x.realCareer && x.realCareer.g ? `실제 NBA 통산 ${x.realCareer.seasons}시즌 ${x.realCareer.w}승 ${x.realCareer.l}패${x.realCareer.pw ? ` · 플레이오프 ${x.realCareer.pw}승 ${x.realCareer.pl}패` : ''}` : '');
   const wl = (r) => `${r.w}승 ${r.l}패`;
   function staffPersonHTML(x) {
     const me = season.myTeam;
@@ -1102,8 +1108,10 @@
     }
     return `<div class="card staffer">
       <h3>${staffRole(x.role)} ${badge}</h3>
-      <div class="sf-top"><div><b class="sf-name">${esc(x.name)}</b><span class="sf-age">${x.age}세 · 지도자 경력 ${x.exp}년</span></div>${staffStars(x.lv)}</div>
+      <div class="sf-top"><div><b class="sf-name">${esc(x.name)}</b><span class="sf-age">${x.age}세 · 지도자 경력 ${x.exp}년</span></div>${staffOvr(x)}</div>
+      ${staffAttrs(x)}
       <p class="sf-style"><span class="tag">${st.name}</span> ${st.text}${tempoOff}</p>
+      ${realCareerText(x) ? `<p class="note">${realCareerText(x)}</p>` : ''}
       <dl class="kpis sf-kpi">
         <div><dt>연봉</dt><dd>${money(x.salary)}</dd></div>
         <div><dt>남은 계약</dt><dd>${x.expiring ? '만료' : `${x.years}년`}<small>${x.expiring ? '' : '이번 시즌 포함'}</small></dd></div>
@@ -1118,7 +1126,7 @@
     const role = prefs.staffRole === 'dc' ? 'dc' : 'hc';
     const ts = league.teamState[season.myTeam];
     const cur = ts[role];
-    const list = (league.coachPool || []).filter((x) => x.role === role).sort((a, b) => b.lv - a.lv);
+    const list = (league.coachPool || []).filter((x) => x.role === role).sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
     const rows = list.map((x) => {
       const st = staffStyle(x);
       const asking = staffAsk && staffAsk.kind === 'hire' && staffAsk.id === x.id;
@@ -1126,7 +1134,8 @@
       const confirm = asking ? `<div class="confirm"><span><b>${esc(J(x.name, '을', '를'))}</b> ${x.ask.years}년 · 연 ${money(x.ask.salary)}에 영입할까요?${cur && !cur.interim ? ` 지금 ${staffRole(role)} ${esc(J(cur.name, '은', '는'))} 경질되고${cost > 0 ? ` 위약금 ${money(cost)}를 내요` : ''}.` : ''}</span>
           <div class="actions"><button class="btn primary" type="button" data-staff-do="hire:${x.id}">영입 확정</button><button class="btn" type="button" data-staff-cancel>취소</button></div></div>` : '';
       return `<li class="sf-cand${asking ? ' on' : ''}">
-        <div class="sf-c-main"><div><b>${esc(x.name)}</b> <span class="sf-age">${x.age}세 · 경력 ${x.exp}년</span></div>${staffStars(x.lv)}
+        <div class="sf-c-main"><div><b>${esc(x.name)}</b> <span class="sf-age">${x.age}세 · 경력 ${x.exp}년</span></div>${staffOvr(x)}
+          <p class="sf-nums">${staffShort(x)}</p>
           <p class="sf-style"><span class="tag">${st.name}</span> ${st.text}</p></div>
         <div class="sf-c-side"><span class="sf-ask">${x.ask.years}년 · 연 ${money(x.ask.salary)}</span>${asking ? '' : `<button class="btn" type="button" data-staff-ask="hire:${x.id}">영입</button>`}</div>
         ${confirm}</li>`;
@@ -1136,13 +1145,14 @@
       <ul class="sf-list">${rows || '<li class="note">지금은 후보가 없어요.</li>'}</ul></div>`;
   }
   function staffLeagueHTML() {
-    const rows = league.teams.slice().sort((a, b) => L.staffOf(league.teamState, b.id).coach - L.staffOf(league.teamState, a.id).coach).map((t) => {
+    const ovrOfT = (id) => ((league.teamState[id] || {}).hc || {}).ovr || 0;
+    const rows = league.teams.slice().sort((a, b) => ovrOfT(b.id) - ovrOfT(a.id)).map((t) => {
       const x = league.teamState[t.id].hc;
       if (!x) return '';
       const rec = Offseason.staffRecord(season, x, t.id);
-      return `<tr class="${t.id === season.myTeam ? 'me' : ''}"><td>${patch(t, true)} ${esc(t.name)}</td><td>${esc(x.name)}${x.interim ? ' <small>(임시)</small>' : ''}</td><td>${staffStars(x.lv)}</td><td>${staffStyle(x).name}</td><td>${x.years}년</td><td>${rec.w}-${rec.l}</td></tr>`;
+      return `<tr class="${t.id === season.myTeam ? 'me' : ''}"><td>${patch(t, true)} ${esc(t.name)}</td><td>${esc(x.name)}${x.interim ? ' <small>(임시)</small>' : ''}</td><td>${staffOvr(x)}</td><td class="sf-nums">${(x.rt || {}).off} / ${(x.rt || {}).def} / ${(x.rt || {}).game}</td><td>${staffStyle(x).name}</td><td>${x.years}년</td><td>${rec.w}-${rec.l}</td></tr>`;
     }).join('');
-    return `<div class="card"><h3>리그 감독 <span>능력 순</span></h3><div class="tablewrap"><table class="sf-table"><thead><tr><th>팀</th><th>감독</th><th>능력</th><th>스타일</th><th>계약</th><th>이번 시즌</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    return `<div class="card"><h3>리그 감독 <span>능력 순</span></h3><div class="tablewrap"><table class="sf-table"><thead><tr><th>팀</th><th>감독</th><th>OVR</th><th>공격/수비/운영</th><th>스타일</th><th>계약</th><th>이번 시즌</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
   /* ---------- 코칭스태프 알림 (1.42): 계약 만료 · 임시 ---------- */
   function staffAlerts() {
@@ -1171,7 +1181,7 @@
            <div class="actions"><button class="btn primary" type="button" data-staff-do="resign:${role}">재계약</button><button class="btn" type="button" data-staff-do="release:${role}">떠나보내기</button></div>`
         : `<p class="note">지금은 임시 ${J(staffRole(role), '이', '가')} 맡고 있어요. 영입 후보에서 정식으로 뽑을 수 있어요 (임시는 바꿀 때 위약금 없음).</p>
            <div class="actions"><button class="btn primary" type="button" data-staff-pool="${role}">${staffRole(role)} 후보 보기</button></div>`;
-      return `<div class="sa-item"><div class="sa-top"><span class="tag warn">${kind === 'expiring' ? '계약 만료' : '임시'}</span><b>${staffRole(role)} ${esc(x.name)}</b>${staffStars(x.lv)}</div>
+      return `<div class="sa-item"><div class="sa-top"><span class="tag warn">${kind === 'expiring' ? '계약 만료' : '임시'}</span><b>${staffRole(role)} ${esc(x.name)}</b>${staffOvr(x)}</div>
         <p class="sf-style"><span class="tag">${st.name}</span> ${x.age}세 · 우리 팀에서 ${x.tenure.seasons}시즌 ${x.tenure.w}승 ${x.tenure.l}패</p>${body}</div>`;
     }).join('');
     const title = exp.length ? '코칭스태프 계약 만료' : '코칭스태프 알림';
@@ -1207,7 +1217,7 @@
     staffNote = '';
     el.innerHTML = `<div class="staffv">
       <div class="card"><h3>코칭스태프 <span>연봉 합계 ${money(total)} / 시즌${buy ? ` · 이번 시즌 위약금 ${money(buy)}` : ''}</span></h3>
-        <p class="note">${coachMode() ? '경기 운영은 내가 직접 하고, 수석 코치는 작전을 코트에서 얼마나 잘 해내는지를 정해요.' : '감독은 경기를 운영해요. 별이 많을수록 경기력이 좋아지고, 스타일마다 색깔이 달라요.'} 육성 코치는 오프시즌 선수 성장과 경기 중 체력에 영향을 줘요. 연봉은 정규시즌 동안 나눠서 나가요.</p>${note}</div>
+        <p class="note">${coachMode() ? '경기 운영은 내가 직접 하고, 수석 코치는 작전을 코트에서 얼마나 잘 해내는지를 정해요.' : '감독 능력치는 실제 NBA 기록으로 계산했어요(리그 평균 65). 공격·수비 전술은 슛 성공률, 경기 운영은 접전, 리더십은 이적생 적응, 육성은 젊은 선수 성장에 영향을 줘요.'} 육성 코치는 유망주 성장·베테랑 노화·경기 중 체력에 영향을 줘요. 연봉은 정규시즌 동안 나눠서 나가요.</p>${note}</div>
       <div class="fin-grid">${ts.hc ? staffPersonHTML(ts.hc) : ''}${ts.dc ? staffPersonHTML(ts.dc) : ''}</div>
       ${staffPoolHTML()}
       ${staffLeagueHTML()}

@@ -986,6 +986,16 @@ details.farpicks[open] > summary { background: var(--surface-2); }
 .sf-cand.on { border-color: var(--accent); }
 .sf-c-main { flex: 1 1 220px; min-width: 0; }
 .sf-c-main .stars { margin-top: 2px; }
+/* 2.30: 감독·코치 능력치 */
+.sf-attrs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; margin-top: 10px; }
+.sf-attrs > div { display: grid; grid-template-columns: 70px minmax(0, 1fr) 28px; align-items: center; gap: 8px; font-size: 12.5px; }
+.sf-attrs > div > span { color: var(--muted); white-space: nowrap; }
+.sf-attrs .bar { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.sf-attrs .bar > i { display: block; height: 100%; border-radius: 3px; background: var(--t-mid); }
+.sf-attrs .bar > i.t-lo { background: var(--t-lo); } .sf-attrs .bar > i.t-good { background: var(--t-good); } .sf-attrs .bar > i.t-top { background: var(--t-top); }
+.sf-attrs b { text-align: right; font-variant-numeric: tabular-nums; }
+.sf-attrs b.t-lo { color: var(--t-lo); } .sf-attrs b.t-good { color: var(--t-good); } .sf-attrs b.t-top { color: var(--t-top); }
+.sf-nums { margin: 4px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sf-c-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sf-ask { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .sf-cand .confirm { flex: 1 1 100%; }
@@ -1501,7 +1511,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.29ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.30ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
