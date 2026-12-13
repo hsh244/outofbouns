@@ -30,6 +30,13 @@ const GL_PARENT = {
   MXC: 'FA', SBL: 'LAO', BHM: 'NOH',
 };
 
+// 2.49: 사용자가 직접 정한 선수 (자료를 다시 만들어도 남는다). ovr = 지금 OVR, pot = 잠재 OVR (화면 99점 눈금)
+// ovr을 맞출 때는 능력치를 모두 같은 만큼 올려서(경기 엔진은 능력치를 쓴다) CA가 그 OVR이 되게 한다.
+const OVERRIDES = {
+  'Hyunjung Lee': { ovr: 65, pot: 75 }, // 사용자 요청 "이현중 선수의 포텐을 좀 높게" (2026-12-13)
+};
+const caForOvr = (ovr) => League.OVR_SCALE.pivotCa + (ovr - League.OVR_SCALE.pivotOvr) / League.OVR_SCALE.slope;
+
 const read = (f) => B.parseCSV(fs.readFileSync(path.join(DIR, f), 'utf8'));
 function byHeader(file, fn) {
   if (!fs.existsSync(path.join(DIR, file))) return;
@@ -207,6 +214,15 @@ function build(opts) {
     // NBA 선수 CA = 능력치 CA + caAdj(영향력). 짝 선수 caAdj 평균에 G리그 영향력(PIE·출전 시간)을 조금 더한다
     const imp = s && s.min >= 100 ? 0.5 * R.pie.z(((s.pie || 0) * s.min + 9 * 300) / (s.min + 300)) + 0.5 * R.mpg.z(s.min / Math.max(1, s.gp)) : -0.5;
     const caAdj = r1(ADJ0 + clamp(imp, -2, 2) * 1.5);
+    const ov = OVERRIDES[properName(name)];
+    if (ov && ov.ovr != null) { // 목표 OVR이 될 때까지 능력치를 1씩 함께 올리거나 내린다
+      const want = caForOvr(ov.ovr - 0.49) + 0.05;  // 반올림해서 정확히 그 OVR이 되는 가장 낮은 CA 근처
+      const step = League.computeCA(attrs, pos) + caAdj < want ? 1 : -1;
+      for (let k = 0; k < 40 && League.ovrOf(League.computeCA(attrs, pos) + caAdj) !== ov.ovr; k++) {
+        for (const key of ATTR_KEYS) attrs[key] = clamp(attrs[key] + step, 25, 99);
+      }
+      report.push(`사용자 지정 OVR ${ov.ovr}: ${properName(name)}`);
+    }
     const ca = r1(League.computeCA(attrs, pos) + caAdj);
     const persona = B.makePersona(name, age, yearsPro, null, '', 0);
     const base = League.makeTend(pos, attrs, null, null);
@@ -216,7 +232,11 @@ function build(opts) {
       for (const key of ['three', 'mid', 'foul', 'pass']) tend[key] = Math.round((base[key] + t0[key]) / 2);
     }
     const pick = dr === 1 ? dn : null;
-    const pa = B.potentialOf(name, age, ca, persona.train, pick);
+    let pa = B.potentialOf(name, age, ca, persona.train, pick);
+    if (ov && ov.pot != null) { // 잠재 OVR이 정확히 pot이 되게 (반올림 기준 가운데)
+      pa = Math.max(ca, r1(caForOvr(ov.pot)));
+      report.push(`사용자 지정 잠재 ${ov.pot}: ${properName(name)}`);
+    }
     const clutch = clamp(Math.round(B.rngFor(name, 'clutch').normal(10, 3) + (ca - 45) * 0.08), 1, 20);
     const draft = dy ? [dy, dr || null, dn || null] : null;
     const college = r[ix('COLLEGE')] && r[ix('COLLEGE')] !== 'None' ? r[ix('COLLEGE')].toUpperCase() : null;

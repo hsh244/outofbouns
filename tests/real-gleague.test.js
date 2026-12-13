@@ -37,3 +37,13 @@ test('새 실제 리그: 실제 G리그 선수가 산하팀 선수로 들어오�
 test('뉴올리언스 G리그 팀 이름은 레이크타운 스쿼드론', () => {
   assert.strictEqual(League.glTeam('NOH').full, '레이크타운 스쿼드론');
 });
+
+test('2.49 사용자 지정: 이현중은 OVR 65 · 잠재 75', () => {
+  const { League } = load();
+  const league = League.generateRealLeague(3);
+  const p = league.players.find((x) => x.name === 'Hyunjung Lee');
+  assert.ok(p, '이현중이 있어야 함');
+  assert.strictEqual(League.ovrOf(p.ca), 65);
+  assert.strictEqual(League.ovrOf(p.pa), 75);
+  assert.strictEqual(p.glTeam, 'POR');
+});
