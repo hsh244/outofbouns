@@ -262,6 +262,7 @@
     };
     season.off = off;
     off.endTeams = Object.fromEntries(league.players.filter((p) => season.stats && season.stats[p.id]).map((p) => [p.id, p.teamId])); // 2.39: 시즌을 마친 소속
+    Market.promiseSeasonEnd(league, season, me); // 2.50: 출전 시간 약속을 지켰는지 (계약 만료 처리 전에)
 
     // 1) 시상과 역대 기록
     off.awards = awards(season, league);

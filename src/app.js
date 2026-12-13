@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.49ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.50ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1623,7 +1623,14 @@
   }
 
   function contractTag(p) {
-    return contractTag0(p) + tradeTag(p);
+    return contractTag0(p) + tradeTag(p) + moodTag(p);
+  }
+  // 2.50: 출전 약속 불만 · 트레이드 거부권
+  function moodTag(p) {
+    let h = '';
+    if (p.unhappy && p.teamId === p.unhappy.team) h += `<span class="ctag mad">${p.unhappy.kind === 'trade' ? '트레이드 요구' : '약속 어김'}</span>`;
+    if (p.contract && p.contract.ntc && p.teamId !== 'FA') h += '<span class="ctag ntc">거부권</span>';
+    return h;
   }
   function contractTag0(p) {
     const k = L.kindOf(p);
@@ -2232,7 +2239,9 @@
       ? '<div class="pf-kv"><span>계약</span><b>지명되면 신인 계약</b></div>'
       : `<div class="pf-kv"><span>${isFA ? '요구 연봉' : `${seasonTag(nextY)} 연봉`}</span><b class="big">${money(c.salary)}</b></div>
          <div class="pf-kv"><span>${isFA ? '요구 기간' : '계약 종료'}</span><b>${isFA ? `${c.years}년` : `${lastSeason} (${c.years}년)`}</b></div>
-         ${isFA ? '' : `<div class="pf-kv"><span>계약 형태</span><b>${c.type}${c.option ? ` · 마지막 해 ${c.option}` : ''}</b></div>`}`;
+         ${isFA ? '' : `<div class="pf-kv"><span>계약 형태</span><b>${c.type}${c.option ? ` · 마지막 해 ${c.option}` : ''}${c.ntc ? ' · 트레이드 거부권' : ''}</b></div>`}
+         ${!isFA && c.promise ? `<div class="pf-kv"><span>출전 약속</span><b>${Market.PROMISE[c.promise.role].label} (${c.promise.min}분 이상)</b></div>` : ''}
+         ${p.unhappy ? `<div class="pf-kv"><span>불만</span><b class="warn-txt">${p.unhappy.kind === 'trade' ? `트레이드 요구 (약속 ${c.promise ? c.promise.min : ''}분, 실제 ${p.unhappy.mpg}분)` : `약속 어김 — ${esc((teamById(p.unhappy.team) || {}).name || '')}와 재계약 거절`}</b></div>` : ''}`;
 
     const dlg = $('playerDialog');
     dlg.classList.add('pf-dialog');
@@ -3078,7 +3087,7 @@
 
   /* ---------- 자유계약 협상 창 ---------- */
   function openFA(id) {
-    faState = { id, resp: null, salary: null, years: null, done: null };
+    faState = { id, resp: null, salary: null, years: null, done: null, promise: 'none', option: '', ntc: false };
     renderFA();
     openDialog($('faDialog'));
   }
@@ -3143,7 +3152,12 @@
         <div class="faform">
           <label>연봉 ($M)<input id="faSalary" type="number" inputmode="decimal" step="0.1" min="${ask.min}" max="${max}" value="${faState.salary}"></label>
           <label>계약 기간<select id="faYears">${[1, 2, 3, 4].map((y) => `<option value="${y}" ${y === faState.years ? 'selected' : ''}>${y}년</option>`).join('')}</select></label>
+          <label>역할 약속<select id="faPromise">${Object.entries(Market.PROMISE).map(([k, v]) => `<option value="${k}" ${k === faState.promise ? 'selected' : ''}>${v.label}${v.min ? ` · ${v.min}분+` : ''}</option>`).join('')}</select></label>
+          <label>마지막 해 옵션<select id="faOption" ${faState.years < 2 ? 'disabled' : ''}><option value="">없음</option>${Market.OPTIONS.map((o) => `<option value="${o}" ${o === faState.option ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+          <label class="chk"><input id="faNtc" type="checkbox" ${faState.ntc ? 'checked' : ''}> 트레이드 거부권</label>
         </div>
+        <p class="note">원하는 역할: <b>${Market.PROMISE[Market.wantRole(p)].label}${Market.wantRole(p) !== 'none' ? ` (${Market.PROMISE[Market.wantRole(p)].min}분 이상)` : ''}</b>${Market.promiseTrust(league, season, me.id) < 1 ? ' · <span class="warn-txt">최근 약속을 어겨서 약속 효과가 절반이에요</span>' : ''}
+          <br>약속을 어기면: 시즌 중간에 4분 넘게 모자라면 트레이드 요구, 시즌 끝에 모자라면 재계약 거절. 옵션은 2년 이상 계약에서만, 거부권 선수는 본인이 원할 때만 트레이드할 수 있어요.</p>
         <span class="pathtag" id="faPath">${faPathHTML(me, p)}</span>
         <p class="note">이 선수에게 제안할 수 있는 최대 연봉은 ${money(max)}이에요.</p>
         <div class="pactions"><button class="btn primary" type="button" data-fa-offer ${full ? 'disabled' : ''}>제안하기</button>
@@ -3157,11 +3171,13 @@
   function faOffer(salary) {
     const p = playerById(faState.id);
     const me = teamById(season.myTeam);
-    const offer = { salary: Math.round((salary != null ? salary : faState.salary) * 10) / 10, years: faState.years };
+    const offer = { salary: Math.round((salary != null ? salary : faState.salary) * 10) / 10, years: faState.years,
+      promise: faState.promise, option: faState.years >= 2 ? faState.option || null : null, ntc: !!faState.ntc };
     const r = Market.faRespond(league, season, p, me.id, offer);
     if (r.result === 'accept') {
       Market.signFA(league, season, p, me.id, offer, r.path);
-      faState.done = `${r.text} ${offer.years}년 ${money(offer.salary)} · ${r.path.label}`;
+      const ex = [offer.option, offer.ntc ? '트레이드 거부권' : '', offer.promise && offer.promise !== 'none' ? `${Market.PROMISE[offer.promise].label} 약속` : ''].filter(Boolean);
+      faState.done = `${r.text} ${offer.years}년 ${money(offer.salary)} · ${r.path.label}${ex.length ? ' · ' + ex.join(' · ') : ''}`;
       renderAll();
       saveGame();
     } else {
@@ -4138,7 +4154,15 @@
         renderMarket();
       } else if (t.id === 'faYears') {
         faState.years = Number(t.value);
+        if (faState.years < 2) faState.option = '';
         faState.resp = null;
+        renderFA(); // 옵션 칸 켜고 끄기
+      } else if (t.id === 'faPromise' || t.id === 'faOption' || t.id === 'faNtc') {
+        if (t.id === 'faPromise') faState.promise = t.value;
+        else if (t.id === 'faOption') faState.option = t.value;
+        else faState.ntc = t.checked;
+        faState.resp = null;
+        renderFA();
       }
     });
     document.addEventListener('input', (e) => {

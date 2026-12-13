@@ -392,6 +392,7 @@
     if (!open.open) issues.push(open.reason);
     if (!gp.length && !gk.length) issues.push('보낼 선수나 지명권을 고르세요.');
     if (!tp.length && !tk.length) issues.push('받을 선수나 지명권을 고르세요.');
+    gp.filter(tradeLocked).forEach((p) => issues.push(`${p.name}: 트레이드 거부권이 있어 보낼 수 없어요 (본인이 트레이드를 요구했을 때만 가능).`));
 
     const outMe = r1(sum(gp, (p) => p.contract.salary));
     const inMe = r1(sum(tp, (p) => p.contract.salary));
@@ -532,6 +533,8 @@
     const open = tradeOpen(season);
     if (!open.open) issues.push(open.reason);
     const asset = (m) => (m.kind === 'p' ? playerOf(league, m.id) : pickOf(league, m.id));
+    moves.filter((m) => m.kind === 'p' && m.from === mineId).map(asset).filter(tradeLocked)
+      .forEach((p) => issues.push(`${p.name}: 트레이드 거부권이 있어 보낼 수 없어요 (본인이 트레이드를 요구했을 때만 가능).`));
     const per = teams.map((t) => {
       const outM = moves.filter((m) => m.from === t.id), inM = moves.filter((m) => m.to === t.id);
       const outP = outM.filter((m) => m.kind === 'p').map(asset), inP = inM.filter((m) => m.kind === 'p').map(asset);
@@ -635,6 +638,8 @@
      ========================================================= */
   function markAcquired(p, season) {
     p.gl = false; delete p.glTeam; delete p.e10bonus; // 팀을 옮기면 NBA 로스터로 (G리그 배정·산하 권리 끝)
+    delete p.unhappy; // 2.50: 팀을 옮기면 출전 약속·불만은 끝 (거부권은 계약에 남는다)
+    if (p.contract) delete p.contract.promise;
     if (!season) return;
     p.acqY = season.year;
     p.acqD = season.off ? 999 : season.day;
@@ -752,6 +757,7 @@
     const me = teamOf(league, userTeam);
     const mine = ids.map((id) => playerOf(league, id));
     if (!mine.every((p) => p && p.teamId === userTeam)) return [];
+    if (mine.some(tradeLocked)) return []; // 2.50 트레이드 거부권
     const myMode = modeOf(me);
     const give = { players: ids.slice(), picks: [] };
     const outSal = r1(sum(mine, (p) => p.contract.salary));
@@ -824,7 +830,7 @@
     const myBest = coreIds(me, 1);
     // 2.27: 트레이드 불가 선수는 절대 요구하지 않고, 트레이드 블록 선수에게 먼저 관심을 보인다
     const st = tradeStatusOf(league, userTeam);
-    const blocked = new Set(st.untouch);
+    const blocked = new Set(st.untouch.concat(me.players.filter(tradeLocked).map((p) => p.id))); // 2.50: 거부권 선수도 요구하지 않음
     const wants = me.players.filter((p) => !blocked.has(p.id) && !recent(p, season) && playerValue(p, aMode) > 6 && (!myBest.includes(p.id) || rng.next() < 0.25))
       .map((p) => ({ p, v: playerValue(p, aMode) - playerValue(p, myMode) * 0.6 }))
       .sort((a, b) => b.v - a.v).slice(0, 4).map((x) => x.p);
@@ -893,6 +899,7 @@
 
   // 하루가 끝날 때: 만료 정리 → AI끼리 거래 → 사용자에게 제안
   function aiTradeDay(league, season, userTeam) {
+    checkPromises(league, season, userTeam); // 2.50 출전 약속 중간 점검
     const out = { trades: [], offers: [] };
     expireOffers(league, season, userTeam);
     const o = tradeOpen(season);
@@ -936,6 +943,71 @@
   const moneyF = (p) => 1 + (((p.persona && p.persona.money) || 10) - 10) * 0.01;
   const loyalF = (p) => 1 - (((p.persona && p.persona.loyal) || 10) - 10) * 0.012;
   // teamId: 제안하는 팀. 원래 팀이면 충성심 할인
+  /* ---------- 2.50 계약 제안 확장: 역할 약속 · 마지막 해 옵션 · 트레이드 거부권 ---------- */
+  const PROMISE = {
+    none: { min: 0, label: '약속 없음' },
+    rot: { min: 16, label: '로테이션' },
+    six: { min: 24, label: '식스맨' },
+    start: { min: 30, label: '주전' },
+  };
+  const PROMISE_KEYS = Object.keys(PROMISE);
+  const OPTIONS = ['선수 옵션', '팀 옵션'];
+  // 선수가 원하는 역할 (CA 69 ≈ 평범한 주전 OVR 75)
+  function wantRole(p) {
+    return p.ca >= 64 ? 'start' : p.ca >= 56 ? 'six' : p.ca >= 48 ? 'rot' : 'none';
+  }
+  // 지난 시즌·이번 시즌에 약속을 어긴 팀이면 약속을 절반만 믿는다
+  function promiseTrust(league, season, teamId) {
+    const ts = league.teamState && league.teamState[teamId];
+    const y = ts && ts.brokenYear;
+    return y != null && season && season.year <= y + 1 ? 0.5 : 1;
+  }
+  // 트레이드 거부권이 있고 트레이드를 요구하지 않은 선수는 보낼 수 없다
+  function tradeLocked(p) {
+    return !!(p && p.contract && p.contract.ntc && !p.unhappy);
+  }
+  // 이 팀에서 치른 경기 수와 경기당 출전 시간 (이번 시즌에 데려왔으면 그 뒤만)
+  function promiseStats(season, p, teamId) {
+    const since = p.acqY === season.year && p.acqD !== 999 ? p.acqD || 0 : -1;
+    const games = season.games.filter((g) => g.hs != null && (g.h === teamId || g.a === teamId) && g.d >= since).length;
+    const row = season.stats && season.stats[p.id];
+    const sec = row ? row[Season.STAT_KEYS.indexOf('sec')] || 0 : 0;
+    return { games, mpg: games ? sec / 60 / games : 0 };
+  }
+  // 시즌 중간 (우리 팀 41경기 무렵): 약속보다 4분 넘게 모자라면 트레이드 요구 — 한 번만
+  function checkPromises(league, season, userTeam) {
+    if (!season || season.off || season.phase !== 'regular' || !userTeam) return;
+    const team = teamOf(league, userTeam);
+    for (const p of team.players) {
+      const pr = p.contract && p.contract.promise;
+      if (!pr || p.unhappy) continue;
+      const st = promiseStats(season, p, userTeam);
+      if (st.games < 41) continue;
+      if (st.mpg < pr.min - 4) {
+        p.unhappy = { kind: 'trade', team: userTeam, year: season.year, mpg: Math.round(st.mpg * 10) / 10 };
+        season.news.unshift({ day: season.day, text: `${p.name}, 트레이드를 요구했어요: ${PROMISE[pr.role].label}(${pr.min}분) 약속을 받았는데 경기당 ${st.mpg.toFixed(1)}분만 뛰었어요`, kind: 'offer' });
+      }
+    }
+  }
+  // 시즌 끝: 약속보다 적게 뛰면 '약속 어김' (재계약 거절 + 한 시즌 동안 다른 FA도 약속을 절반만 믿음). 지켰으면 트레이드 요구도 풀린다
+  function promiseSeasonEnd(league, season, userTeam) {
+    if (!userTeam) return;
+    const team = teamOf(league, userTeam);
+    for (const p of team.players) {
+      const pr = p.contract && p.contract.promise;
+      if (!pr) continue;
+      const st = promiseStats(season, p, userTeam);
+      if (st.games < 20) continue;
+      if (st.mpg < pr.min) {
+        p.unhappy = { kind: 'broken', team: userTeam, year: season.year, mpg: Math.round(st.mpg * 10) / 10 };
+        league.teamState[userTeam].brokenYear = season.year;
+        season.news.unshift({ day: Math.max(0, season.day - 1), text: `약속 어김: ${p.name} — ${PROMISE[pr.role].label}(${pr.min}분) 약속, 실제 경기당 ${st.mpg.toFixed(1)}분. 우리 팀과는 재계약하지 않겠대요`, kind: 'off' });
+      } else if (p.unhappy && p.unhappy.kind === 'trade') {
+        delete p.unhappy;
+      }
+    }
+  }
+
   function faAsk(p, season, teamId) {
     let decay;
     if (season && season.off) decay = Math.min(0.3, (season.off.faDay || 0) * 0.05); // 오프시즌 FA는 날마다 조금씩
@@ -1024,27 +1096,50 @@
     if (offer.salary < ask.min - 0.001) return { result: 'invalid', text: `최소 연봉은 ${money(ask.min)}이에요.` };
     if (season && season.off && season.off.step === 'resign' && p.bird !== teamId) return { result: 'invalid', text: 'FA 시장은 재계약 기간이 끝나면 열려요.' };
     if (season && season.off && (season.off.step === 'review' || season.off.step === 'draft')) return { result: 'invalid', text: '계약은 드래프트가 끝난 뒤 재계약 기간부터 할 수 있어요.' };
+    if (offer.option && !OPTIONS.includes(offer.option)) return { result: 'invalid', text: '알 수 없는 옵션이에요.' };
+    if (offer.option && offer.years < 2) return { result: 'invalid', text: '옵션은 2년 이상 계약에만 넣을 수 있어요.' };
+    // 2.50: 우리 팀이 한 약속을 어긴 선수는 우리 팀과 다시 계약하지 않는다
+    if (p.unhappy && p.unhappy.kind === 'broken' && p.unhappy.team === teamId) {
+      return { result: 'reject', score: 0, text: '출전 시간 약속을 지키지 않았잖아요. 이 팀과는 다시 계약하지 않을래요.' };
+    }
     const path = signingPath(league, team, offer.salary, p.yearsPro, season, p);
     if (!path.ok) return { result: 'invalid', text: path.reason };
     const appeal = teamAppeal(league, season, teamId);
     const role = expectedMinutes(team, p);
-    const wantMin = p.ca >= 58 ? 18 : p.ca >= 50 ? 10 : 0;
-    const minF = role.min >= wantMin ? 0.05 : -0.1;
-    const yrF = offer.years === ask.years ? 0.03 : -0.03 * Math.abs(offer.years - ask.years);
-    const dec = faDecision(p, { ratio: offer.salary / ask.salary, appeal, minF, yrF, bird: p.bird === teamId });
-    const bonus = dec.bonus;
+    const want = wantRole(p);
+    const wi = PROMISE_KEYS.indexOf(want);
+    const pi = PROMISE_KEYS.indexOf(offer.promise && PROMISE[offer.promise] ? offer.promise : 'none');
+    const trust = promiseTrust(league, season, teamId);
     const reasons = [];
-    if (dec.greedy) reasons.push('연봉이 가장 중요해요');
+    let minF;
+    if (pi > 0 && pi >= wi) {
+      // 원하는 만큼 약속하면 +, 더 크게 약속할수록 조금 더 (약속을 어긴 팀이면 절반)
+      minF = (0.05 + 0.03 * (pi - wi)) * trust;
+      if (trust < 1) reasons.push('이 팀은 약속을 어긴 적이 있어서 다 믿기는 어려워요');
+    } else {
+      // 약속이 없거나 원하는 역할보다 작으면: 우리 팀에서 실제로 받을 출전 시간으로 판단
+      const got = Math.max(role.min, pi > 0 ? PROMISE[PROMISE_KEYS[pi]].min : 0);
+      minF = got >= PROMISE[want].min ? 0.05 : -0.1;
+      if (minF < 0) reasons.push(want !== 'none' ? `${PROMISE[want].label}(${PROMISE[want].min}분) 역할을 약속해 주면 좋겠어요` : '출전 시간이 부족할 것 같아요');
+    }
+    const yrF = offer.years === ask.years ? 0.03 : -0.03 * Math.abs(offer.years - ask.years);
+    // 옵션·거부권: 선수 옵션·거부권은 좋아하고(나이 들수록 더) 팀 옵션은 싫어한다
+    const old = p.age >= 30;
+    const optF = offer.option === '선수 옵션' ? 0.04 + (old ? 0.03 : 0) : offer.option === '팀 옵션' ? -0.07 : 0;
+    const ntcF = offer.ntc ? 0.02 + (old ? 0.03 : 0) : 0;
+    const dec = faDecision(p, { ratio: offer.salary / ask.salary, appeal, minF: minF + optF + ntcF, yrF, bird: p.bird === teamId });
+    const bonus = dec.bonus;
+    if (dec.greedy) reasons.unshift('연봉이 가장 중요해요');
     if (appeal >= 0.7) reasons.push('우승을 노릴 수 있는 팀이라 끌려요');
     else if (appeal <= 0.3) reasons.push('팀 성적이 아쉬워요');
-    if (minF < 0) reasons.push('출전 시간이 부족할 것 같아요');
+    if (offer.option === '팀 옵션') reasons.push('팀 옵션은 싫어요');
     if (yrF < 0) reasons.push(`계약 기간은 ${ask.years}년을 원해요`);
-    if (dec.result === 'accept') return { result: 'accept', text: `좋아요, 계약할게요.${reasons.length ? ' ' + reasons[0] + '.' : ''}`, path };
+    if (dec.result === 'accept') return { result: 'accept', score: dec.score, text: `좋아요, 계약할게요.${reasons.length ? ' ' + reasons[0] + '.' : ''}`, path };
     if (dec.result === 'counter') {
       const counter = dec.greedy ? ask.salary : Math.max(r1(Math.ceil((1 - bonus) * ask.salary * 10) / 10), r1(offer.salary + 0.1));
-      return { result: 'counter', counter, text: `${money(counter)}이면 계약할게요.${reasons.length ? ' ' + reasons.join(', ') + '.' : ''}`, path };
+      return { result: 'counter', score: dec.score, counter, text: `${money(counter)}이면 계약할게요.${reasons.length ? ' ' + reasons.join(', ') + '.' : ''}`, path };
     }
-    return { result: 'reject', text: `조건이 맞지 않아요.${reasons.length ? ' ' + reasons.join(', ') + '.' : ''}`, path };
+    return { result: 'reject', score: dec.score, text: `조건이 맞지 않아요.${reasons.length ? ' ' + reasons.join(', ') + '.' : ''}`, path };
   }
 
   function signFA(league, season, p, teamId, offer, path) {
@@ -1052,12 +1147,17 @@
     p.teamId = teamId;
     p.contract = { salary: r1(offer.salary), years: offer.years, type: path.bird ? '재계약' : path.label === '최소 연봉 예외' ? '최소 연봉' : 'FA 계약', option: null };
     markAcquired(p, season);
+    // 2.50: 제안에 넣은 옵션 · 트레이드 거부권 · 역할 약속
+    if (offer.option && OPTIONS.includes(offer.option) && offer.years >= 2) p.contract.option = offer.option;
+    if (offer.ntc) p.contract.ntc = true;
+    if (offer.promise && offer.promise !== 'none' && PROMISE[offer.promise]) p.contract.promise = { role: offer.promise, min: PROMISE[offer.promise].min };
     p.fa = null;
     p.bird = null;
     p.number = freeNumber(team, p.number);
     if (path.mle) league.teamState[teamId].mleUsed = r1((league.teamState[teamId].mleUsed || 0) + offer.salary);
     League.refreshLeague(league);
-    addMove(season, `${path.bird ? '재계약' : '자유계약'}: ${p.name}, ${team.city} ${jo(team.name, '과', '와')} ${offer.years}년 ${money(offer.salary)} 계약 (${path.label})`, 'sign');
+    const extra = [p.contract.option, p.contract.ntc ? '트레이드 거부권' : '', p.contract.promise ? `${PROMISE[p.contract.promise.role].label} 약속` : ''].filter(Boolean);
+    addMove(season, `${path.bird ? '재계약' : '자유계약'}: ${p.name}, ${team.city} ${jo(team.name, '과', '와')} ${offer.years}년 ${money(offer.salary)} 계약 (${path.label}${extra.length ? ' · ' + extra.join(' · ') : ''})`, 'sign');
   }
 
   function canWaive(league, p) {
@@ -1111,6 +1211,7 @@
 
   const Market = {
     moveKind, filterMoves,
+    PROMISE, OPTIONS, wantRole, promiseTrust, tradeLocked, promiseStats, checkPromises, promiseSeasonEnd,
     EXC, DEADLINE_DAY, ROSTER_MAX, ROSTER_MIN, MODE_LABEL,
     initWorld, worldOf, loadWorld,
     modeOf, playerValue, pickValue, pickLabel, projectedSlot,
