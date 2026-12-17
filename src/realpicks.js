@@ -62,7 +62,7 @@
         'G:ATL,HOU>OKC,HOU', 'G:BOS,CLE>UTA,BOS', 'LAO>BKN', 'MIL>CHA', 'PHX>CHA', 'DEN>CHI', 'DAL>DET', 'DET>OKC',
         'G:GSS,MIN>CHI,DET', 'NYB>CHI', 'G:IND,MIA,MEM>WAS,MEM,IND', 'G:NOH,ORL>ORL,OKC', 'SAC>DEN', 'TOR>NOH', 'WAS>LAO',
       ],
-      '2032-1': ['BOS!', 'DEN>BKN', 'MIN!', 'PHX!'],
+      '2032-1': ['BOS!', 'DEN>BKN', 'LAG>-', 'MIN!', 'PHX!'], // 2.51: LAG>- (NBA 징계 2026-09-02, 2029~2033 몰수 — RealGM 목록에서 빠져 있었음)
       '2032-2': [
         'ATL>OKC', 'CLE>UTA', 'DAL>NYB', 'DEN>BKN', 'GSS:31-50>GSS,51-60>MEM', 'G:HOU,PHX>CHI,PHX', 'LAO>OKC',
         'G:MEM,UTA,PHI>MEM,WAS,PHI', 'MIA>BKN', 'MIL>CHA', 'MIN>CHA', 'SAC>DEN', 'TOR>BKN', 'WAS>LAO',

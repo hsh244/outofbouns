@@ -146,6 +146,32 @@
       ],
     },
   ];
+  /* 2.51: 실제 지명권 징계를 진행 중인 세이브에도 (한 번만). 새 게임은 realpicks.js에 이미 들어 있음 */
+  const PICK_FIXES = [
+    { id: '2026-09-02 LAC 2032-1', year: 2032, round: 1, orig: 'LAG',
+      why: '클리퍼스 징계(2026-09-02 NBA 발표, 카와이 레너드 샐러리캡 우회): 2029~2033 1라운드 5장 몰수' },
+  ];
+  function applyPickFixes(league, season, userTeam, fixes = PICK_FIXES) {
+    if (!league.real) return [];
+    league.pickFixesDone = league.pickFixesDone || [];
+    const notes = [];
+    for (const fx of fixes) {
+      if (league.pickFixesDone.includes(fx.id)) continue;
+      league.pickFixesDone.push(fx.id);
+      const k = league.picks.find((x) => x.id === `${fx.year}-${fx.round}-${fx.orig}`);
+      if (!k || k.forfeit) continue; // 이미 반영됐거나 지난 드래프트
+      const team = teamOf(league, fx.orig);
+      if (k.owner !== fx.orig) {
+        notes.push(`${fx.why} — ${fx.year} ${team.name} 1라운드는 이 게임에서 이미 ${teamOf(league, k.owner).name}에 넘긴 지명권이라 그대로 뒀어요.`);
+        continue;
+      }
+      k.owner = null; k.forfeit = true;
+      const text = `지명권 몰수 반영: ${fx.year} ${team.name} 1라운드 — ${fx.why}`;
+      if (season && season.moves) addMove(season, text, 'trade');
+      notes.push(text);
+    }
+    return notes;
+  }
   function applyRealMoves(league, season, userTeam, moves = REAL_MOVES) {
     if (!league.real) return [];
     league.realMovesDone = league.realMovesDone || [];
@@ -203,11 +229,13 @@
   const tradablePicks = (league, teamId) => league.picks.filter((k) => k.owner === teamId && !k.frozen);
 
   function worldOf(league) {
-    return { real: !!league.real, confs: league.confs || ['W'], players: league.players, picks: league.picks, teamState: league.teamState, teamNames: league.teamNames || {}, history: league.history || [], coachPool: league.coachPool || [], staffSeq: league.staffSeq || 0, bargainFixV: league.bargainFixV || 0, glPoolV: league.glPoolV || 0 };
+    return { real: !!league.real, confs: league.confs || ['W'], players: league.players, picks: league.picks, teamState: league.teamState, teamNames: league.teamNames || {}, history: league.history || [], coachPool: league.coachPool || [], staffSeq: league.staffSeq || 0, bargainFixV: league.bargainFixV || 0, glPoolV: league.glPoolV || 0,
+      realMovesDone: league.realMovesDone || [], pickFixesDone: league.pickFixesDone || [] }; // 2.51: 실제 반영 기록도 저장 (안내 반복 방지)
   }
 
   function loadWorld(seed, world) {
-    const league = { seed, real: !!world.real, season: CAP.season, confs: world.confs || ['W'], teams: [], players: world.players, picks: world.picks, teamState: world.teamState, teamNames: world.teamNames || {}, history: world.history || [], coachPool: world.coachPool || [], staffSeq: world.staffSeq || 0, bargainFixV: world.bargainFixV || 0, glPoolV: world.glPoolV || 0 };
+    const league = { seed, real: !!world.real, season: CAP.season, confs: world.confs || ['W'], teams: [], players: world.players, picks: world.picks, teamState: world.teamState, teamNames: world.teamNames || {}, history: world.history || [], coachPool: world.coachPool || [], staffSeq: world.staffSeq || 0, bargainFixV: world.bargainFixV || 0, glPoolV: world.glPoolV || 0,
+      realMovesDone: world.realMovesDone || [], pickFixesDone: world.pickFixesDone || [] };
     return initWorld(league);
   }
 
@@ -1210,7 +1238,7 @@
   }
 
   const Market = {
-    moveKind, filterMoves,
+    moveKind, filterMoves, applyPickFixes,
     PROMISE, OPTIONS, wantRole, promiseTrust, tradeLocked, promiseStats, checkPromises, promiseSeasonEnd,
     EXC, DEADLINE_DAY, ROSTER_MAX, ROSTER_MIN, MODE_LABEL,
     initWorld, worldOf, loadWorld,
