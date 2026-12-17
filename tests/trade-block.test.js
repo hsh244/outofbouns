@@ -33,9 +33,11 @@ test('지명권: 팀마다 1·2라운드 10년치(2027~2036), 저장했다 불�
 
 test('지명권 가치: 30팀에서도 약팀 지명권이 강팀보다 비싸고, 먼 미래일수록 덜 확실', () => {
   const { league, season } = setup(3, 'DEN');
-  const sorted = league.teams.slice().sort((a, b) => a.rank - b.rank);
+  // 2.52: 묶음·순번 구간 지명권(실제 자료)이 있는 팀은 '그 팀 지명권 한 장'이 없으니, 한 장짜리를 가진 팀 중에서 고른다
+  const plain = (y, t) => league.picks.find((k) => k.year === y && k.round === 1 && k.orig === t && !k.pool && !k.range);
+  const sorted = league.teams.slice().filter((t) => plain(2027, t.id) && plain(2036, t.id)).sort((a, b) => a.rank - b.rank);
   const best = sorted[0].id, worst = sorted[sorted.length - 1].id;
-  const pv = (y, t) => Market.pickValue(league.picks.find((k) => k.year === y && k.round === 1 && k.orig === t), 'middle', league, season);
+  const pv = (y, t) => Market.pickValue(plain(y, t), 'middle', league, season);
   assert.ok(pv(2027, worst) > pv(2027, best), `약팀 ${pv(2027, worst)} > 강팀 ${pv(2027, best)}`);
   assert.ok(pv(2027, best) < 30, `강팀 지명권이 비정상적으로 비싸지 않음 ${pv(2027, best)}`);
   assert.ok(pv(2036, worst) < pv(2027, worst));

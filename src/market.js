@@ -45,7 +45,28 @@
     League.ensureStaff(league); // 감독·코치 인물 (버전 38)
     if (!league.teams.length) League.refreshLeague(league);
     (root.GLeague || require('./gleague.js')).ensurePool(league); // G리그급 유망주 (1.43)
+    League.refreshLeague(league);
+    // 2.52: 새 리그는 실제 트레이드 반영으로 15명을 넘는 팀이 있을 수 있다 → 시즌 전 정리처럼 FA로 (잔여 연봉 없음)
+    if (fresh) for (const t of league.teams) trimRoster(league, null, t.id);
     return League.refreshLeague(league);
+  }
+
+  // 2.52: 정식 계약이 15명을 넘으면 가치가 가장 낮은 선수부터 정리 (keep: 남겨야 할 선수 — 방금 데려온 선수 등)
+  // season이 있으면 시즌 중 방출(잔여 연봉 남음, 이적 기록), 없으면 새 리그 정리(그냥 FA)
+  function trimRoster(league, season, teamId, keep = []) {
+    const team = teamOf(league, teamId);
+    const std = () => team.players.filter((p) => League.kindOf(p) === 'std');
+    const extra = std().length - ROSTER_MAX;
+    if (extra <= 0) return [];
+    const mode = modeOf(team);
+    const cut = std().filter((p) => !keep.includes(p)).sort((a, b) => playerValue(a, mode) - playerValue(b, mode)).slice(0, extra);
+    for (const p of cut) {
+      if (season) { waive(league, season, p); continue; }
+      p.teamId = 'FA'; p.contract = null; p.bird = null;
+      p.fa = { base: r1(Math.max(CAP.minSalary(p.yearsPro), League.marketValue(p.ca) * 0.7)), years: 1, since: 0 };
+    }
+    League.refreshLeague(league);
+    return cut;
   }
 
   // 2.27: 미래 지명권 10년치 (1·2라운드). 드래프트가 끝나면 오프시즌에서 한 해씩 더해져 늘 10년치가 유지된다.
@@ -145,6 +166,15 @@
         { year: 2028, round: 2, orig: 'BKN', to: 'NOH' },
       ],
     },
+    {
+      // 2.52 — Nuggets 공식 발표(2026-12-16). 두 지명권은 덴버가 갖고 있던 것(from)
+      id: '2026-12-16 DEN-LAG', date: '2026-12-16', season: 2026, teams: ['DEN', 'LAG'],
+      players: [['Rui Hachimura', 'LAG', 'DEN'], ['Derrick Jones Jr.', 'LAG', 'DEN'], ['Kris Dunn', 'LAG', 'DEN'], ['Aaron Gordon', 'DEN', 'LAG'], ['Zeke Nnaji', 'DEN', 'LAG']],
+      picks: [
+        { year: 2031, round: 1, orig: 'CLE', from: 'DEN', to: 'LAG' },
+        { year: 2032, round: 2, orig: 'SAC', from: 'DEN', to: 'LAG' },
+      ],
+    },
   ];
   /* 2.51: 실제 지명권 징계를 진행 중인 세이브에도 (한 번만). 새 게임은 realpicks.js에 이미 들어 있음 */
   const PICK_FIXES = [
@@ -186,6 +216,8 @@
       if (mv.teams.includes(userTeam)) { notes.push(`실제 트레이드 ${what}는 내 팀이 포함돼 있어 적용하지 않았어요.`); league.realMovesDone.push(mv.id); continue; }
       if (!ps.every((x) => x.p && x.p.teamId === x.from)) { notes.push(`실제 트레이드 ${what}는 선수가 이미 다른 팀으로 옮겨서 적용하지 않았어요.`); league.realMovesDone.push(mv.id); continue; }
       for (const x of ps) { x.p.teamId = x.to; markAcquired(x.p, season); }
+      League.refreshLeague(league);
+      for (const t of mv.teams) trimRoster(league, season, t, ps.map((x) => x.p)); // 2.52: 15명 넘으면 정리 (방금 온 선수는 남김)
       const gotPicks = [];
       for (const d of mv.picks) {
         if (d.pool) {
@@ -198,7 +230,8 @@
           continue;
         }
         const k = league.picks.find((x) => x.id === `${d.year}-${d.round}-${d.orig}`);
-        if (!k || k.owner !== k.orig || k.pool || k.range) continue;
+        // 지금 주인이 보내는 팀일 때만 (기본은 원래 팀, from이 있으면 그 팀 — 2.52)
+        if (!k || k.owner !== (d.from || k.orig) || k.pool || k.range) continue;
         if (d.range) {
           // 한 장을 순번 구간 두 장으로: 나머지 구간은 원래 팀
           const lo = d.range[0], hi = d.range[1];
@@ -1238,7 +1271,7 @@
   }
 
   const Market = {
-    moveKind, filterMoves, applyPickFixes,
+    moveKind, filterMoves, applyPickFixes, trimRoster,
     PROMISE, OPTIONS, wantRole, promiseTrust, tradeLocked, promiseStats, checkPromises, promiseSeasonEnd,
     EXC, DEADLINE_DAY, ROSTER_MAX, ROSTER_MIN, MODE_LABEL,
     initWorld, worldOf, loadWorld,
