@@ -55,3 +55,46 @@ test('15명을 넘는 AI 팀은 가치가 가장 낮은 선수를 방출한다 (
   assert.ok(den <= Market.ROSTER_MAX, `예전 세이브 DEN ${den}`);
   for (const n of ['Rui Hachimura', 'Derrick Jones Jr.', 'Kris Dunn']) assert.strictEqual(team(lg2, n), 'DEN', `${n}는 방출 안 됨`);
 });
+
+// 2.53: 내 팀이 끼어도 실제 트레이드를 적용한다 (사용자 요청)
+test('예전 세이브 · 내 팀이 클리퍼스: 트레이드가 적용된다', () => {
+  const { league, season } = oldSave('LAG');
+  const notes = Market.applyRealMoves(league, season, 'LAG');
+  assert.strictEqual(team(league, 'Aaron Gordon'), 'LAG');
+  assert.strictEqual(team(league, 'Kris Dunn'), 'DEN');
+  assert.strictEqual(pick(league, '2031-1-CLE').owner, 'LAG');
+  assert.ok(notes.some((t) => /실제 트레이드 반영/.test(t)), notes.join(' / '));
+});
+
+test('예전 세이브 · 내 팀이 덴버: 적용하되 내 선수는 자동 방출하지 않고 안내한다', () => {
+  const { league, season } = oldSave('DEN');
+  const before = league.players.filter((p) => p.teamId === 'DEN').map((p) => p.name);
+  const notes = Market.applyRealMoves(league, season, 'DEN');
+  assert.strictEqual(team(league, 'Rui Hachimura'), 'DEN');
+  for (const n of before.filter((n) => !['Aaron Gordon', 'Zeke Nnaji'].includes(n))) assert.strictEqual(team(league, n), 'DEN', `${n} 그대로`);
+  const std = league.teams.find((t) => t.id === 'DEN').players.filter((p) => League.kindOf(p) === 'std').length;
+  if (std > Market.ROSTER_MAX) assert.ok(notes.some((t) => /방출/.test(t)), notes.join(' / '));
+});
+
+test('2.52에서 내 팀이라 건너뛴 세이브도 다시 불러오면 적용된다', () => {
+  const { league, season } = oldSave('LAG');
+  league.realMovesDone = ['2026-12-11 BKN-NOH', '2026-12-16 DEN-LAG']; // 2.52가 건너뛰고 표시만 한 상태
+  Market.applyRealMoves(league, season, 'LAG');
+  assert.strictEqual(team(league, 'Aaron Gordon'), 'LAG');
+  assert.strictEqual(pick(league, '2032-2-SAC').owner, 'LAG');
+  // 한 번만
+  const again = Market.applyRealMoves(league, season, 'LAG');
+  assert.strictEqual(again.length, 0);
+});
+
+test('새 게임에서 덴버·클리퍼스를 골라도 트레이드 상태로 시작한다', () => {
+  for (const user of ['DEN', 'LAG']) {
+    const league = Market.initWorld(League.generateRealLeague(5));
+    const season = Season.newSeason(league, user, 0);
+    league.realMovesDone = [];
+    const notes = Market.applyRealMoves(league, season, user);
+    assert.strictEqual(team(league, 'Aaron Gordon'), 'LAG', user);
+    assert.strictEqual(team(league, 'Rui Hachimura'), 'DEN', user);
+    assert.ok(!notes.some((t) => /적용하지 않았/.test(t)), notes.join(' / '));
+  }
+});

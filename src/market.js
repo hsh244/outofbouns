@@ -153,7 +153,7 @@
   /* 2.31: 실제 트레이드를 진행 중인 세이브에도 반영
      - 새 게임은 realdata.js·realpicks.js에 이미 들어 있음 → 선수가 이미 옮겨져 있으면 '끝난 것'으로 표시만
      - 선수 모두가 아직 원래 팀에 있을 때만 옮긴다 (게임 안에서 이미 다른 곳으로 갔으면 건너뜀)
-     - 내 팀이 끼어 있으면 건너뛰고 알려 준다 (내 선수는 내가 정함)
+     - 2.53: 내 팀이 끼어도 적용한다 (사용자 요청). 내 팀이 15명을 넘으면 자동 방출 없이 안내
      - 지명권: 아직 원래 팀 것(넘기지 않은 것)만 바꾼다 */
   const REAL_MOVES = [
     {
@@ -206,6 +206,12 @@
     if (!league.real) return [];
     league.realMovesDone = league.realMovesDone || [];
     const notes = [];
+    // 2.53: 2.52까지는 내 팀이 낀 트레이드를 건너뛰고 '끝남'으로 표시했다 → 선수가 모두 아직 원래 팀이면 다시 시도
+    for (const mv of moves) {
+      if (!league.realMovesDone.includes(mv.id) || !season || season.year !== mv.season || !mv.teams.includes(userTeam)) continue;
+      const still = mv.players.every(([name, from]) => { const p = league.players.find((x) => x.name === name); return p && p.teamId === from; });
+      if (still) league.realMovesDone = league.realMovesDone.filter((id) => id !== mv.id);
+    }
     for (const mv of moves) {
       if (league.realMovesDone.includes(mv.id)) continue;
       const ps = mv.players.map(([name, from, to]) => ({ p: league.players.find((x) => x.name === name), from, to }));
@@ -213,11 +219,11 @@
       if (!season || season.year !== mv.season) { league.realMovesDone.push(mv.id); continue; } // 다른 시즌이면 늦었음
       const teamName = (id) => teamOf(league, id).name;
       const what = `${mv.teams.map(teamName).join(' ↔ ')} (${mv.date})`;
-      if (mv.teams.includes(userTeam)) { notes.push(`실제 트레이드 ${what}는 내 팀이 포함돼 있어 적용하지 않았어요.`); league.realMovesDone.push(mv.id); continue; }
       if (!ps.every((x) => x.p && x.p.teamId === x.from)) { notes.push(`실제 트레이드 ${what}는 선수가 이미 다른 팀으로 옮겨서 적용하지 않았어요.`); league.realMovesDone.push(mv.id); continue; }
       for (const x of ps) { x.p.teamId = x.to; markAcquired(x.p, season); }
       League.refreshLeague(league);
-      for (const t of mv.teams) trimRoster(league, season, t, ps.map((x) => x.p)); // 2.52: 15명 넘으면 정리 (방금 온 선수는 남김)
+      // 2.52: 15명 넘으면 정리 (방금 온 선수는 남김). 2.53: 내 팀은 자동 방출하지 않고 내가 고르게 안내
+      for (const t of mv.teams) if (t !== userTeam) trimRoster(league, season, t, ps.map((x) => x.p));
       const gotPicks = [];
       for (const d of mv.picks) {
         if (d.pool) {
@@ -252,6 +258,10 @@
       const text = `실제 트레이드 반영 (${mv.date}): ${mv.teams.map((t) => `${teamName(t)} 영입 ${side(t).join(', ') || '없음'}`).join(' / ')}`;
       addMove(season, text, 'trade');
       notes.push(text);
+      if (mv.teams.includes(userTeam)) {
+        const over = teamOf(league, userTeam).players.filter((p) => League.kindOf(p) === 'std').length - ROSTER_MAX;
+        if (over > 0) notes.push(`이 트레이드로 내 팀 정식 계약 선수가 ${ROSTER_MAX + over}명이 됐어요. 다음 경기 전에 ${over}명을 방출하거나 트레이드해 주세요.`);
+      }
       league.realMovesDone.push(mv.id);
       aiDaily(league, season, userTeam); // 로스터 인원 맞추기
     }

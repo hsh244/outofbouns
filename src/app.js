@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.52ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.53ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -337,7 +337,7 @@
       if (!(ny && ny.name && ny.name !== '브리지스')) relabelTexts([['뉴욕 브리치스', '뉴욕 브리지스'], ['브리치스', '브리지스']]);
       fixNegativeSalaries(); // 예전 버전의 30팀 드래프트에서 생긴 마이너스 신인 연봉 바로잡기
       fixBargainContracts(); // 예전 버전의 '최소 연봉 스타' 계약 바로잡기
-      // 2.31: 그 뒤에 나온 실제 트레이드를 진행 중인 세이브에도 (내 팀이 끼면 건너뜀)
+      // 2.31: 그 뒤에 나온 실제 트레이드를 진행 중인 세이브에도 (2.53부터 내 팀이 껴도 적용)
       realMoveNotes = Market.applyRealMoves(league, season, season.myTeam);
       realMoveNotes = realMoveNotes.concat(Market.applyPickFixes(league, season, season.myTeam)); // 2.51 실제 지명권 징계
       // 2.35: 생성 인물 이름은 영어로 — 예전 세이브의 한글 이름을 바꾸고 소식·기록 문장도 같이

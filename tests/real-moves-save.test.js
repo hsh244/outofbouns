@@ -44,11 +44,11 @@ test('예전 세이브: 불러오면 선수 4명·지명권 4장이 옮겨지고
   assert.strictEqual(r27.find((x) => x.orig === 'NYB').owner, ids.indexOf('NYB') + 1 >= 17 ? 'NOH' : 'NYB');
 });
 
-test('내 팀이 브루클린이나 뉴올리언스면 건너뛰고 알려 줌', () => {
+test('내 팀이 브루클린이어도 적용 (2.53부터)', () => {
   const { league, season } = oldSave(12, 'BKN');
   const notes = Market.applyRealMoves(league, season, 'BKN');
-  assert.match(notes[0], /내 팀이 포함돼 있어 적용하지 않았어요/);
-  assert.strictEqual(teamOf(league, 'Trey Murphy III'), 'NOH');
+  assert.match(notes[0], /실제 트레이드 반영/);
+  assert.strictEqual(teamOf(league, 'Trey Murphy III'), 'BKN');
 });
 
 test('새 게임(이미 반영)과 선수가 이미 떠난 세이브', () => {
