@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.54ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.55ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -3792,6 +3792,38 @@
     gc.hidden = !sa; gc.textContent = sa ? '!' : '';
   }
 
+
+  /* 2.55: 전체화면 — 브라우저가 지원할 때만 버튼을 보여 준다 (아이폰 사파리·일부 미리보기 창은 지원 안 함) */
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const fsOK = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  function syncFullscreen() {
+    const b = $('fsBtn');
+    if (!b) return;
+    const on = !!fsEl();
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', on ? '전체화면 끝내기' : '전체화면');
+    b.title = on ? '전체화면 끝내기' : '전체화면';
+  }
+  function setupFullscreen() {
+    const b = $('fsBtn');
+    if (!b) return;
+    const ok = fsOK();
+    b.hidden = !ok;
+    b.closest('.top').classList.toggle('has-fs', ok);
+    if (!ok) return;
+    const noFs = () => { if (fsEl()) return; b.hidden = true; b.closest('.top').classList.remove('has-fs'); }; // 막혀 있으면 버튼을 숨김
+    b.addEventListener('click', () => {
+      const d = document, el = d.documentElement;
+      try {
+        const p = fsEl() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
+        if (p && p.catch) p.catch(noFs);
+      } catch (e) { noFs(); }
+    });
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    document.addEventListener('webkitfullscreenchange', syncFullscreen);
+    syncFullscreen();
+  }
+
   function renderAll() {
     renderTabBadge();
     renderHeader();
@@ -4294,6 +4326,7 @@
       league = freshLeague(prefs.draftSeed);
     }
     applyMenuIcons();
+    setupFullscreen(); // 2.55
     bind();
     renderAll();
     // 2.40: 같은 탭에서 새로고침했으면(이미 게임에 들어가 있었으면) 시작 화면 없이 보던 화면 그대로
