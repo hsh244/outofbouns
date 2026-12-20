@@ -603,6 +603,21 @@ table.st { border-collapse: collapse; width: 100%; min-width: 600px; font-size: 
 .st tr.me th[scope="row"], .st tr.me td { color: var(--accent); font-weight: 700; }
 .st tr.cutline td, .st tr.cutline th { border-bottom: 2px solid var(--muted); }
 .st .w { color: var(--r-good); }
+/* 2.54 기록 탭 */
+table.st.stats { min-width: 0; }
+.st.stats th, .st.stats td { padding: 7px 8px; }
+.st.stats td { font-size: 14px; }
+.st.stats td.on { background: var(--accent-soft); font-weight: 700; }
+.st.stats .sorth { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; }
+.st.stats .sorth.on { color: var(--accent); }
+.st.stats .stp { display: flex; align-items: center; gap: 0; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; max-width: 170px; }
+.st.stats .stp span { display: flex; flex-direction: column; min-width: 0; }
+.st.stats .stp b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st.stats .stp small { font-size: 11px; color: var(--muted); font-weight: 500; }
+.st.stats tr.more td, .st.stats td.none { text-align: left; position: sticky; left: 0; }
+.stat-tools { flex-wrap: wrap; gap: 8px; }
+.stat-tools .seg { overflow-x: auto; max-width: 100%; }
+.stat-tools .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .st-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
 .st-div h3 { margin: 18px 0 8px; font-size: 13px; letter-spacing: 0.06em; color: var(--muted); }
 
@@ -1614,7 +1629,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.53ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.54ver</span>
     <button class="gear" id="tab-settings" type="button" aria-controls="view-settings" aria-label="설정" title="설정">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.4 7.4 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 2.6-1.5l2.4 1 2-3.4-2-1.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
     </button>
@@ -1634,6 +1649,7 @@ main { margin-top: 6px; }
       <button class="tab sub" role="tab" id="tab-home" aria-controls="view-home" type="button"><span class="lb">단장실</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-schedule" aria-controls="view-schedule" type="button"><span class="lb">일정</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-standings" aria-controls="view-standings" type="button"><span class="lb">순위</span><span class="badge" hidden></span></button>
+      <button class="tab sub" role="tab" id="tab-stats" aria-controls="view-stats" type="button"><span class="lb">기록</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-roster" aria-controls="view-roster" type="button"><span class="lb">로스터</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-market" aria-controls="view-market" type="button"><span class="lb">이적시장</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-finance" aria-controls="view-finance" type="button"><span class="lb">재정</span><span class="badge" hidden></span></button>
@@ -1648,6 +1664,8 @@ main { margin-top: 6px; }
     <section id="view-schedule" role="tabpanel" aria-labelledby="tab-schedule" hidden></section>
 
     <section id="view-standings" role="tabpanel" aria-labelledby="tab-standings" hidden></section>
+
+    <section id="view-stats" role="tabpanel" aria-labelledby="tab-stats" hidden></section>
 
     <section id="view-roster" role="tabpanel" aria-labelledby="tab-roster" hidden>
       <div class="psearch">

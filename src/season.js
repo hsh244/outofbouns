@@ -11,7 +11,9 @@
   const Sim = root.Sim || (typeof require === 'function' ? require('./sim.js') : null);
 
   const STAT_KEYS = ['gp', 'gs', 'sec', 'pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pm',
-    'rimA', 'rimM', 'pntA', 'pntM', 'midA', 'midM', 'c3A', 'c3M', 'a3A', 'a3M', 'astd', 'dnk']; // 2.00: 구역별 기록
+    'rimA', 'rimM', 'pntA', 'pntM', 'midA', 'midM', 'c3A', 'c3M', 'a3A', 'a3M', 'astd', 'dnk', // 2.00: 구역별 기록
+    'onPts', 'onOpp', 'oPoss', 'dPoss']; // 2.54: 코트에 있는 동안 팀 득점·실점·포제션 (공격·수비·넷 레이팅)
+  const ON_KEYS = ['onPts', 'onOpp', 'oPoss', 'dPoss'];
   const SI = Object.fromEntries(STAT_KEYS.map((k, i) => [k, i]));
   const BOX_KEYS = ['pts', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov', 'pm',
     'rimA', 'rimM', 'pntA', 'pntM', 'midA', 'midM', 'c3A', 'c3M', 'a3A', 'a3M', 'astd', 'dnk'];
@@ -158,6 +160,7 @@
       champion: null,
       seeds: null,
       stats: {},   // 정규시즌 선수 누적 기록
+      tstats: {},  // 2.54 정규시즌 팀 누적 기록 (ptstats: 포스트시즌)
       pstats: {},  // 플레이인·플레이오프 기록
       boxes: {},   // 내 팀 경기 박스스코어 (따로 저장)
       streaks: {},
@@ -234,12 +237,21 @@
     for (const r of rows) {
       if (r.min <= 0) continue;
       const s = bucket[r.p.id] || (bucket[r.p.id] = new Array(STAT_KEYS.length).fill(0));
+      while (s.length < STAT_KEYS.length) s.push(0); // 예전 세이브 줄은 짧다
       s[SI.gp]++;
       if (r.starter) s[SI.gs]++;
       s[SI.sec] += Math.round(r.min * 60);
       if (r.p.adapt && r.p.adapt.games > 0) r.p.adapt.games--; // 2.00 적응 기간
       for (const k of BOX_KEYS) s[SI[k]] += r[k];
+      for (const k of ON_KEYS) s[SI[k]] += r[k] || 0;
     }
+  }
+  // 2.54: 팀 누적 기록 (레이팅·페이스). 이 기능 전 경기는 없음
+  const TEAM_KEYS = ['fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'oreb', 'dreb', 'ast', 'stl', 'blk', 'tov'];
+  function addTeamStats(bucket, mine, opp) {
+    const t = bucket[mine.team.id] || (bucket[mine.team.id] = { gp: 0, pts: 0, opp: 0, poss: 0, oppPoss: 0 });
+    t.gp++; t.pts += mine.score; t.opp += opp.score; t.poss += mine.poss || 0; t.oppPoss += opp.poss || 0;
+    for (const k of TEAM_KEYS) t[k] = (t[k] || 0) + (mine.tot[k] || 0);
   }
 
   function compactBox(res, g) {
@@ -314,6 +326,9 @@
     const bucket = kind === 'regular' ? season.stats : season.pstats;
     addStats(bucket, res.box.home.rows);
     addStats(bucket, res.box.away.rows);
+    const tb = kind === 'regular' ? (season.tstats = season.tstats || {}) : (season.ptstats = season.ptstats || {});
+    addTeamStats(tb, res.box.home, res.box.away);
+    addTeamStats(tb, res.box.away, res.box.home);
     if (mine || kind !== 'regular') season.boxes[g.id] = compactBox(res, g); // 2.37: 포스트시즌은 모든 경기 기록을 남긴다
     gameNews(season, league, g, res, kind);
     return { g, res, mine, kind };
@@ -540,7 +555,53 @@
       zones: { rim: [arr[SI.rimM] || 0, arr[SI.rimA] || 0], paint: [arr[SI.pntM] || 0, arr[SI.pntA] || 0], mid: [arr[SI.midM] || 0, arr[SI.midA] || 0], c3: [arr[SI.c3M] || 0, arr[SI.c3A] || 0], a3: [arr[SI.a3M] || 0, arr[SI.a3A] || 0] },
       astdPct: arr[SI.fgm] ? (arr[SI.astd] || 0) / arr[SI.fgm] : 0,
       dnk: (arr[SI.dnk] || 0) / gp,
+      // 2.54: 진짜 슈팅(TS%), 코트 위 레이팅 (100포제션당) — 예전 세이브 기록 줄엔 없을 수 있음
+      ts: arr[SI.fga] + arr[SI.fta] ? arr[SI.pts] / (2 * (arr[SI.fga] + 0.44 * arr[SI.fta])) : 0,
+      ortg: arr[SI.oPoss] ? (arr[SI.onPts] / arr[SI.oPoss]) * 100 : null,
+      drtg: arr[SI.dPoss] ? (arr[SI.onOpp] / arr[SI.dPoss]) * 100 : null,
+      net: arr[SI.oPoss] && arr[SI.dPoss] ? (arr[SI.onPts] / arr[SI.oPoss] - arr[SI.onOpp] / arr[SI.dPoss]) * 100 : null,
+      poss: (arr[SI.oPoss] || 0) + (arr[SI.dPoss] || 0),
     };
+  }
+
+  // 2.54: 기록 탭 — 팀마다 치른 경기 (정규시즌 / 포스트시즌)
+  function playedGames(season, playoffs) {
+    return allGames(season).filter((g) => g.hs != null && (playoffs ? !g.id.startsWith('R') : g.id.startsWith('R')));
+  }
+  function playerStats(season, league, playoffs) {
+    const bucket = (playoffs ? season.pstats : season.stats) || {};
+    const teamGames = {};
+    playedGames(season, playoffs).forEach((g) => { teamGames[g.h] = (teamGames[g.h] || 0) + 1; teamGames[g.a] = (teamGames[g.a] || 0) + 1; });
+    const byId = new Map(league.players.map((p) => [p.id, p]));
+    return Object.entries(bucket)
+      .map(([id, arr]) => ({ p: byId.get(id), s: perGame(arr) }))
+      .filter((x) => x.p)
+      .map((x) => Object.assign(x, { qualified: x.p.teamId !== 'FA' && x.s.min >= 15 && x.s.gp >= Math.max(1, Math.floor((teamGames[x.p.teamId] || 0) * 0.5)) })); // 경기당 15분: 레이팅·슈팅이 몇 분짜리 표본에 휘둘리지 않게
+  }
+  function teamStats(season, league, playoffs) {
+    const rec = {};
+    league.teams.forEach((t) => { rec[t.id] = { gp: 0, w: 0, l: 0, pf: 0, pa: 0 }; });
+    for (const g of playedGames(season, playoffs)) {
+      for (const [me, my, op] of [[g.h, g.hs, g.as], [g.a, g.as, g.hs]]) {
+        const r = rec[me]; if (!r) continue;
+        r.gp++; r.pf += my; r.pa += op; if (my > op) r.w++; else r.l++;
+      }
+    }
+    const tb = (playoffs ? season.ptstats : season.tstats) || {};
+    return league.teams.map((team) => {
+      const r = rec[team.id], t = tb[team.id];
+      const row = { team, gp: r.gp, w: r.w, l: r.l, pts: r.gp ? r.pf / r.gp : 0, opp: r.gp ? r.pa / r.gp : 0, rgp: t ? t.gp : 0,
+        ortg: null, drtg: null, net: null, pace: null, efg: null, tp: null, ts: null, reb: null, ast: null, tov: null, stl: null, blk: null };
+      if (t && t.gp && t.poss && t.oppPoss) {
+        row.ortg = (t.pts / t.poss) * 100; row.drtg = (t.opp / t.oppPoss) * 100; row.net = row.ortg - row.drtg;
+        row.pace = (t.poss + t.oppPoss) / 2 / t.gp;
+        row.efg = t.fga ? (t.fgm + 0.5 * t.tpm) / t.fga : 0;
+        row.tp = t.tpa ? t.tpm / t.tpa : 0;
+        row.ts = t.fga + t.fta ? t.pts / (2 * (t.fga + 0.44 * t.fta)) : 0;
+        row.reb = (t.oreb + t.dreb) / t.gp; row.ast = t.ast / t.gp; row.tov = t.tov / t.gp; row.stl = t.stl / t.gp; row.blk = t.blk / t.gp;
+      }
+      return row;
+    });
   }
 
   function leaders(season, league, key, n, playoffs) {
@@ -562,7 +623,7 @@
     STAT_KEYS, ROUND_NAME, roundName, migrate, seedIn, confName, FINAL_ROUND,
     newSeason, advanceDay, standings,
     dateLabel, monthOf, allGames, postRecent, myGames, nextMyGame, myAlive,
-    expandBox, perGame, leaders, winnerOf, hashStr, jo,
+    expandBox, perGame, leaders, playerStats, teamStats, winnerOf, hashStr, jo,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Season;
   else root.Season = Season;

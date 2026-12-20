@@ -224,6 +224,7 @@
     team.players.forEach((p) => st.set(p.id, {
       sec: 0, pts: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ftm: 0, fta: 0,
       oreb: 0, dreb: 0, ast: 0, stl: 0, blk: 0, tov: 0, pm: 0,
+      onPts: 0, onOpp: 0, oPoss: 0, dPoss: 0, // 2.54: 코트에 있는 동안 팀 득점·실점·공격/수비 포제션 (레이팅)
       rimA: 0, rimM: 0, pntA: 0, pntM: 0, midA: 0, midM: 0, c3A: 0, c3M: 0, a3A: 0, a3M: 0, astd: 0, dnk: 0, pu3A: 0, pu3M: 0,
       energy: 100, starter: rot.starters.includes(p),
     }));
@@ -313,8 +314,8 @@
     function addPoints(side, player, pts) {
       side.score += pts;
       side.st.get(player.id).pts += pts;
-      side.court.forEach((p) => { side.st.get(p.id).pm += pts; });
-      other(side).court.forEach((p) => { other(side).st.get(p.id).pm -= pts; });
+      side.court.forEach((p) => { const s = side.st.get(p.id); s.pm += pts; s.onPts += pts; });
+      other(side).court.forEach((p) => { const s = other(side).st.get(p.id); s.pm -= pts; s.onOpp += pts; });
     }
 
     // 득점 문장을 남긴 뒤: 연속 득점, 개인 기록, 막판 역전을 기록
@@ -398,6 +399,10 @@
 
     // 한 번의 공격. 사용한 시간(초)을 돌려준다.
     function possession(o, d) {
+      // 2.54: 포제션 수 (레이팅·페이스)
+      o.poss = (o.poss || 0) + 1;
+      o.court.forEach((p) => { o.st.get(p.id).oPoss++; });
+      d.court.forEach((p) => { d.st.get(p.id).dPoss++; });
       let used = 0;
       let trans = !!o.nextTrans;
       o.nextTrans = false;
@@ -643,7 +648,7 @@
         return { p, starter: s.starter, dnp: s.sec === 0, min: s.sec / 60, ...pickStats(s) };
       });
       const tot = rows.reduce((t, r) => { for (const k of STAT_KEYS) t[k] = (t[k] || 0) + r[k]; return t; }, {});
-      return { team: side.team, score: side.score, quarters: side.quarters, rows, tot };
+      return { team: side.team, score: side.score, quarters: side.quarters, rows, tot, poss: side.poss || 0 };
     }
     const box = { home: boxFor(H), away: boxFor(A) };
     const winner = H.score > A.score ? 'home' : 'away';
@@ -665,6 +670,7 @@
     const o = {};
     for (const k of STAT_KEYS) o[k] = s[k];
     o.reb = s.oreb + s.dreb;
+    o.onPts = s.onPts; o.onOpp = s.onOpp; o.oPoss = s.oPoss; o.dPoss = s.dPoss;
     return o;
   }
 

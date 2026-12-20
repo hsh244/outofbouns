@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.53ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.54ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1506,6 +1506,77 @@
         <td>${r.hw}-${r.hl}</td><td>${r.aw}-${r.al}</td><td>${r.l10}-${r.l10n - r.l10}</td><td>${sk}</td><td>${r.gp ? (r.diff >= 0 ? '+' : '') + fx(r.diff) : '-'}</td></tr>`;
     }).join('');
     return `<div class="stwrap"><table class="st"><thead><tr><th class="rk">#</th><th scope="col">팀</th><th>승</th><th>패</th><th>승률</th><th>승차</th><th>홈</th><th>원정</th><th>최근10</th><th>연속</th><th>득실</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+
+  /* 2.54: 시즌 > 기록 — 선수·팀 리더보드 (표 머리를 누르면 정렬, 레이팅은 100포제션당) */
+  const pctS = (v) => (v == null ? '-' : (v * 100).toFixed(1));
+  const f1 = (v) => fx(v, 1);
+  const sgn = (v) => (v == null ? '-' : (v > 0 ? '+' : '') + v.toFixed(1));
+  const STAT_COLS = {
+    p: [
+      ['gp', 'G', (r) => r.s.gp, (v) => v], ['min', '분', (r) => r.s.min, f1], ['pts', '득점', (r) => r.s.pts, f1],
+      ['reb', '리바', (r) => r.s.reb, f1], ['ast', '어시', (r) => r.s.ast, f1], ['stl', '스틸', (r) => r.s.stl, f1],
+      ['blk', '블록', (r) => r.s.blk, f1], ['tov', '턴오버', (r) => r.s.tov, f1, true], ['fg', 'FG%', (r) => r.s.fg, pctS],
+      ['tp', '3P%', (r) => r.s.tp, pctS], ['ft', 'FT%', (r) => r.s.ft, pctS], ['ts', 'TS%', (r) => r.s.ts, pctS],
+      ['pm', '+/-', (r) => r.s.pm, sgn], ['ortg', '공격 레이팅', (r) => r.s.ortg, f1], ['drtg', '수비 레이팅', (r) => r.s.drtg, f1, true],
+      ['net', '넷 레이팅', (r) => r.s.net, sgn],
+    ],
+    t: [
+      ['wl', '승-패', (r) => (r.gp ? r.w / r.gp : null), (v, r) => `${r.w}-${r.l}`], ['pts', '득점', (r) => r.pts, f1], ['opp', '실점', (r) => r.opp, f1, true],
+      ['ortg', '공격 레이팅', (r) => r.ortg, f1], ['drtg', '수비 레이팅', (r) => r.drtg, f1, true], ['net', '넷 레이팅', (r) => r.net, sgn],
+      ['pace', '페이스', (r) => r.pace, f1], ['efg', 'eFG%', (r) => r.efg, pctS], ['ts', 'TS%', (r) => r.ts, pctS], ['tp', '3P%', (r) => r.tp, pctS],
+      ['reb', '리바', (r) => r.reb, f1], ['ast', '어시', (r) => r.ast, f1], ['tov', '턴오버', (r) => r.tov, f1, true],
+      ['stl', '스틸', (r) => r.stl, f1], ['blk', '블록', (r) => r.blk, f1],
+    ],
+  };
+  const statSort = { p: { k: 'pts', dir: -1 }, t: { k: 'net', dir: -1 } };
+  let statLimit = 50;
+  function renderStats() {
+    const el = $('view-stats');
+    if (!el) return;
+    if (!season) { el.innerHTML = '<div class="empty">구단을 선택하면 기록이 쌓여요.</div>'; return; }
+    const view = prefs.statsView === 't' ? 't' : 'p';
+    const hasPO = Object.keys(season.pstats || {}).length > 0;
+    const po = hasPO && prefs.statsPO === true;
+    const pos = prefs.statsPos || 'all', qual = prefs.statsQual !== false;
+    const btn = (attr, k, label, on) => `<button type="button" ${attr}="${k}" aria-pressed="${on}">${label}</button>`;
+    const segs = `<div class="seg pills" role="group" aria-label="기록 종류">${btn('data-sv', 'p', '선수', view === 'p')}${btn('data-sv', 't', '팀', view === 't')}</div>
+      ${hasPO ? `<div class="seg pills" role="group" aria-label="시즌 구분">${btn('data-spo', '0', '정규시즌', !po)}${btn('data-spo', '1', '플레이오프', po)}</div>` : ''}`;
+    const cols = STAT_COLS[view], so = statSort[view];
+    const col = cols.find((c) => c[0] === so.k) || cols[0];
+    const head = cols.map((c) => `<th><button type="button" class="sorth${c[0] === col[0] ? ' on' : ''}" data-ssort="${c[0]}">${c[1]}${c[0] === col[0] ? (so.dir < 0 ? ' ▼' : ' ▲') : ''}</button></th>`).join('');
+    let rows, body, tools = '', note;
+    if (view === 'p') {
+      rows = Season.playerStats(season, league, po).filter((r) => (!qual || r.qualified) && (pos === 'all' || r.p.pos === pos));
+      rows.sort((a, b) => sortVal(col[2](a), col[2](b), so.dir));
+      const shown = rows.slice(0, statLimit);
+      body = shown.map((r, i) => {
+        const t = teamById(r.p.teamId);
+        return `<tr class="${r.p.teamId === season.myTeam ? 'me' : ''}"><td class="rk">${i + 1}</td><th scope="row"><button type="button" class="stp" data-player="${r.p.id}">${t && t.id !== 'FA' ? patch(t, true) : ''}<span><b>${esc(r.p.name)}</b><small>${r.p.pos} · ${t && t.id !== 'FA' ? esc(t.abbr || t.id) : 'FA'}</small></span></button></th>${cols.map((c) => `<td${c[0] === col[0] ? ' class="on"' : ''}>${c[3](c[2](r), r)}</td>`).join('')}</tr>`;
+      }).join('');
+      const posBtn = (k, l) => btn('data-spos', k, l, pos === k);
+      tools = `<div class="toolbar stat-tools"><div class="seg pills" role="group" aria-label="포지션">${posBtn('all', '전체')}${['PG', 'SG', 'SF', 'PF', 'C'].map((x) => posBtn(x, x)).join('')}</div>
+        <label class="chk"><input type="checkbox" data-squal ${qual ? 'checked' : ''}> 규정 출전만</label></div>`;
+      if (rows.length > statLimit) body += `<tr class="more"><td colspan="${cols.length + 2}"><button type="button" class="btn ghost" data-smore>${Math.min(50, rows.length - statLimit)}명 더 보기 (${statLimit}/${rows.length})</button></td></tr>`;
+      if (!rows.length) body = `<tr><td colspan="${cols.length + 2}" class="none">아직 기록이 없어요</td></tr>`;
+      note = '경기당 평균 · 레이팅은 선수가 코트에 있는 동안 100포제션당 팀 득점(공격)·실점(수비), 넷 = 공격 − 수비 · 규정 출전: 팀 경기의 절반 이상 + 경기당 15분 이상';
+    } else {
+      rows = Season.teamStats(season, league, po).filter((r) => r.gp > 0 || !po);
+      rows.sort((a, b) => sortVal(col[2](a), col[2](b), so.dir));
+      body = rows.map((r, i) => `<tr class="${r.team.id === season.myTeam ? 'me' : ''}"><td class="rk">${i + 1}</td><th scope="row">${patch(r.team, true)}${esc(r.team.name)}</th>${cols.map((c) => `<td${c[0] === col[0] ? ' class="on"' : ''}>${c[3](c[2](r), r)}</td>`).join('')}</tr>`).join('');
+      const short = rows.filter((r) => r.rgp < r.gp);
+      note = '경기당 평균 · 레이팅은 100포제션당 득점(공격)·실점(수비), 넷 = 공격 − 수비 · 페이스: 경기당 포제션'
+        + (short.length ? ` · 2.54 업데이트 전에 치른 경기는 레이팅·페이스·슈팅에서 빠져요` : '');
+    }
+    el.innerHTML = `<div class="toolbar">${segs}</div>${tools}<div class="stwrap"><table class="st stats"><thead><tr><th class="rk">#</th><th scope="col">${view === 'p' ? '선수' : '팀'}</th>${head}</tr></thead><tbody>${body}</tbody></table></div><p class="note" style="margin-top:8px">${note}</p>`;
+  }
+  // 정렬: dir −1 = 큰 값 먼저, 빈 값(-)은 항상 뒤로
+  function sortVal(x, y, dir) {
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return dir < 0 ? y - x : x - y;
   }
 
   function bracketHTML(home) {
@@ -3640,7 +3711,7 @@
   /* =========================================================
      화면 전환 · 전체 그리기
      ========================================================= */
-  const TABS = ['home', 'schedule', 'standings', 'roster', 'market', 'finance', 'picks', 'staff', 'gleague', 'league', 'coach', 'settings'];
+  const TABS = ['home', 'schedule', 'standings', 'stats', 'roster', 'market', 'finance', 'picks', 'staff', 'gleague', 'league', 'coach', 'settings'];
   let tabBeforeSettings = 'home'; // 설정을 열기 전에 보던 화면
   // 2.05: 아래(왼쪽) 메뉴는 성격이 비슷한 화면끼리 묶은 5개. 묶음 안에서는 하위 탭 줄로 고른다
   // 2.47: 메뉴 아이콘을 사용자 제작 그림으로 (그림이 없으면 index.html의 선 아이콘 그대로)
@@ -3658,7 +3729,7 @@
   }
   const NAV_GROUPS = [
     { id: 'home', tabs: ['home'] },
-    { id: 'season', tabs: ['schedule', 'standings', 'league'] },
+    { id: 'season', tabs: ['schedule', 'standings', 'stats', 'league'] }, // 2.54: 기록
     { id: 'team', tabs: ['roster', 'gleague', 'staff', 'coach'] }, // 2.33: 코칭스태프는 선수단으로
     { id: 'market', tabs: ['market'] },
     { id: 'club', tabs: ['finance', 'picks'] }, // 2.33: 보유 지명권 탭
@@ -3731,6 +3802,7 @@
     renderGLeague();
     renderSchedule();
     renderStandings();
+    renderStats();
     renderTeamSelect();
     renderRosterView();
     renderMarket();
@@ -3978,6 +4050,16 @@
         renderSchedule();
         return;
       }
+      if ((b = el('[data-sv]'))) { prefs.statsView = b.dataset.sv; statLimit = 50; savePrefs(); renderStats(); return; }
+      if ((b = el('[data-spo]'))) { prefs.statsPO = b.dataset.spo === '1'; statLimit = 50; savePrefs(); renderStats(); return; }
+      if ((b = el('[data-spos]'))) { prefs.statsPos = b.dataset.spos; statLimit = 50; savePrefs(); renderStats(); return; }
+      if ((b = el('[data-ssort]'))) {
+        const v = prefs.statsView === 't' ? 't' : 'p', k = b.dataset.ssort, so = statSort[v];
+        if (so.k === k) so.dir = -so.dir;
+        else { so.k = k; const c = STAT_COLS[v].find((x) => x[0] === k); so.dir = c && c[4] ? 1 : -1; } // 낮을수록 좋은 기록(수비 레이팅·실점·턴오버)은 작은 값부터
+        renderStats(); return;
+      }
+      if ((b = el('[data-smore]'))) { statLimit += 50; renderStats(); return; }
       if ((b = el('[data-st]'))) { prefs.stMode = b.dataset.st; savePrefs(); renderStandings(); return; }
       if ((b = el('[data-rn-logo]'))) {
         const row = b.closest('[data-rn]'), box = row.querySelector('.rn-picks');
@@ -4094,6 +4176,7 @@
       const t = e.target;
       if (t.matches('[data-photo-input]') || t.id === 'rnFile') { onPhotoFile(t); return; }
       if (t.id === 'importFile') { importSave(t); return; }
+      if (t.matches('[data-squal]')) { prefs.statsQual = t.checked; statLimit = 50; savePrefs(); renderStats(); return; }
       if (t.id === 'gateImport') { gateImport(t); return; }
       if (t.matches('[data-asset]')) {
         const [side, kind, id] = t.dataset.asset.split(':');
