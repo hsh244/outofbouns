@@ -1266,6 +1266,13 @@ img.pf-avatar { border-radius: 50%; border: 3px solid var(--pf-panel); box-shado
 .pf-id h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
 .pf-num { font-family: var(--font-display); font-size: 20px; color: var(--pf-gold); margin-left: 4px; }
 /* 2.58 등번호 바꾸기 */
+.nb-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.nb-list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.nb-list select { flex: none; width: 88px; font-family: var(--font-display); font-size: 18px; padding: 5px 6px; }
+.nb-name { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.nb-name b { font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-name small { font-size: 12px; color: var(--muted); }
+.nb-flash { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: var(--accent-soft); font-size: 13.5px; }
 .pf-num-btn { border: 0; background: none; padding: 0 2px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; border-bottom: 1px dashed currentColor; }
 .pf-num-btn svg { width: 13px; height: 13px; opacity: .8; }
 .num-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 4px; font-size: 13px; }
@@ -1650,7 +1657,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.58ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.59ver</span>
     <button class="gear fsbtn" id="fsBtn" type="button" aria-pressed="false" aria-label="전체화면" title="전체화면" hidden>
       <svg class="fs-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg class="fs-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1679,6 +1686,7 @@ main { margin-top: 6px; }
       <button class="tab sub" role="tab" id="tab-market" aria-controls="view-market" type="button"><span class="lb">이적시장</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-finance" aria-controls="view-finance" type="button"><span class="lb">재정</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-picks" aria-controls="view-picks" type="button"><span class="lb">지명권</span><span class="badge" hidden></span></button>
+      <button class="tab sub" role="tab" id="tab-numbers" aria-controls="view-numbers" type="button"><span class="lb">등번호</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-gleague" aria-controls="view-gleague" type="button"><span class="lb">G리그</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-staff" aria-controls="view-staff" type="button"><span class="lb">코칭스태프</span><span class="badge" hidden></span></button>
       <button class="tab sub" role="tab" id="tab-league" aria-controls="view-league" type="button"><span class="lb">리그</span><span class="badge" hidden></span></button>
@@ -1737,6 +1745,8 @@ main { margin-top: 6px; }
     <section id="view-coach" role="tabpanel" aria-labelledby="tab-coach" hidden></section>
     <section id="view-staff" role="tabpanel" aria-labelledby="tab-staff" hidden></section>
     <section id="view-gleague" role="tabpanel" aria-labelledby="tab-gleague" hidden></section>
+
+    <section id="view-numbers" role="tabpanel" aria-labelledby="tab-numbers" hidden></section>
   </main>
 
   <footer class="foot">

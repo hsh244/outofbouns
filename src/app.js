@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.58ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.59ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -2010,6 +2010,32 @@
     renderAll(); saveGame();
     if ($('playerDialog').open) openPlayer(id, true);
   }
+  /* 2.59: 선수단 > 등번호 — 내 팀 전원(투웨이·E10 포함), 드롭다운으로 고르면 겹치는 번호는 맞바꿈 */
+  let numFlash = '';
+  const lastName = (n) => String(n).split(' ').filter((w) => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w)).pop() || n;
+  function renderNumbers() {
+    const el = $('view-numbers');
+    if (!el) return;
+    if (!season) { el.innerHTML = ''; return; }
+    const mine = league.players.filter((p) => p.teamId === season.myTeam)
+      .sort((a, b) => (a.number == null ? 999 : a.number) - (b.number == null ? 999 : b.number));
+    const byNum = new Map(mine.filter((p) => Number.isInteger(p.number)).map((p) => [p.number, p]));
+    const open = Market.numberWindow(season);
+    const rows = mine.map((p) => {
+      const opts = Array.from({ length: 100 }, (_, n) => {
+        const who = byNum.get(n);
+        const label = who && who !== p ? `${n} · ${lastName(who.name)}` : String(n);
+        return `<option value="${n}"${n === p.number ? ' selected' : ''}>${esc(label)}</option>`;
+      }).join('');
+      return `<li><select data-numsel="${p.id}" aria-label="${esc(p.name)} 등번호"${open ? '' : ' disabled'}>${p.number == null ? '<option value="" selected>-</option>' : ''}${opts}</select>
+        <button type="button" class="nb-name" data-player="${p.id}"><b>${esc(p.name)}</b><small>${p.pos} · ${L.POS_NAME[p.pos]} ${contractTag0(p)}</small></button></li>`;
+    }).join('');
+    el.innerHTML = `<div class="card"><h3>등번호 <small class="muted">${mine.length}명</small></h3>
+      <p class="note">${open ? '번호를 고르면 바로 바뀌어요. 다른 선수가 쓰는 번호(이름이 함께 보이는 번호)를 고르면 두 선수 번호를 서로 바꿔요.' : '등번호는 오프시즌에만 바꿀 수 있어요 (정규시즌이 끝난 뒤부터 다음 개막 전까지).'}</p>
+      ${numFlash ? `<p class="nb-flash">${esc(numFlash)}</p>` : ''}
+      <ul class="nb-list">${rows}</ul></div>`;
+  }
+
   function renderGLeague() {
     const el = $('view-gleague');
     if (!season) { el.innerHTML = '<div class="empty">구단을 고르고 시작하면 G리그 산하팀을 운영할 수 있어요.</div>'; return; }
@@ -3759,7 +3785,7 @@
   /* =========================================================
      화면 전환 · 전체 그리기
      ========================================================= */
-  const TABS = ['home', 'schedule', 'standings', 'stats', 'roster', 'market', 'finance', 'picks', 'staff', 'gleague', 'league', 'coach', 'settings'];
+  const TABS = ['home', 'schedule', 'standings', 'stats', 'roster', 'numbers', 'market', 'finance', 'picks', 'staff', 'gleague', 'league', 'coach', 'settings'];
   let tabBeforeSettings = 'home'; // 설정을 열기 전에 보던 화면
   // 2.05: 아래(왼쪽) 메뉴는 성격이 비슷한 화면끼리 묶은 5개. 묶음 안에서는 하위 탭 줄로 고른다
   // 2.47: 메뉴 아이콘을 사용자 제작 그림으로 (그림이 없으면 index.html의 선 아이콘 그대로)
@@ -3778,7 +3804,7 @@
   const NAV_GROUPS = [
     { id: 'home', tabs: ['home'] },
     { id: 'season', tabs: ['schedule', 'standings', 'stats', 'league'] }, // 2.54: 기록
-    { id: 'team', tabs: ['roster', 'gleague', 'staff', 'coach'] }, // 2.33: 코칭스태프는 선수단으로
+    { id: 'team', tabs: ['roster', 'numbers', 'gleague', 'staff', 'coach'] }, // 2.59: 등번호 // 2.33: 코칭스태프는 선수단으로
     { id: 'market', tabs: ['market'] },
     { id: 'club', tabs: ['finance', 'picks'] }, // 2.33: 보유 지명권 탭
   ];
@@ -3880,6 +3906,7 @@
     renderCoach();
     renderStaff();
     renderGLeague();
+    renderNumbers();
     renderSchedule();
     renderStandings();
     renderStats();
@@ -4272,6 +4299,17 @@
       const t = e.target;
       if (t.matches('[data-photo-input]') || t.id === 'rnFile') { onPhotoFile(t); return; }
       if (t.id === 'importFile') { importSave(t); return; }
+      if (t.matches('[data-numsel]')) { // 2.59 등번호 드롭다운
+        const p = playerById(t.dataset.numsel), n = Number(t.value);
+        if (!p || t.value === '') return;
+        const prev = p.number;
+        const other = league.players.find((x) => x !== p && x.teamId === p.teamId && x.number === n);
+        const r = Market.setNumber(league, season, p, n, true);
+        numFlash = !r.ok ? r.reason : other ? `서로 바꿨어요: ${p.name} #${n}, ${other.name} #${prev}` : `${p.name}: #${prev == null ? '-' : prev} → #${n}`;
+        renderAll();
+        if (r.ok) saveGame();
+        return;
+      }
       if (t.matches('[data-squal]')) { prefs.statsQual = t.checked; statLimit = 50; savePrefs(); renderStats(); return; }
       if (t.id === 'gateImport') { gateImport(t); return; }
       if (t.matches('[data-asset]')) {
