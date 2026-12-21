@@ -288,12 +288,7 @@
     const keep = [];
     for (const p of league.players) {
       if (p.teamId === 'DRAFT') { keep.push(p); continue; }
-      let prob = 0;
-      if (p.teamId === 'FA') prob = p.age >= 30 || p.ca < 46 ? 0.45 : 0.2; // 계약 못 한 선수는 해외 리그로 떠나거나 은퇴
-      else if (p.age >= 37) prob = 0.6 + (p.age - 37) * 0.2;
-      else if (p.age >= 34) prob = 0.15 + Math.max(0, 58 - p.ca) / 50;
-      else if (p.age >= 31 && p.ca < 45) prob = 0.2;
-      if (p.contract && p.contract.years > 1) prob *= 0.4;
+      const prob = retireChance(p);
       if (rng.next() < prob) {
         if (p.teamId !== 'FA') off.retired.push({ name: p.name, age: p.age, team: p.teamId, ca: p.ca, mine: p.teamId === me });
         continue;
@@ -636,6 +631,16 @@
     }
   }
 
+  // 2.57: 은퇴 확률 — 34세부터 나이와 실력을 함께 (잘하는 노장은 계속 뛴다). 계약 2년 이상 남으면 ×0.4
+  function retireChance(p) {
+    let prob = 0;
+    if (p.teamId === 'FA') prob = p.age >= 30 || p.ca < 46 ? 0.45 : 0.2; // 계약 못 한 선수는 해외 리그로 떠나거나 은퇴
+    else if (p.age >= 34) prob = Math.min(0.95, 0.03 * (p.age - 33) + Math.max(0, 60 - p.ca) / 25);
+    else if (p.age >= 31 && p.ca < 45) prob = 0.2;
+    if (p.teamId !== 'FA' && p.contract && p.contract.years > 1) prob *= 0.4;
+    return prob;
+  }
+
   function nextSeason(season, league) {
     snapshotLast(season, league, season.off && season.off.endTeams);
     staffBeforeSeason(season, league);
@@ -676,7 +681,7 @@
 
   const Offseason = {
     STEPS, STEP_NAME, FA_DAYS, SCOUT_TEXT, WIDTH,
-    estimate, resignAsk, start, toDraft, currentPick, prospects, myBoard, makePick, step, runDraft, finishDraft, rookieSalary,
+    estimate, resignAsk, start, toDraft, currentPick, prospects, myBoard, makePick, step, runDraft, finishDraft, rookieSalary, retireChance,
     myExpiring, decideOption, openFA, faAdvance, rosterIssues, nextSeason, snapshotLast, takeOver, seasonTag,
     ROLE_NAME, fireStaff, hireStaff, resignStaff, releaseStaff, staffRecord, recordSince,
   };

@@ -521,6 +521,46 @@
   }
 
   // 새 스키마가 빠진 선수(옛 경로·복사본)를 채운다. 있는 값은 그대로 둔다
+  /* 2.57: 숨겨진 성장 유형(크는 시기)·노화 유형(꺾이는 시기·속도) — 화면에 표시하지 않는다 */
+  const DEV_G = ['steady', 'early', 'step', 'late', 'burst', 'sustain'];
+  const DEV_A = ['early', 'normal', 'long', 'run'];
+  const G_W = [30, 20, 15, 15, 10, 10];
+  const A_W = { base: [20, 50, 25, 5], sustain: [5, 35, 45, 15] };
+  // 성장 배율: ≤20, 21–22, 23–24, 25–26, 27–29
+  const G_MUL = {
+    early: [1.5, 1.4, 0.8, 0.5, 0.4], steady: [0.9, 0.9, 1.0, 1.0, 1.0], late: [0.4, 0.5, 1.2, 1.7, 1.5],
+    step: [0.8, 0.8, 0.8, 0.8, 0.8], burst: [0.4, 0.4, 0.4, 0.4, 0.6], sustain: [0.8, 0.8, 0.9, 1.0, 1.2],
+  };
+  const A_SHIFT = { early: -2, normal: 0, long: 3, run: 6 }; // 꺾이는 나이를 늦춤
+  const A_RATE = { early: 1.2, normal: 1, long: 0.75, run: 0.55 }; // 떨어지는 속도
+  const JUMP = { step: 0.35, burst: 0.5 }; // 도약 해: 남은 폭(PA−CA)의 비율
+  function devHash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  const wpick = (rng, keys, w) => { let r = rng.next() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < keys.length; i++) { r -= w[i]; if (r < 0) return keys[i]; } return keys[keys.length - 1]; };
+  // 노화 유형 가중치: 그 나이까지 잘하는 선수일수록 오래 버티는 쪽 (설계 문서의 추정 규칙)
+  function agingWeights(age, ca, g) {
+    if (age >= 36 && ca >= 70) return [0, 0, 40, 60];
+    if (age >= 36 && ca >= 58) return [0, 25, 50, 25];
+    if (age >= 33 && ca >= 70) return [0, 25, 55, 20];
+    if (age >= 33 && ca >= 58) return [0, 45, 45, 10];
+    if (age >= 30 && ca >= 70) return [5, 45, 40, 10];
+    return g === 'sustain' ? A_W.sustain : A_W.base;
+  }
+  function assignDev(p) {
+    const rng = makeRng(devHash(`${p.id}|${p.name}|${Math.round((p.pa || 0) * 10)}`));
+    const g = wpick(rng, DEV_G, G_W);
+    const a = wpick(rng, DEV_A, agingWeights(p.age || 0, p.ca || 0, g));
+    const jumps = [];
+    const pickAges = (lo, hi, n) => {
+      const pool = []; for (let x = Math.max(lo, (p.age || 0) + 1); x <= hi; x++) pool.push(x);
+      while (jumps.length < n && pool.length) jumps.push(pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
+    };
+    if (g === 'step') pickAges(20, 27, rng.int(2, 3));
+    else if (g === 'burst') pickAges(21, 26, rng.int(1, 2));
+    jumps.sort((x, y) => x - y);
+    p.dev = { g, a, jumps };
+    return p.dev;
+  }
+
   function normalizePlayer(p) {
     const pos = OFFSET[p.pos] ? p.pos : 'SF';
     const base = p.ca != null ? p.ca : 55;
@@ -534,6 +574,7 @@
     if (p.clutch == null) p.clutch = 10;
     if (p.ca == null) p.ca = computeCA(p.attrs, pos) + (p.caAdj || 0);
     if (p.pa == null) p.pa = p.ca;
+    if (!p.dev || !G_MUL[p.dev.g] || !A_RATE[p.dev.a]) assignDev(p); // 2.57: 예전 세이브·새 선수 모두 여기서 한 번
     return p;
   }
 
@@ -998,14 +1039,20 @@
     const age = p.age + 1;
     const ps = p.persona;
     const room = Math.max(0, p.pa - p.ca);
-    let d;
-    if (age <= 21) d = rng.uni(1, 4) + room * 0.15;
-    else if (age <= 23) d = rng.uni(0.5, 3.5) + room * 0.13;
-    else if (age <= 26) d = rng.uni(-1, 2) + room * 0.12;
-    else if (age <= 29) d = rng.uni(-2, 1) + room * 0.08;
-    else if (age <= 31) d = rng.uni(-3.5, 0);
-    else if (age <= 33) d = rng.uni(-5, -1);
-    else d = rng.uni(-7, -2.5);
+    const dv = p.dev;
+    // 2.57: 27세부터는 노화 유형만큼 늦춘(당긴) 나이로 구간을 고른다
+    const shift = A_SHIFT[dv.a] || 0;
+    const eff = age >= 27 ? Math.max(27, age - shift) : age; // 늦춰도 성장 구간으로 돌아가지는 않음
+    const band = eff <= 21 ? [1, 4, 0.15] : eff <= 23 ? [0.5, 3.5, 0.13] : eff <= 26 ? [-1, 2, 0.12] : eff <= 29 ? [-2, 1, 0.08]
+      : eff <= 31 ? [-3.5, 0, 0] : eff <= 33 ? [-5, -1, 0] : [-7, -2.5, 0];
+    let u = rng.uni(band[0], band[1]);
+    if (dv.g === 'steady') u = (band[0] + band[1]) / 2 + (u - (band[0] + band[1]) / 2) * 0.5; // 꾸준형: 좁은 간격
+    let d = u + room * band[2];
+    if (d > 0 && age <= 29) d *= G_MUL[dv.g][age <= 20 ? 0 : age <= 22 ? 1 : age <= 24 ? 2 : age <= 26 ? 3 : 4];
+    if (dv.g === 'late' && age >= 25 && age <= 29) d += room * 0.18; // 후반형: 20대 중후반에 남은 폭을 채운다
+    if (dv.g === 'sustain' && age >= 27 && age <= 31) d += room * 0.06; // 지속형: 30대 초반까지 완만하게
+    if (JUMP[dv.g] && dv.jumps.includes(age)) d += room * JUMP[dv.g]; // 도약 해
+    if (d < 0) d *= A_RATE[dv.a];
     d += (ps.train - 10) * 0.15; // 훈련태도
     if (age >= 30) d += (ps.pro - 10) * 0.08; // 프로의식: 나이 든 뒤 덜 떨어진다
     if (age <= 24) d += (leadBonus || 0) * 0.05; // 팀 리더가 어린 선수를 이끈다
@@ -1016,12 +1063,13 @@
     const b = devBonus || 0;
     if (age <= 25) d += b * 0.35;
     else if (age >= 29) d += b * 0.25;
-    if (d > 0) d = Math.min(d, room + 0.5);
-    const spread = 1.2 * (1.3 - ps.pro / 40); // 프로의식이 높을수록 들쭉날쭉하지 않다
+    if (d > 0) d = Math.min(d, room + (age < 30 ? 0.5 : 0)); // 2.57: 30세부터는 PA를 넘지 않음 (롱런이 30대에 오르지 않게)
+    const spread = 1.2 * (1.3 - ps.pro / 40) * (dv.g === 'steady' ? 0.5 : 1); // 프로의식이 높을수록 들쭉날쭉하지 않다
     for (const a of ATTRS) {
       let x = d + rng.normal(0, spread);
       if (a.group === 'phy' || a.key === 'ddunk') {
-        if (age >= 29) x -= (age - 28) * 0.5;
+        const phy = age - shift / 2; // 신체는 노화 유형의 절반만 늦춘다
+        if (phy >= 29) x -= (phy - 28) * 0.5 * A_RATE[dv.a];
         if (age <= 22 && a.key === 'str') x += 1;
       } else if (age >= 30) {
         x += 0.3; // 기술은 신체보다 천천히 떨어진다
@@ -1030,7 +1078,7 @@
     }
     const before = p.ca;
     p.ca = caOf(p);
-    if (age >= 28) p.pa = Math.max(p.ca, p.pa - Math.max(0, -d) * 0.5 - 0.5);
+    if (age >= 28 && d <= 0) p.pa = Math.max(p.ca, p.pa - Math.max(0, -d) * 0.5 - 0.5); // 2.57: 아직 크는 해(후반형 등)는 PA를 깎지 않음
     if (p.ca > p.pa) p.pa = p.ca;
     p.age = age;
     p.yearsPro += 1;
@@ -1078,7 +1126,7 @@
   const League = {
     CAP, PAYROLL_ZONES, payrollZone, CONFERENCES, DIVISIONS, TEAMS, ALL_CONFS, teamsFor, MARKET_LABEL,
     POSITIONS, POS_NAME, ATTRS, GROUPS, PERSONA, TEND_KEYS, TRAITS, traitsOf, normalizePlayer, ARCHETYPES, WEIGHT, HEIGHT,
-    toDisplay, ovrOf, ovrScale, OVR_SCALE, toStars, seasonLabel, marketValue,
+    DEV_G, DEV_A, assignDev, toDisplay, ovrOf, ovrScale, OVR_SCALE, toStars, seasonLabel, marketValue,
     generateLeague, makeRng, refreshLeague, makeFreeAgents, teamRating,
     computeCA, caOf, developPlayer, makeDraftClass, makeGProspects, makePlayer, makeTend,
     generateRealLeague, unpackReal, hasRealData, prevSeasonStats,
