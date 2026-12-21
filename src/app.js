@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.59ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.60ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -3476,6 +3476,7 @@
   const openOffers = () => (season && season.offers ? season.offers.filter((o) => o.status === 'open') : []);
 
   function assetStatic(sel) {
+    if (!sel.players.length && !sel.picks.length) return '<div class="asset static"><span class="nm"><b>없음</b><small>아무것도 주지 않아요</small></span><span></span><span class="sal">-</span></div>'; // 2.60 연봉 정리
     return sel.players.map((id) => playerById(id)).filter(Boolean).map((p) => `<div class="asset static" data-player="${p.id}">
         <span class="nm"><b>${esc(p.name)}</b><small>${p.pos} · ${p.age}세 · ${p.archetype}</small></span>
         <span class="ab">${caStars(p)}${paStars(p)}</span>
@@ -3498,7 +3499,9 @@
     ].join('');
     return `<div class="card offer">
       <h3><span style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);font-weight:700">${patch(t, true)}${esc(t.city)} ${esc(t.name)}의 제안</span><span>${until}</span></h3>
-      <p class="owner-say" style="margin:0 0 10px"><q>${esc(target ? target.name : '그 선수')}에게 관심이 있어요. 이 조건이면 어때요?</q> <span class="note">· ${Market.MODE_LABEL[Market.modeOf(t)]}</span></p>
+      <p class="owner-say" style="margin:0 0 10px"><q>${o.kind === 'dump'
+        ? `연봉을 좀 정리해야 해요. ${esc(target ? target.name : '이 선수')}의 계약을 받아 주면 ${o.give.players.length + o.give.picks.length > 1 ? '함께 얹어 드릴게요' : '그대로 넘길게요'}. 우리는 아무것도 받지 않아도 돼요.`
+        : `${esc(target ? target.name : '그 선수')}에게 관심이 있어요. 이 조건이면 어때요?`}</q> <span class="note">· ${o.kind === 'dump' ? `연봉 정리 · ${L.payrollZone(t.payroll).label}` : Market.MODE_LABEL[Market.modeOf(t)]}</span></p>
       <div class="tcols"><div class="alist"><h3>받을 것</h3>${assetStatic(o.give)}</div><div class="alist"><h3>줄 것</h3>${assetStatic(o.get)}</div></div>
       <ul class="checks" style="margin-top:10px">${checks}</ul>
       <div class="actions" style="margin-top:10px"><button class="btn primary" type="button" data-offer-yes="${o.id}">수락</button>
@@ -3521,7 +3524,7 @@
     const hist = past.map((o) => {
       const t = teamById(o.from);
       const tg = playerById(o.target);
-      return `<li><span class="dt">${label[o.status]}</span><span>${esc(t.name)} · ${esc(tg ? tg.name : '선수')}에 대한 제안</span></li>`;
+      return `<li><span class="dt">${label[o.status]}</span><span>${esc(t.name)} · ${esc(tg ? tg.name : '선수')}${o.kind === 'dump' ? ' 연봉 정리 제안' : '에 대한 제안'}</span></li>`;
     }).join('');
     return `${offerFlash ? `<div class="warnbox" style="margin-bottom:12px">${esc(offerFlash)}</div>` : ''}
       ${open.length ? open.map(offerCardHTML).join('') : '<div class="empty">지금 받은 제안이 없어요. 시즌 중이나 오프시즌 FA 기간에 다른 구단 단장들이 제안을 보내요.</div>'}

@@ -464,15 +464,29 @@
   }
 
   // 받을 수 있는 최대 연봉 (2023 단체협약을 단순화)
+  const TPE_MAX = 13.2;
   function salaryCheck(team, outSal, inSal) {
     const after = r1(team.payroll - outSal + inSal);
     if (inSal <= outSal + 0.001 || after <= CAP.cap) return { ok: true, after, max: null };
+    // 2.60: 트레이드 예외(TPE)를 단순화 — 아무것도 보내지 않고 받기만 할 때, 논택스 MLE 크기까지·1차 에이프런 아래면 흡수 가능
+    if (outSal < 0.001 && inSal <= TPE_MAX + 0.001 && after <= CAP.apron1) return { ok: true, after, max: null, tpe: true };
     let max;
     if (after > CAP.apron1) max = outSal;
     else if (outSal <= 7.5) max = outSal * 2 + 0.25;
     else if (outSal <= 29) max = outSal + 7.5;
     else max = outSal * 1.25 + 0.25;
     return { ok: inSal <= max + 0.001, after, max: r1(max) };
+  }
+
+  /* 2.60: 돈 계산 — 사치세 $1M ≈ 가치 0.45, 에이프런 한 칸 위/아래 ±5.
+     세금 내는 팀은 연봉을 덜면 이득, 사치세 아래 팀은 세금 구간으로 넘어가면 손해 */
+  const TAX_W = 0.45, APRON_W = 5;
+  function moneyValue(team, outSal, inSal) {
+    const before = team.payroll, after = r1(before - outSal + inSal);
+    if (Math.abs(after - before) < 0.01) return 0;
+    const tax = (x) => (Finance && Finance.luxuryTax ? Finance.luxuryTax(x).tax : 0);
+    const step = (x) => (x > CAP.apron2 ? 2 : x > CAP.apron1 ? 1 : 0);
+    return (tax(before) - tax(after)) * TAX_W + (step(before) - step(after)) * APRON_W;
   }
 
   function evaluate(league, season, mineId, otherId, give, get) {
@@ -484,8 +498,8 @@
     const issues = [];
     const open = tradeOpen(season);
     if (!open.open) issues.push(open.reason);
-    if (!gp.length && !gk.length) issues.push('보낼 선수나 지명권을 고르세요.');
-    if (!tp.length && !tk.length) issues.push('받을 선수나 지명권을 고르세요.');
+    // 2.60: 연봉 정리(한쪽만 주는 거래)도 가능 — 둘 다 비었을 때만 막는다
+    if (!gp.length && !gk.length && !tp.length && !tk.length) issues.push('주고받을 선수나 지명권을 고르세요.');
     gp.filter(tradeLocked).forEach((p) => issues.push(`${p.name}: 트레이드 거부권이 있어 보낼 수 없어요 (본인이 트레이드를 요구했을 때만 가능).`));
 
     const outMe = r1(sum(gp, (p) => p.contract.salary));
@@ -512,7 +526,8 @@
       ? ot.players.filter((p) => !tp.includes(p)).sort((a, b) => playerValue(a, mode) - playerValue(b, mode)).slice(0, rosterOt - ROSTER_MAX)
       : [];
     const waiveCost = sum(aiWaive, (p) => Math.max(0, playerValue(p, mode)) + p.contract.salary * 0.3);
-    const valueIn = sum(gp, (p) => playerValue(p, mode)) + sum(gk, (k) => pickValue(k, mode, league, season)) - waiveCost;
+    const moneyV = moneyValue(ot, inMe, outMe); // 2.60 사치세·에이프런 (방출 선수 연봉은 잔여 연봉으로 그대로 남음)
+    const valueIn = sum(gp, (p) => playerValue(p, mode)) + sum(gk, (k) => pickValue(k, mode, league, season)) - waiveCost + moneyV;
     const valueOut = sum(tp, (p) => playerValue(p, mode)) + sum(tk, (k) => pickValue(k, mode, league, season));
     const best = ot.players.slice().sort((a, b) => b.ca - a.ca)[0];
     const takesBest = tp.includes(best);
@@ -535,7 +550,7 @@
       verdict = 'no';
       text = takesBest ? '그 선수는 쉽게 내줄 수 없어요.' : '이 제안은 받을 수 없어요.';
     }
-    return { legal: issues.length === 0, issues, verdict, text, pct, mode, outMe, inMe, sMe, sOt, limMe, limOt, rosterMe, rosterOt, valueIn: got, need, takesBest, aiWaive };
+    return { legal: issues.length === 0, issues, verdict, text, pct, mode, outMe, inMe, sMe, sOt, limMe, limOt, rosterMe, rosterOt, valueIn: got, need, takesBest, aiWaive, money: moneyV };
   }
 
   // "무엇을 원하나요?" — 상대 기준으로 내 쪽 자산을 채우고, 연봉이 안 맞으면 상대 선수를 연봉 맞추기용으로 받아 온다
@@ -702,13 +717,13 @@
   }
 
   // userTeam: 사용자의 팀 (AI끼리 거래할 때 사용자 로스터를 건드리지 않게)
-  function executeTrade(league, season, mineId, otherId, give, get, userTeam) {
+  function executeTrade(league, season, mineId, otherId, give, get, userTeam, tag) {
     const me = teamOf(league, mineId), ot = teamOf(league, otherId);
     const gp = give.players.map((id) => playerOf(league, id));
     const tp = get.players.map((id) => playerOf(league, id));
     const describe = (players, picks) => players.map((p) => p.name)
-      .concat(picks.map((id) => { const k = pickOf(league, id); return pickShort(league, k); })).join(', ');
-    const text = `트레이드: ${me.name} ↔ ${ot.name} · ${me.name} 영입 ${describe(tp, get.picks)} / 보냄 ${describe(gp, give.picks)}`;
+      .concat(picks.map((id) => { const k = pickOf(league, id); return pickShort(league, k); })).join(', ') || '없음';
+    const text = `트레이드${tag ? ` (${tag})` : ''}: ${me.name} ↔ ${ot.name} · ${me.name} 영입 ${describe(tp, get.picks)} / 보냄 ${describe(gp, give.picks)}`;
     const ev = evaluate(league, season, mineId, otherId, give, get);
     gp.forEach((p) => { p.teamId = otherId; markAcquired(p, season); });
     tp.forEach((p) => { p.teamId = mineId; markAcquired(p, season); });
@@ -798,6 +813,98 @@
       }
     }
     return best;
+  }
+
+  /* ---------- 2.60: 연봉 정리(샐러리 덤프) ----------
+     사치세·1차·2차 에이프런 팀이 가치에 비해 비싼 선수를 캡 아래·캡 초과 팀에 넘긴다.
+     받는 팀이 수락할 때까지 지명권(2라운드 → 먼 1라운드)이나 유망주를 얹고, 보내는 팀은 아끼는 세금보다 많이 얹지 않는다. */
+  const DUMP_W = { tax: 1, apron1: 1.6, apron2: 2.2 };
+  const zoneOf = (team) => League.payrollZone(team.payroll).key;
+  function dumpers(league, userTeam) {
+    return league.teams.filter((t) => t.id !== userTeam && DUMP_W[zoneOf(t)]);
+  }
+  // 정리 대상: 핵심 3명·최근 영입·거부권 제외, 연봉 $5M 이상, 연봉 대비 가치가 낮은 순
+  function dumpCandidates(league, season, team) {
+    const mode = modeOf(team), core = coreIds(team, 3);
+    return team.players.filter((p) => !core.includes(p.id) && !recent(p, season) && !tradeLocked(p) && p.contract.salary >= 5)
+      .sort((a, b) => playerValue(a, mode) / a.contract.salary - playerValue(b, mode) / b.contract.salary).slice(0, 3);
+  }
+  // 얹어 줄 것: 보내는 팀이 덜 아끼는 순 (2라운드 → 먼 미래 1라운드 → 유망주)
+  function sweeteners(league, season, team, exclude) {
+    const mode = modeOf(team), core = coreIds(team, 3);
+    const picks = tradablePicks(league, team.id).map((k) => ({ kind: 'k', id: k.id, v: pickValue(k, mode, league, season) }));
+    const young = team.players.filter((p) => !exclude.includes(p.id) && !core.includes(p.id) && p.age <= 23 && !recent(p, season) && !tradeLocked(p) && p.contract.salary <= 6)
+      .map((p) => ({ kind: 'p', id: p.id, v: playerValue(p, mode) + 2 }));
+    return picks.concat(young).sort((a, b) => a.v - b.v).slice(0, 6);
+  }
+  // 보내는 팀(from)이 받는 팀(to)에 cand를 넘기는 거래를 꾸민다. accept(give) = 받는 쪽이 수락하는지
+  function buildDump(league, season, from, cand, accept) {
+    const fMode = modeOf(from);
+    const sw = sweeteners(league, season, from, [cand.id]);
+    const give = { players: [cand.id], picks: [] };
+    for (let i = 0; i <= Math.min(3, sw.length); i++) {
+      if (i > 0) { const x = sw[i - 1]; (x.kind === 'k' ? give.picks : give.players).push(x.id); }
+      const outSal = sum(give.players.map((id) => playerOf(league, id)), (p) => p.contract.salary);
+      const cost = sum(give.players.map((id) => playerOf(league, id)), (p) => playerValue(p, fMode)) + sum(give.picks.map((id) => pickOf(league, id)), (k) => pickValue(k, fMode, league, season));
+      if (cost > moneyValue(from, outSal, 0)) return null; // 아끼는 세금보다 비싸면 그만
+      if (accept(give)) return { players: give.players.slice(), picks: give.picks.slice() };
+    }
+    return null;
+  }
+  function aiDumpAttempt(league, season, userTeam, rng) {
+    const pool = dumpers(league, userTeam);
+    // 에이프런이 높을수록 먼저 나선다 (가중치 무작위 순서로 세 팀까지)
+    const order = pool.map((t) => ({ t, k: Math.pow(rng.next(), 1 / DUMP_W[zoneOf(t)]) })).sort((a, b) => b.k - a.k).slice(0, 3).map((x) => x.t);
+    for (const from of order) {
+    for (const cand of dumpCandidates(league, season, from)) {
+      // 받는 팀: 사용자·세금 팀 제외, 받고 나서도 사치세 아래
+      const tos = league.teams.filter((t) => t.id !== userTeam && t.id !== from.id && !DUMP_W[zoneOf(t)] && t.payroll + cand.contract.salary <= CAP.tax)
+        .map((t) => ({ t, r: rng.next() })).sort((a, b) => a.r - b.r).map((x) => x.t).slice(0, 8);
+      for (const to of tos) {
+        const give = buildDump(league, season, from, cand, (g) => {
+          const ev = evaluate(league, season, from.id, to.id, g, { players: [], picks: [] });
+          return ev.legal && ev.verdict === 'accept' && teamOf(league, to.id).payroll + ev.outMe <= CAP.tax + 0.001; // 15명을 넘으면 받는 팀이 가장 덜 아끼는 선수를 방출 (evaluate가 비용으로 셈)
+        });
+        if (!give) continue;
+        executeTrade(league, season, from.id, to.id, give, { players: [], picks: [] }, userTeam, '연봉 정리');
+        return { from: from.id, to: to.id, give };
+      }
+    }
+    }
+    return null;
+  }
+  // 사용자 팀에 보내는 연봉 정리 제안 — 받고 나서도 사치세 아래일 때만. 사용자에게도 이득(가치 +2 이상)이어야 보낸다
+  function makeDumpOffer(league, season, userTeam, rng) {
+    if (!tradeOpen(season).open) return null;
+    season.offers = season.offers || [];
+    const open = season.offers.filter((o) => o.status === 'open');
+    if (open.length >= 2) return null;
+    const me = teamOf(league, userTeam), myMode = modeOf(me);
+    const pool = dumpers(league, userTeam).filter((t) => !open.some((o) => o.from === t.id));
+    if (!pool.length) return null;
+    const from = rng.pick(pool);
+    for (const cand of dumpCandidates(league, season, from)) {
+      if (me.payroll + cand.contract.salary > CAP.tax) continue;
+      const give = buildDump(league, season, from, cand, (g) => {
+        const ev = evaluate(league, season, userTeam, from.id, { players: [], picks: [] }, g); // 보내는 팀(AI)의 판단
+        if (!ev.legal || ev.verdict !== 'accept' || ev.rosterMe > ROSTER_MAX) return false;
+        const forMe = sum(g.players.map((id) => playerOf(league, id)), (p) => playerValue(p, myMode)) + sum(g.picks.map((id) => pickOf(league, id)), (k) => pickValue(k, myMode, league, season)) + moneyValue(me, 0, ev.inMe);
+        return forMe >= 2;
+      });
+      if (!give) continue;
+      const offer = {
+        id: `O${season.year}-${season.off ? 'off' + season.off.faDay : season.day}-${from.id}-d`,
+        from: from.id, target: cand.id, kind: 'dump',
+        give, get: { players: [], picks: [] },
+        day: season.day, expires: season.off ? null : season.day + 3, expFa: season.off ? season.off.faDay + 2 : null,
+        status: 'open',
+      };
+      season.offers.unshift(offer);
+      if (season.offers.length > 12) season.offers.length = 12;
+      season.news.unshift({ day: Math.max(0, season.day - 1), text: `연봉 정리 제안 도착: ${from.city} ${from.name}, ${cand.name}을(를) 넘기고 싶어해요`, kind: 'offer' });
+      return offer;
+    }
+    return null;
   }
 
   // 우승을 노리는 팀이 리빌딩·중위권 팀의 선수를 사 온다
@@ -1007,10 +1114,18 @@
         if (t) out.trades.push(t);
       }
     }
+    // 2.60: 세금 팀의 연봉 정리 (오프시즌·마감 직전에 더 자주)
+    const pDump = season.off ? 0.45 : o.daysLeft <= 10 ? 0.4 : 0.12;
+    if (rng.next() < pDump) {
+      const d = aiDumpAttempt(league, season, userTeam, rng);
+      if (d) out.trades.push(d);
+    }
     const blockBoost = tradeStatusOf(league, userTeam).block.length ? 1.6 : 1; // 2.27: 블록에 선수를 올리면 제안이 더 자주 온다
     const pOffer = Math.min(0.7, (season.off ? 0.4 : o.daysLeft <= 7 ? 0.25 : 0.12) * blockBoost);
     if (rng.next() < pOffer) {
-      const of = makeOffer(league, season, userTeam, rng);
+      // 2.60: 사용자 팀에 여유가 있으면 가끔 연봉 정리 제안
+      const me = teamOf(league, userTeam);
+      const of = (me && me.payroll < CAP.tax - 5 && rng.next() < 0.3 && makeDumpOffer(league, season, userTeam, rng)) || makeOffer(league, season, userTeam, rng);
       if (of) out.offers.push(of);
     }
     return out;
@@ -1346,7 +1461,7 @@
     modeOf, playerValue, pickValue, pickLabel, projectedSlot,
     tradeOpen, salaryCheck, evaluate, suggest, executeTrade, evaluate3, executeTrade3,
     freeAgents, faAsk, faFloor, exceptionsLeft, signingPath, maxOffer, expectedMinutes, faRespond, signFA,
-    faDecision, markAcquired, canWaive, waive, aiDaily, freeNumber, numberWindow, setNumber, teamAppeal, playerOf, teamOf,
+    faDecision, markAcquired, canWaive, waive, aiDaily, moneyValue, aiDumpAttempt, makeDumpOffer, freeNumber, numberWindow, setNumber, teamAppeal, playerOf, teamOf,
     ensurePicks, PICK_YEARS, buildRealPicks, applyRealMoves, REAL_MOVES, resolveOwners, tradablePicks, pickSlot, pickShort, tradeStatusOf, setTradeStatus, shopOffers, SHOP_KINDS,
     aiTradeDay, aiTradeAttempt, makeOffer, findDeal, acceptOffer, declineOffer, expireOffers, offerStillValid, gainFor, recent,
   };
