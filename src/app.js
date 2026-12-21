@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.57ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.58ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -45,6 +45,7 @@
   // 2.02: 선수 프로필 탭 (다른 선수를 열어도 보던 탭을 유지)
   const PF_TABS = [['sum', '개요'], ['attr', '능력치·성향'], ['pos', '포지션'], ['rec', '기록']]; // 2.03: 성향을 능력치 탭에 합침
   let pfTab = 'sum';
+  let numEdit = null; // 2.58: 등번호 바꾸기 {id, val, clash, msg}
   let realMoveNotes = []; // 2.31: 불러올 때 반영한 실제 트레이드 안내 (단장실 맨 위, 닫으면 사라짐)
   let lastMine = null;      // 방금 치른 내 경기 { id, res } — 문자중계 포함, 저장하지 않음
   let busy = false;
@@ -2259,6 +2260,7 @@
 
   // 2.44: 새로 열 때는 늘 '개요' 탭. 같은 창을 다시 그릴 때(keepTab)만 보던 탭 유지
   function openPlayer(id, keepTab) {
+    if (!keepTab) numEdit = null;
     if (!keepTab) pfTab = 'sum';
     const p = playerById(id);
     if (!p) return;
@@ -2306,7 +2308,17 @@
       return x ? (x.role === '선발' ? `주전 · 예상 ${Math.round(x.min)}분` : x.role === '벤치' ? `벤치 · 예상 ${Math.round(x.min)}분` : '로테이션 밖') : '';
     })() : '';
     const mv = L.marketValue(p.ca);
-    const badge = isFA || isDraft ? p.pos : `#${p.number}`;
+    const badge = isFA || isDraft ? p.pos : `#${p.number == null ? '-' : p.number}`;
+    // 2.58: 내 팀 선수는 등번호를 누르면 바꾸기 (오프시즌에만)
+    const mine = !isFA && !isDraft && p.teamId === season.myTeam;
+    const ne = mine && numEdit && numEdit.id === p.id ? numEdit : null;
+    const numBadge = mine ? `<button type="button" class="pf-num pf-num-btn" data-num-edit="${p.id}" title="등번호 바꾸기" aria-label="등번호 ${p.number} 바꾸기">${badge}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>` : `<span class="pf-num">${badge}</span>`;
+    const numBox = !ne ? '' : !Market.numberWindow(season)
+      ? `<div class="num-edit"><p class="note">등번호는 오프시즌에만 바꿀 수 있어요 (정규시즌이 끝난 뒤부터 다음 개막 전까지).</p><button type="button" class="btn sm" data-num-cancel>닫기</button></div>`
+      : `<div class="num-edit"><label>새 등번호 <input id="numInput" type="number" inputmode="numeric" min="0" max="99" step="1" value="${esc(String(ne.val != null ? ne.val : p.number))}"></label>
+          <button type="button" class="btn primary sm" data-num-apply>바꾸기</button><button type="button" class="btn sm" data-num-cancel>취소</button>
+          ${ne.clash ? `<p class="note">${ne.val}번은 <b>${esc(ne.clash.name)}</b> 선수가 쓰고 있어요. 서로 바꿀까요? <button type="button" class="btn primary sm" data-num-swap>서로 바꾸기</button></p>` : ''}
+          ${ne.msg ? `<p class="note warn-txt">${esc(ne.msg)}</p>` : ''}</div>`;
 
     const contractBox = isDraft
       ? '<div class="pf-kv"><span>계약</span><b>지명되면 신인 계약</b></div>'
@@ -2327,7 +2339,7 @@
       <header class="pf-head" data-pane="sum">
         ${avatarHTML(p, t, isFA || isDraft)}
         <div class="pf-id">
-          <h2 id="pdName">${esc(p.name)} <span class="pf-num">${badge}</span></h2>
+          <h2 id="pdName">${esc(p.name)} ${numBadge}</h2>${numBox}
           <p class="pf-pos">${L.POS_NAME[p.pos]} · ${p.archetype}</p>
           <p class="pf-meta"><span class="pf-flag">${esc(p.nation)}</span>${p.age}세 (${born}년생)</p>
         </div>
@@ -3985,6 +3997,21 @@
           renderAll();
           saveGame();
         }
+        return;
+      }
+      // 2.58: 등번호 바꾸기
+      if ((b = el('[data-num-edit]'))) { numEdit = numEdit && numEdit.id === b.dataset.numEdit ? null : { id: b.dataset.numEdit }; openPlayer(b.dataset.numEdit, true); return; }
+      if ((b = el('[data-num-cancel]'))) { const id = numEdit && numEdit.id; numEdit = null; if (id) openPlayer(id, true); return; }
+      if ((b = el('[data-num-apply]')) || (b = el('[data-num-swap]'))) {
+        const p = numEdit && playerById(numEdit.id);
+        if (!p) return;
+        const swap = b.hasAttribute('data-num-swap');
+        const raw = swap ? String(numEdit.val) : ($('numInput') || {}).value;
+        const n = raw === '' || raw == null ? NaN : Number(raw);
+        const r = Market.setNumber(league, season, p, n, swap);
+        if (r.ok) { numEdit = null; openPlayer(p.id, true); renderAll(); saveGame(); return; }
+        numEdit = { id: p.id, val: raw, clash: r.clash || null, msg: r.reason || '' };
+        openPlayer(p.id, true);
         return;
       }
       if ((b = el('[data-tr]'))) { tradeAction(b.dataset.tr); return; }

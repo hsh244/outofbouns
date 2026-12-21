@@ -1265,6 +1265,13 @@ img.pf-avatar { border-radius: 50%; border: 3px solid var(--pf-panel); box-shado
 .pf-id { min-width: 0; }
 .pf-id h2 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.15; text-wrap: balance; }
 .pf-num { font-family: var(--font-display); font-size: 20px; color: var(--pf-gold); margin-left: 4px; }
+/* 2.58 등번호 바꾸기 */
+.pf-num-btn { border: 0; background: none; padding: 0 2px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; border-bottom: 1px dashed currentColor; }
+.pf-num-btn svg { width: 13px; height: 13px; opacity: .8; }
+.num-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 4px; font-size: 13px; }
+.num-edit label { display: inline-flex; align-items: center; gap: 6px; }
+.num-edit input { width: 64px; padding: 5px 8px; font: inherit; }
+.num-edit .note { flex-basis: 100%; margin: 0; }
 .pf-pos { margin: 4px 0 0; font-size: 13.5px; font-weight: 600; color: var(--pf-ink); }
 .pf-meta { margin: 4px 0 0; font-size: 13px; color: var(--pf-muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .pf-flag { display: inline-block; padding: 1px 8px; border-radius: 4px; background: var(--pf-raise); border: 1px solid var(--pf-line); color: var(--pf-ink); font-size: 12px; font-weight: 600; }
@@ -1643,7 +1650,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.57ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.58ver</span>
     <button class="gear fsbtn" id="fsBtn" type="button" aria-pressed="false" aria-label="전체화면" title="전체화면" hidden>
       <svg class="fs-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg class="fs-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>

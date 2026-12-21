@@ -48,7 +48,12 @@
     League.refreshLeague(league);
     // 2.52: 새 리그는 실제 트레이드 반영으로 15명을 넘는 팀이 있을 수 있다 → 시즌 전 정리처럼 FA로 (잔여 연봉 없음)
     if (fresh) for (const t of league.teams) trimRoster(league, null, t.id);
-    for (const p of league.players) if (!p.dev) League.assignDev(p); // 2.57: 숨겨진 성장·노화 유형 (새 게임·예전 세이브 모두)
+    for (const p of league.players) if (!p.dev) League.assignDev(p);
+    // 2.58: 팀 선수인데 등번호가 빈 경우(예전 투웨이·E10 계약) 채운다
+    for (const t of league.teams) {
+      const all = league.players.filter((x) => x.teamId === t.id); // 투웨이 포함
+      for (const p of all) if (!Number.isInteger(p.number)) p.number = freeNumber({ players: all.filter((x) => x !== p && Number.isInteger(x.number)) });
+    } // 2.57: 숨겨진 성장·노화 유형 (새 게임·예전 세이브 모두)
     return League.refreshLeague(league);
   }
 
@@ -287,6 +292,23 @@
   const playerOf = (league, id) => league.players.find((p) => p.id === id);
   const pickOf = (league, id) => league.picks.find((k) => k.id === id);
 
+  /* 2.58: 등번호 — 정규시즌이 끝난 뒤부터 다음 개막 전까지 내가 바꿀 수 있다 */
+  function numberWindow(season) {
+    if (!season) return false;
+    if (season.off) return true;
+    if (season.pre && !season.pre.done) return true; // 프리시즌(서머리그·캠프)
+    return season.phase !== 'regular';
+  }
+  function setNumber(league, season, p, n, swap) {
+    if (!numberWindow(season)) return { ok: false, reason: '등번호는 오프시즌에만 바꿀 수 있어요.' };
+    if (!Number.isInteger(n) || n < 0 || n > 99) return { ok: false, reason: '0부터 99까지 정수로 적어 주세요.' };
+    if (!teamOf(league, p.teamId)) return { ok: false, reason: '팀 소속 선수만 바꿀 수 있어요.' };
+    const other = league.players.find((x) => x !== p && x.teamId === p.teamId && x.number === n); // 투웨이 포함
+    if (other && !swap) return { ok: false, clash: other };
+    if (other) other.number = p.number;
+    p.number = n;
+    return { ok: true };
+  }
   function freeNumber(team, wanted) {
     const used = new Set(team.players.map((p) => p.number));
     if (wanted != null && !used.has(wanted)) return wanted;
@@ -1260,7 +1282,7 @@
     if (offer.promise && offer.promise !== 'none' && PROMISE[offer.promise]) p.contract.promise = { role: offer.promise, min: PROMISE[offer.promise].min };
     p.fa = null;
     p.bird = null;
-    p.number = freeNumber(team, p.number);
+    p.number = freeNumber({ players: league.players.filter((x) => x !== p && x.teamId === teamId) }, p.number); // 투웨이 번호와도 안 겹치게
     if (path.mle) league.teamState[teamId].mleUsed = r1((league.teamState[teamId].mleUsed || 0) + first);
     League.refreshLeague(league);
     const extra = [p.contract.option, p.contract.ntc ? '트레이드 거부권' : '', p.contract.promise ? `${PROMISE[p.contract.promise.role].label} 약속` : ''].filter(Boolean);
@@ -1324,7 +1346,7 @@
     modeOf, playerValue, pickValue, pickLabel, projectedSlot,
     tradeOpen, salaryCheck, evaluate, suggest, executeTrade, evaluate3, executeTrade3,
     freeAgents, faAsk, faFloor, exceptionsLeft, signingPath, maxOffer, expectedMinutes, faRespond, signFA,
-    faDecision, markAcquired, canWaive, waive, aiDaily, freeNumber, teamAppeal, playerOf, teamOf,
+    faDecision, markAcquired, canWaive, waive, aiDaily, freeNumber, numberWindow, setNumber, teamAppeal, playerOf, teamOf,
     ensurePicks, PICK_YEARS, buildRealPicks, applyRealMoves, REAL_MOVES, resolveOwners, tradablePicks, pickSlot, pickShort, tradeStatusOf, setTradeStatus, shopOffers, SHOP_KINDS,
     aiTradeDay, aiTradeAttempt, makeOffer, findDeal, acceptOffer, declineOffer, expireOffers, offerStillValid, gainFor, recent,
   };

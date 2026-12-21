@@ -60,6 +60,7 @@
     const left = season && season.phase === 'regular' && !(season.pre && !season.pre.done) && !season.off ? Math.max(0, days - season.day) / days : 1;
     p.teamId = teamId;
     p.contract = { salary: r1(Math.max(0.1, full * left)), full, years: Math.max(1, Math.min(2, years || 2)), type: '투웨이', kind: 'tw', option: null };
+    p.number = Market.freeNumber({ players: league.players.filter((x) => x !== p && x.teamId === teamId) }, p.number); // 2.58: 투웨이도 등번호
     p.gl = true; // 투웨이는 기본이 G리그, 필요할 때 콜업
     p.twUsed = 0; p.twYear = season ? season.year : 0;
     delete p.glTeam; delete p.e10bonus;
@@ -132,6 +133,7 @@
     const team = teamOf(league, teamId);
     p.teamId = teamId;
     p.contract = { salary: CAP.minSalary(p.yearsPro), years: 1, type: 'Exhibit 10', kind: 'e10', option: null, bonus: E10.bonus() };
+    p.number = Market.freeNumber({ players: league.players.filter((x) => x !== p && x.teamId === teamId) }, p.number); // 2.58
     p.gl = false;
     delete p.glTeam; delete p.e10bonus;
     p.fa = null; p.bird = null;
