@@ -635,7 +635,7 @@
   function retireChance(p) {
     let prob = 0;
     if (p.teamId === 'FA') prob = p.age >= 30 || p.ca < 46 ? 0.45 : 0.2; // 계약 못 한 선수는 해외 리그로 떠나거나 은퇴
-    else if (p.age >= 34) prob = Math.min(0.95, 0.03 * (p.age - 33) + Math.max(0, 60 - p.ca) / 25);
+    else if (p.age >= 34) prob = Math.min(0.95, 0.03 * (p.age - 33) + 0.12 * Math.max(0, p.age - 41) + Math.max(0, 60 - p.ca) / 25); // 42세부터는 잘해도 빠르게
     else if (p.age >= 31 && p.ca < 45) prob = 0.2;
     if (p.teamId !== 'FA' && p.contract && p.contract.years > 1) prob *= 0.4;
     return prob;

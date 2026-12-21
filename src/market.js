@@ -48,6 +48,7 @@
     League.refreshLeague(league);
     // 2.52: 새 리그는 실제 트레이드 반영으로 15명을 넘는 팀이 있을 수 있다 → 시즌 전 정리처럼 FA로 (잔여 연봉 없음)
     if (fresh) for (const t of league.teams) trimRoster(league, null, t.id);
+    for (const p of league.players) if (!p.dev) League.assignDev(p); // 2.57: 숨겨진 성장·노화 유형 (새 게임·예전 세이브 모두)
     return League.refreshLeague(league);
   }
 

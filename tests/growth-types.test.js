@@ -86,3 +86,17 @@ test('은퇴: 나이와 실력으로 (잘하는 노장은 계속 뛴다)', () =>
   assert.strictEqual(Offseason.retireChance(Object.assign(mk(30, 50), { teamId: 'FA' })), 0.45);
   assert.strictEqual(Offseason.retireChance(team(25, 60)), 0);
 });
+
+test('은퇴: 44세 이상은 잘해도 대부분 은퇴', () => {
+  const p = Object.assign(mk(45, 75), { teamId: 'LAO', contract: { salary: 5, years: 1 } });
+  assert.ok(Offseason.retireChance(p) > 0.8, String(Offseason.retireChance(p)));
+});
+
+test('저장 후 불러와도 유형이 그대로', () => {
+  const { Market } = load();
+  const league = Market.initWorld(League.generateRealLeague(5));
+  const lb = league.players.find((p) => p.name === 'LeBron James');
+  assert.ok(lb.dev && ['long', 'run'].includes(lb.dev.a), JSON.stringify(lb.dev));
+  const back = Market.loadWorld(5, JSON.parse(JSON.stringify(Market.worldOf(league))));
+  assert.deepStrictEqual(back.players.find((p) => p.name === 'LeBron James').dev, lb.dev);
+});
