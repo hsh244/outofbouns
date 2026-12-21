@@ -1160,7 +1160,39 @@
     return 1 - order.indexOf(teamId) / 14; // 1위 1.0 ~ 15위 0.0
   }
 
+  /* 2.56: 연도별 연봉 — 해마다 바뀌는 폭은 첫해 연봉의 8%(재계약·버드 권리)·5%(그 밖)까지 (NBA 인상·감액 규칙) */
+  const RAISE = { bird: 0.08, other: 0.05 };
+  function schedCheck(sched, bird) {
+    const r = bird ? RAISE.bird : RAISE.other;
+    const lim = sched[0] * r + 0.051; // 0.1 단위 반올림 여유
+    for (let i = 1; i < sched.length; i++) {
+      if (Math.abs(sched[i] - sched[i - 1]) > lim) return { ok: false, reason: `해마다 연봉은 첫해 연봉의 ${Math.round(r * 100)}%(${money(sched[0] * r)})까지만 올리거나 내릴 수 있어요.` };
+    }
+    return { ok: true };
+  }
+  const sumOf = (a) => a.reduce((x, y) => x + y, 0);
+  // 다음 시즌으로: 계약 1년 차감 (연도별 연봉이면 다음 해 금액으로) — 선수 계약·잔여 연봉 모두
+  function ageContract(c) {
+    c.years -= 1;
+    if (Array.isArray(c.sched)) { c.sched = c.sched.slice(1); if (c.sched.length) c.salary = c.sched[0]; else delete c.sched; }
+    return c;
+  }
   function faRespond(league, season, p, teamId, offer) {
+    // 2.56: 연도별 연봉이면 평가는 연평균, 샐러리캡·최소 연봉은 해마다/첫해
+    if (Array.isArray(offer.sched)) {
+      if (offer.sched.length !== offer.years) return { result: 'invalid', text: `계약 기간(${offer.years}년)만큼 해마다 연봉을 적어 주세요.` };
+      const sc = schedCheck(offer.sched, p.bird === teamId);
+      if (!sc.ok) return { result: 'invalid', text: sc.reason };
+      const minA = faAsk(p, season, teamId).min;
+      if (offer.sched.some((x) => !(x >= minA - 0.001))) return { result: 'invalid', text: `해마다 최소 연봉 ${money(minA)} 이상이어야 해요.` };
+      const avg = sumOf(offer.sched) / offer.years;
+      const r = faRespondCore(league, season, p, teamId, Object.assign({}, offer, { salary: avg, first: offer.sched[0] }));
+      if (r.result === 'counter') r.counterSched = offer.sched.map((x) => r1(x * r.counter / avg)), r.text = r.text.replace(/^(\$[\d.]+M)이면/, '연평균 $1이면');
+      return r;
+    }
+    return faRespondCore(league, season, p, teamId, offer);
+  }
+  function faRespondCore(league, season, p, teamId, offer) {
     const team = teamOf(league, teamId);
     const ask = faAsk(p, season, teamId);
     if (team.players.length >= ROSTER_MAX) return { result: 'invalid', text: '로스터가 15명이라 자리가 없어요. 먼저 선수를 방출하세요.' };
@@ -1173,7 +1205,7 @@
     if (p.unhappy && p.unhappy.kind === 'broken' && p.unhappy.team === teamId) {
       return { result: 'reject', score: 0, text: '출전 시간 약속을 지키지 않았잖아요. 이 팀과는 다시 계약하지 않을래요.' };
     }
-    const path = signingPath(league, team, offer.salary, p.yearsPro, season, p);
+    const path = signingPath(league, team, offer.first != null ? offer.first : offer.salary, p.yearsPro, season, p);
     if (!path.ok) return { result: 'invalid', text: path.reason };
     const appeal = teamAppeal(league, season, teamId);
     const role = expectedMinutes(team, p);
@@ -1216,7 +1248,10 @@
   function signFA(league, season, p, teamId, offer, path) {
     const team = teamOf(league, teamId);
     p.teamId = teamId;
-    p.contract = { salary: r1(offer.salary), years: offer.years, type: path.bird ? '재계약' : path.label === '최소 연봉 예외' ? '최소 연봉' : 'FA 계약', option: null };
+    const sched = Array.isArray(offer.sched) && offer.sched.length === offer.years ? offer.sched.map(r1) : null; // 2.56 연도별 연봉
+    const first = sched ? sched[0] : r1(offer.salary);
+    p.contract = { salary: first, years: offer.years, type: path.bird ? '재계약' : path.label === '최소 연봉 예외' ? '최소 연봉' : 'FA 계약', option: null };
+    if (sched && sched.some((x) => x !== first)) p.contract.sched = sched;
     markAcquired(p, season);
     // 2.50: 제안에 넣은 옵션 · 트레이드 거부권 · 역할 약속
     if (offer.option && OPTIONS.includes(offer.option) && offer.years >= 2) p.contract.option = offer.option;
@@ -1225,10 +1260,10 @@
     p.fa = null;
     p.bird = null;
     p.number = freeNumber(team, p.number);
-    if (path.mle) league.teamState[teamId].mleUsed = r1((league.teamState[teamId].mleUsed || 0) + offer.salary);
+    if (path.mle) league.teamState[teamId].mleUsed = r1((league.teamState[teamId].mleUsed || 0) + first);
     League.refreshLeague(league);
     const extra = [p.contract.option, p.contract.ntc ? '트레이드 거부권' : '', p.contract.promise ? `${PROMISE[p.contract.promise.role].label} 약속` : ''].filter(Boolean);
-    addMove(season, `${path.bird ? '재계약' : '자유계약'}: ${p.name}, ${team.city} ${jo(team.name, '과', '와')} ${offer.years}년 ${money(offer.salary)} 계약 (${path.label}${extra.length ? ' · ' + extra.join(' · ') : ''})`, 'sign');
+    addMove(season, `${path.bird ? '재계약' : '자유계약'}: ${p.name}, ${team.city} ${jo(team.name, '과', '와')} ${sched && p.contract.sched ? `${offer.years}년 총 ${money(sumOf(sched))} (${sched.map(money).join(' → ')})` : `${offer.years}년 ${money(first)}`} 계약 (${path.label}${extra.length ? ' · ' + extra.join(' · ') : ''})`, 'sign');
   }
 
   function canWaive(league, p) {
@@ -1243,7 +1278,7 @@
     if (p.contract && p.contract.kind && p.contract.kind !== 'std') { const G = root.GLeague || require('./gleague.js'); G.release(league, season, p); return; } // 투웨이·Exhibit 10
     const team = teamOf(league, p.teamId);
     const ts = league.teamState[team.id];
-    ts.dead.push({ pid: p.id, name: p.name, salary: p.contract.salary, years: p.contract.years });
+    ts.dead.push(Object.assign({ pid: p.id, name: p.name, salary: p.contract.salary, years: p.contract.years }, p.contract.sched ? { sched: p.contract.sched.slice() } : {}));
     p.teamId = 'FA';
     p.fa = { base: r1(Math.max(CAP.minSalary(p.yearsPro), League.marketValue(p.ca) * 0.7)), years: 1, since: season ? season.day : 0 };
     const sal = p.contract.salary;
@@ -1281,7 +1316,7 @@
   }
 
   const Market = {
-    moveKind, filterMoves, applyPickFixes, trimRoster,
+    moveKind, filterMoves, applyPickFixes, trimRoster, schedCheck, ageContract, RAISE,
     PROMISE, OPTIONS, wantRole, promiseTrust, tradeLocked, promiseStats, checkPromises, promiseSeasonEnd,
     EXC, DEADLINE_DAY, ROSTER_MAX, ROSTER_MIN, MODE_LABEL,
     initWorld, worldOf, loadWorld,

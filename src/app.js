@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.55ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.56ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1951,6 +1951,7 @@
      ========================================================= */
   function contractTotal(c) {
     let total = 0;
+    if (Array.isArray(c.sched) && c.sched.length) return c.sched.reduce((a, b) => a + b, 0); // 2.56 연도별 연봉
     for (let i = 0; i < c.years; i++) total += c.salary * Math.pow(1.05, i);
     return total;
   }
@@ -2311,6 +2312,7 @@
       ? '<div class="pf-kv"><span>계약</span><b>지명되면 신인 계약</b></div>'
       : `<div class="pf-kv"><span>${isFA ? '요구 연봉' : `${seasonTag(nextY)} 연봉`}</span><b class="big">${money(c.salary)}</b></div>
          <div class="pf-kv"><span>${isFA ? '요구 기간' : '계약 종료'}</span><b>${isFA ? `${c.years}년` : `${lastSeason} (${c.years}년)`}</b></div>
+         ${!isFA && Array.isArray(c.sched) && c.sched.length > 1 ? `<div class="pf-kv"><span>연도별 연봉</span><b>${c.sched.map((x, i) => `${seasonTag(nextY + i)} ${money(x)}`).join(' · ')} <small>(총 ${money(contractTotal(c))})</small></b></div>` : ''}
          ${isFA ? '' : `<div class="pf-kv"><span>계약 형태</span><b>${c.type}${c.option ? ` · 마지막 해 ${c.option}` : ''}${c.ntc ? ' · 트레이드 거부권' : ''}</b></div>`}
          ${!isFA && c.promise ? `<div class="pf-kv"><span>출전 약속</span><b>${Market.PROMISE[c.promise.role].label} (${c.promise.min}분 이상)</b></div>` : ''}
          ${p.unhappy ? `<div class="pf-kv"><span>불만</span><b class="warn-txt">${p.unhappy.kind === 'trade' ? `트레이드 요구 (약속 ${c.promise ? c.promise.min : ''}분, 실제 ${p.unhappy.mpg}분)` : `약속 어김 — ${esc((teamById(p.unhappy.team) || {}).name || '')}와 재계약 거절`}</b></div>` : ''}`;
@@ -3159,11 +3161,39 @@
 
   /* ---------- 자유계약 협상 창 ---------- */
   function openFA(id) {
-    faState = { id, resp: null, salary: null, years: null, done: null, promise: 'none', option: '', ntc: false };
+    faState = { id, resp: null, salary: null, years: null, sched: null, done: null, promise: 'none', option: '', ntc: false };
     renderFA();
     openDialog($('faDialog'));
   }
 
+  // 2.56: 연도별 연봉 — 첫 시즌(오프시즌이면 다음 시즌), 칸 수 맞추기, 총액·평균·인상 한도
+  const faFirstYear = () => curYear() + (season && season.off ? 1 : 0);
+  function faFitSched() {
+    const y = faState.years || 1;
+    if (!Array.isArray(faState.sched)) faState.sched = [];
+    if (!faState.sched.length) faState.sched.push(faState.salary);
+    while (faState.sched.length < y) faState.sched.push(faState.sched[faState.sched.length - 1]);
+    faState.sched.length = y;
+    faState.salary = faState.sched[0];
+  }
+  const r1v = (x) => Math.round(x * 10) / 10;
+  function faTotalHTML(p) {
+    const sc = faState.sched, bird = p.bird === season.myTeam;
+    const total = sc.reduce((a, b) => a + (b || 0), 0);
+    const chk = Market.schedCheck(sc.map((x) => x || 0), bird);
+    const pct = Math.round((bird ? Market.RAISE.bird : Market.RAISE.other) * 100);
+    const shapes = sc.length > 1 ? `<span class="fa-shapes"><button type="button" class="btn ghost sm" data-fa-shape="flat">모두 같게</button><button type="button" class="btn ghost sm" data-fa-shape="up">해마다 +${pct}%</button><button type="button" class="btn ghost sm" data-fa-shape="down">해마다 −${pct}%</button></span>` : '';
+    return `<div class="fa-sum"><span>총액 <b>${money(total)}</b></span><span>연평균 <b>${money(total / sc.length)}</b></span></div>${shapes}
+      ${chk.ok ? (sc.length > 1 ? `<p class="note">해마다 첫해 연봉의 ${pct}%(${money(sc[0] * pct / 100)})까지 올리거나 내릴 수 있어요${bird ? ' (재계약)' : ''}. 선수는 연평균으로 판단하고, 샐러리캡은 첫해 연봉으로 따져요.</p>` : '') : `<p class="note warn-txt">${esc(chk.reason)}</p>`}`;
+  }
+  function faShape(kind) {
+    const p = playerById(faState.id);
+    const r = p && p.bird === season.myTeam ? Market.RAISE.bird : Market.RAISE.other;
+    const a = faState.sched[0];
+    faState.sched = faState.sched.map((_, i) => (i === 0 ? a : Math.max(0, Math.floor((a + (kind === 'up' ? 1 : kind === 'down' ? -1 : 0) * a * r * i) * 10) / 10)));
+    faState.resp = null;
+    renderFA();
+  }
   function faPathHTML(me, p) {
     const path = Market.signingPath(league, me, faState.salary || 0, p.yearsPro, season, p);
     return path.ok ? `계약 방식: <b>${path.label}</b>` : path.reason;
@@ -3196,6 +3226,7 @@
     const max = Market.maxOffer(league, me, p.yearsPro, season, p);
     if (faState.salary == null) faState.salary = Math.max(ask.min, Math.min(ask.salary, max));
     if (faState.years == null) faState.years = ask.years;
+    faFitSched(); // 2.56: 계약 기간만큼 해마다 연봉 칸
     const role = Market.expectedMinutes(me, p);
     const full = me.players.length >= Market.ROSTER_MAX;
     const roleText = role.min > 0 ? `예상 ${Math.round(role.min)}분 · ${role.role === '선발' ? '선발' : '벤치 로테이션'}` : '로테이션 밖 (출전 제외)';
@@ -3204,7 +3235,7 @@
       const r = faState.resp;
       const tone = r.result === 'accept' ? 'accept' : r.result === 'counter' ? 'close' : 'no';
       resp = `<div class="verdict ${tone}"><span class="who">${esc(p.name)}의 답</span><q>${esc(r.text)}</q>
-        ${r.result === 'counter' ? `<div class="actions"><button class="btn primary" type="button" data-fa-counter>${money(r.counter)}로 계약하기</button></div>` : ''}</div>`;
+        ${r.result === 'counter' ? `<div class="actions"><button class="btn primary" type="button" data-fa-counter>${r.counterSched && r.counterSched.length > 1 ? `연평균 ${money(r.counter)}로 계약하기` : `${money(r.counter)}로 계약하기`}</button></div>` : ''}</div>`;
     }
     dlg.innerHTML = `<div class="sheet">
       <div class="sheet-head"><span class="patch" style="background:${FA_TEAM.color}">${p.pos}</span>
@@ -3222,8 +3253,9 @@
       ${full ? '<div class="warnbox">로스터가 15명이에요. 로스터에서 선수를 방출하면 계약할 수 있어요.</div>' : ''}
       <div class="box"><h3>제안</h3>
         <div class="faform">
-          <label>연봉 ($M)<input id="faSalary" type="number" inputmode="decimal" step="0.1" min="${ask.min}" max="${max}" value="${faState.salary}"></label>
           <label>계약 기간<select id="faYears">${[1, 2, 3, 4].map((y) => `<option value="${y}" ${y === faState.years ? 'selected' : ''}>${y}년</option>`).join('')}</select></label>
+          <div class="fa-sched">${faState.sched.map((v, i) => `<label>${i + 1}년차 · ${L.seasonLabel(faFirstYear() + i)} ($M)<input data-fa-sal="${i}" type="number" inputmode="decimal" step="0.1" min="${ask.min}" ${i === 0 ? `max="${max}"` : ''} value="${v}"></label>`).join('')}</div>
+          <div class="fa-total" id="faTotal">${faTotalHTML(p)}</div>
           <label>역할 약속<select id="faPromise">${Object.entries(Market.PROMISE).map(([k, v]) => `<option value="${k}" ${k === faState.promise ? 'selected' : ''}>${v.label}${v.min ? ` · ${v.min}분+` : ''}</option>`).join('')}</select></label>
           <label>마지막 해 옵션<select id="faOption" ${faState.years < 2 ? 'disabled' : ''}><option value="">없음</option>${Market.OPTIONS.map((o) => `<option value="${o}" ${o === faState.option ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
           <label class="chk"><input id="faNtc" type="checkbox" ${faState.ntc ? 'checked' : ''}> 트레이드 거부권</label>
@@ -3243,13 +3275,17 @@
   function faOffer(salary) {
     const p = playerById(faState.id);
     const me = teamById(season.myTeam);
-    const offer = { salary: Math.round((salary != null ? salary : faState.salary) * 10) / 10, years: faState.years,
+    if (salary != null && faState.resp && faState.resp.counterSched) faState.sched = faState.resp.counterSched.slice(); // 역제안: 모양은 그대로 금액만
+    else if (salary != null) faState.sched = faState.sched.map(() => salary);
+    const sched = faState.sched.map((x) => r1v(x || 0));
+    const offer = { salary: sched[0], sched, years: faState.years,
       promise: faState.promise, option: faState.years >= 2 ? faState.option || null : null, ntc: !!faState.ntc };
     const r = Market.faRespond(league, season, p, me.id, offer);
     if (r.result === 'accept') {
       Market.signFA(league, season, p, me.id, offer, r.path);
       const ex = [offer.option, offer.ntc ? '트레이드 거부권' : '', offer.promise && offer.promise !== 'none' ? `${Market.PROMISE[offer.promise].label} 약속` : ''].filter(Boolean);
-      faState.done = `${r.text} ${offer.years}년 ${money(offer.salary)} · ${r.path.label}${ex.length ? ' · ' + ex.join(' · ') : ''}`;
+      const tot = sched.reduce((a, b) => a + b, 0);
+      faState.done = `${r.text} ${offer.years}년 ${sched.every((x) => x === sched[0]) ? money(sched[0]) : `총 ${money(tot)} (${sched.map(money).join(' → ')})`} · ${r.path.label}${ex.length ? ' · ' + ex.join(' · ') : ''}`;
       renderAll();
       saveGame();
     } else {
@@ -3913,6 +3949,7 @@
       if ((b = el('[data-gl-roster]'))) { prefs.rosterLevel = 'gl'; prefs.rosterTeam = b.dataset.glRoster; savePrefs(); renderTeamSelect(); renderSortBar(); renderTeamHead(); renderRoster(); setTab('roster'); window.scrollTo(0, 0); return; }
       if ((b = el('[data-gl]'))) { const [a, id] = b.dataset.gl.split(':'); glAction(a, id); return; }
       if ((b = el('[data-fa-offer]'))) { faOffer(); return; }
+      if ((b = el('[data-fa-shape]'))) { faShape(b.dataset.faShape); return; }
       if ((b = el('[data-fa-tw]')) || (b = el('[data-fa-e10]'))) {
         const p = playerById(faState.id), me = season.myTeam, isTw = b.matches('[data-fa-tw]');
         const ok = isTw ? GLeague.canTwoWay(league, season, me, p) : GLeague.canE10(league, season, me, p);
@@ -4270,6 +4307,7 @@
         renderMarket();
       } else if (t.id === 'faYears') {
         faState.years = Number(t.value);
+        faFitSched();
         if (faState.years < 2) faState.option = '';
         faState.resp = null;
         renderFA(); // 옵션 칸 켜고 끄기
@@ -4292,11 +4330,13 @@
         document.querySelectorAll('[data-fa-search]').forEach((x) => { if (x !== e.target) x.value = faQuery; });
         return;
       }
-      if (e.target.id === 'faSalary') {
-        faState.salary = parseFloat(e.target.value) || 0;
+      if (e.target.matches && e.target.matches('[data-fa-sal]')) {
+        faState.sched[Number(e.target.dataset.faSal)] = parseFloat(e.target.value) || 0;
+        faState.salary = faState.sched[0];
         faState.resp = null;
         const p = playerById(faState.id);
         if (p && $('faPath')) $('faPath').innerHTML = faPathHTML(teamById(season.myTeam), p);
+        if (p && $('faTotal')) $('faTotal').innerHTML = faTotalHTML(p);
       }
     });
 

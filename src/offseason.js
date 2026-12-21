@@ -342,7 +342,7 @@
       if (!p.contract) continue;
       const team = teamOf(league, p.teamId);
       const c = p.contract;
-      c.years -= 1;
+      Market.ageContract(c); // 2.56: 연도별 연봉이면 다음 해 금액으로
       if (c.years === 1 && c.option) {
         if (c.option === '선수 옵션') {
           if (League.marketValue(p.ca) > c.salary * 1.15) { c.years = 0; off.optedOut.push({ name: p.name, team: p.teamId }); }
@@ -367,7 +367,7 @@
 
     // 5) 팀 상태: 방출 연봉 1년 차감, MLE 초기화
     for (const ts of Object.values(league.teamState)) {
-      ts.dead = (ts.dead || []).map((d) => Object.assign({}, d, { years: d.years - 1 })).filter((d) => d.years > 0);
+      ts.dead = (ts.dead || []).map((d) => Market.ageContract(Object.assign({}, d, d.sched ? { sched: d.sched.slice() } : {}))).filter((d) => d.years > 0);
       ts.mleUsed = 0;
     }
 
