@@ -986,6 +986,9 @@ table.tiers { width: 100%; border-collapse: collapse; font-size: 13px; margin-to
 .gl-row .actions { flex: 1 1 100%; margin: 0; gap: 6px; }
 .gl-row .actions:empty { display: none; }
 .ctag { display: inline-block; vertical-align: middle; margin-left: 6px; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+/* 2.61: 이름 아래 표시 줄 */
+.prow .who .tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; }
+.prow .who .tags .ctag { margin-left: 0; }
 .ctag.tw { background: #DCEBFB; color: #1D4E89; }
 .ctag.e10 { background: #F6D7A8; color: #6B4210; }
 .ctag.gl { background: #DDF1E4; color: #1F6B3A; }
@@ -1657,7 +1660,7 @@ main { margin-top: 6px; }
       </div>
     </div>
     <div class="hdr-right" id="hdrRight"></div>
-    <span class="ver" id="appVer" title="게임 버전">2.60ver</span>
+    <span class="ver" id="appVer" title="게임 버전">2.61ver</span>
     <button class="gear fsbtn" id="fsBtn" type="button" aria-pressed="false" aria-label="전체화면" title="전체화면" hidden>
       <svg class="fs-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <svg class="fs-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>

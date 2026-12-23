@@ -11,7 +11,7 @@
   const Offseason = window.Offseason;
   const Preseason = window.Preseason;
   const GLeague = window.GLeague;
-  const APP_VERSION = '2.60ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
+  const APP_VERSION = '2.61ver'; // 2.10: 실제 선수(2단계), 2.11~2.12: 능력치 화면, 2.13: 실제 팀 이름·로고, 2.14: 화면 모드 (패치할 때마다 올린다, index.html #appVer도 같이)
   const Save = window.Save;
 
   const PREF_KEY = 'westgm.prefs';
@@ -1698,6 +1698,11 @@
   function contractTag(p) {
     return contractTag0(p) + tradeTag(p) + moodTag(p);
   }
+  // 2.61: 목록에서는 표시를 이름 아래 줄에 (이름이 길면 옆에서 잘려 안 보였음)
+  function tagLine(p) {
+    const h = contractTag(p);
+    return h ? `<span class="tags">${h}</span>` : '';
+  }
   // 2.50: 출전 약속 불만 · 트레이드 거부권
   function moodTag(p) {
     let h = '';
@@ -1718,7 +1723,7 @@
     const endYear = curYear() + c.years - 1 + (season && season.off ? 1 : 0);
     return `<button class="prow" type="button" data-player="${p.id}">
       <span class="no">${p.number}</span>
-      <span class="who"><b>${esc(p.name)}${contractTag(p)}</b><small>${note || `${p.pos} · ${p.archetype} · ${p.age}세`}</small></span>
+      <span class="who"><b>${esc(p.name)}</b>${tagLine(p)}<small>${note || `${p.pos} · ${p.archetype} · ${p.age}세`}</small></span>
       <span class="ab">${caStars(p)}${paStars(p)}</span>
       <span class="sal"><b>${money(c.salary)}</b><small>${c.years}년 · ~${String(endYear + 1).slice(2)}</small></span>
     </button>`;
@@ -1794,7 +1799,7 @@
         : k === 'tw' ? `<b>${money(p.contract.salary)}</b><small>NBA ${GLeague.twUsed(p, season)}/${L.TWO_WAY.games}</small>`
         : `<b>${money(p.contract.salary)}</b><small>정식 ${p.contract.years}년</small>`;
       return `<button class="prow glr" type="button" data-player="${p.id}"><span class="no">${p.pos}</span>
-        <span class="who"><b>${esc(p.name)}${contractTag(p)}</b><small>${p.age}세 · 경력 ${p.yearsPro}년<br>${line}</small></span>
+        <span class="who"><b>${esc(p.name)}</b>${tagLine(p)}<small>${p.age}세 · 경력 ${p.yearsPro}년<br>${line}</small></span>
         <span class="ab">${caStars(p)}${paStars(p)}</span><span class="sal">${sal}</span></button>`;
     }).join('');
   }
@@ -2831,6 +2836,7 @@
       const [id, st] = arg.split(':');
       Market.setTradeStatus(league, me, id, st === 'none' ? null : st);
       if (st !== 'none' && shop.ids) shop.ids = shop.ids.filter((x) => x !== id); // 체크와 동시에 켜지지 않게
+      renderRosterView(); renderGLeague(); // 2.61: 선수단 화면의 트레이드 블록·불가 표시도 바로 갱신
       saveGame();
     } else if (kind === 'kind') {
       shop.kind = arg;
@@ -3173,7 +3179,7 @@
     const rows = fas.map((p) => {
       const ask = asks.get(p.id);
       return `<button class="prow" type="button" data-fa="${p.id}"><span class="no">${p.pos}</span>
-        <span class="who"><b>${esc(p.name)}${contractTag(p)}</b><small>${p.age}세 · ${p.archetype} · ${p.nation}${GLeague.acceptsSmallDeal(p, season) && p.yearsPro <= L.TWO_WAY.maxYearsPro ? ' · 투웨이 가능' : ''}</small></span>
+        <span class="who"><b>${esc(p.name)}</b>${tagLine(p)}<small>${p.age}세 · ${p.archetype} · ${p.nation}${GLeague.acceptsSmallDeal(p, season) && p.yearsPro <= L.TWO_WAY.maxYearsPro ? ' · 투웨이 가능' : ''}</small></span>
         <span class="ab">${caStars(p)}${paStars(p)}</span>
         <span class="sal"><b>${money(ask.salary)}</b><small>요구 ${ask.years}년</small></span></button>`;
     }).join('');
